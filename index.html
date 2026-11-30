@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chatter</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1554d1">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chatter">
 <meta name="description" content="Chatter. Short posts on news, markets, sports, tech and more.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -947,6 +953,7 @@ $('#clearTick').addEventListener('click', () => { tick = ''; render(); });
 setInterval(() => { if (!document.hidden && tab !== 'admin' && tab !== 'leaders') render(); }, 60000);
 
 /* ---------- start ---------- */
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
 renderTopics(); renderWho(); render();
 if (SUPABASE_URL.startsWith('PASTE') || !window.supabase) {
   setStatus(window.supabase ? 'Setup needed: paste your Supabase URL and key at the top of the script in index.html.' : 'Could not load Supabase. Check your connection.');
