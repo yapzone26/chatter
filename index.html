@@ -268,7 +268,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v11 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v12 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -477,6 +477,16 @@ function renderExtras() {
   loadHeads(HEAD_TOPIC[key]);
 }
 const headLoading = {};
+async function vidSearch(q, fallbackQ) {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(SUPABASE_URL + '/functions/v1/vsearch?q=' + encodeURIComponent(q), { signal: ctl.signal });
+    clearTimeout(t);
+    const j = await r.json();
+    if (j.items && j.items.length) return j.items;
+  } catch (e) {}
+  return fetchNews('type=videos&q=' + encodeURIComponent(fallbackQ));
+}
 async function fetchNews(params) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -643,7 +653,7 @@ function searchHTML() {
 }
 const LIVE = [['Al Jazeera', 'UCNye-wNBqNL5ZzHSJj3l8Bg'], ['Sky News', 'UCoMdktPbSTixAyNGwb-UYkQ'], ['Bloomberg', 'UCIALMKvObZNtJ6AmdCLP7Lg'], ['DW News', 'UCknLrEdhRCp1aegoMqRaCZg'], ['ABC News', 'UCBi2mrWuNuyYy4gbM6fU18Q']];
 const liveBar = () => `<h3>Live TV</h3><div class="livebar">${LIVE.map(l => `<button data-live="${l[1]}">${esc(l[0])}</button>`).join('')}</div><div class="liveplay" id="liveplay"></div>`;
-const vidsHTML = items => items && items.length ? `<div class="vrow">${items.slice(0, 12).map(v => `<div class="vc"><button class="th" data-vid="${esc(v.vid || '')}" aria-label="Play video"><img src="${esc(v.img || '')}" alt="" loading="lazy" referrerpolicy="no-referrer"><i>▶</i></button><b>${esc(v.title)}</b><small>${esc(v.source)}${v.ts ? ' · ' + ago(v.ts) : ''}</small></div>`).join('')}</div>` : '<p class="sample">No videos right now. <button class="more" data-act="retrysearch" style="padding:0;min-height:0">Try again</button></p>';
+const vidsHTML = items => items && items.length ? `<div class="vrow">${items.slice(0, 12).map(v => `<div class="vc"><button class="th" data-vid="${esc(v.vid || '')}" aria-label="Play video"><img src="${esc(v.img || '')}" alt="" loading="lazy" referrerpolicy="no-referrer"><i>▶</i></button><b>${esc(v.title)}</b><small>${esc(v.source)}${v.when ? ' · ' + esc(v.when) : v.ts ? ' · ' + ago(v.ts) : ''}${v.dur ? ' · ' + esc(v.dur) : ''}</small></div>`).join('')}</div>` : '<p class="sample">No videos right now. <button class="more" data-act="retrysearch" style="padding:0;min-height:0">Try again</button></p>';
 const SUGG = ['$NVDA','$TSLA','$SPY','Amazon deals','Echo Dot','Laptop deals','Bitcoin','Fed rates','NFL','Chicago'];
 async function runSearch() {
   const box = $('#sres'); if (!box) return;
@@ -685,7 +695,7 @@ async function runSearch() {
   if (showDeals) fetchNews('q=' + encodeURIComponent(clean) + '&type=deals').then(it => { if (tok === searchTok && $('#sdeals')) $('#sdeals').innerHTML = list((it || []).filter(x => /\$\s?\d|\d\s?%|free|off\b/i.test(x.title)), 'No deals found for this.', true); });
   if (want('news')) fetchNews('q=' + encodeURIComponent(tick ? tname + ' stock' : clean)).then(it => { if (tok === searchTok && $('#snews')) $('#snews').innerHTML = list(it, 'No news found.'); });
   if (want('videos')) {
-    fetchNews('type=videos&q=' + encodeURIComponent(clean)).then(it => { if (tok === searchTok && $('#svids')) $('#svids').innerHTML = vidsHTML(it); });
+    vidSearch(tick ? tname + ' stock' : clean, clean).then(it => { if (tok === searchTok && $('#svids')) $('#svids').innerHTML = vidsHTML(it); });
     const ql2 = clean.toLowerCase();
     const mine = posts.filter(p => !p.reply_to && p.media && p.media.type === 'video');
     const hit = mine.filter(p => (p.text || '').toLowerCase().includes(ql2) || (p.tags || []).some(x => x.toLowerCase() === ql2));
