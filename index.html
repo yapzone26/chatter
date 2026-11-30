@@ -271,7 +271,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v16 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v17 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -660,8 +660,13 @@ const WXC = c => c === 0 ? ['Clear', '☀️'] : c <= 2 ? ['Partly cloudy', '⛅
 const wxPlace = t => (String(t).replace(/\b(weather|forecast|temperature|temp|in|for|today|now|the|at|of)\b/gi, ' ').replace(/\s+/g, ' ').trim()) || String(t).trim();
 async function wxHTML(place) {
   try {
-    const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=' + encodeURIComponent(place.slice(0, 60)))).json();
-    const p = g.results && g.results[0]; if (!p) return '<p class="sample">Place not found for weather.</p>';
+    let sv = ''; try { sv = localStorage.getItem('chatter_wx') || ''; } catch (e) {}
+    if (!place || /^(weather|forecast|temperature|temp)$/i.test(place)) place = sv || 'Chicago';
+    const geo = async n => ((await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=' + encodeURIComponent(n.slice(0, 60)))).json()).results || [])[0];
+    const words = place.split(/[\s,]+/).filter(Boolean);
+    let p = await geo(place);
+    for (let i = words.length - 1; !p && i >= 1; i--) p = await geo(words.slice(0, i).join(' '));
+    if (!p && words.length > 1) p = await geo(words[words.length - 1]); if (!p) return '<p class="sample">Place not found for weather.</p>';
     const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5`)).json();
     const c = w.current, d = w.daily, k = WXC(c.weather_code), C = f => Math.round((f - 32) * 5 / 9);
     const days = d.time.map((t, i) => { const x = WXC(d.weather_code[i]); return `<div><b>${i ? new Date(t + 'T12:00').toLocaleDateString('en', { weekday: 'short' }) : 'Today'}</b>${x[1]}<br>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°<br><small>${d.precipitation_probability_max[i] ?? 0}% rain</small></div>`; }).join('');
@@ -703,7 +708,7 @@ async function runSearch() {
   const asset = ASSETS[clean.toLowerCase()];
   const tick = asset ? asset[0] : isTicker(t) || (sMode === 'stocks' && /^[A-Za-z.\-]{1,6}$/.test(clean)) ? clean.toUpperCase() : '';
   const tname = asset ? asset[1] : tick;
-  const wxOn = sMode === 'weather' || (sMode === 'all' && /\b(weather|forecast|temperature)\b/i.test(clean));
+  const wxOn = sMode === 'weather' || ((sMode === 'all' || sMode === 'news' || sMode === 'videos') && /\b(weather|forecast|temperature|rain|snow|storm|temp)\b/i.test(clean));
   const place = wxPlace(clean);
   const qtxt = sMode === 'weather' ? place + ' weather' : clean;
   const want = m => sMode === 'all' || sMode === m || (sMode === 'weather' && (m === 'news' || m === 'videos'));
