@@ -639,7 +639,15 @@ async function runSearch() {
   if (want('deals')) h += `<h3>Deals for "${esc(clean)}"</h3><div class="shop"><a target="_blank" rel="noopener" href="https://www.amazon.com/s?k=${encodeURIComponent(clean)}">Search Amazon</a><a target="_blank" rel="noopener" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(clean)}">eBay</a><a target="_blank" rel="noopener" href="https://www.walmart.com/search?q=${encodeURIComponent(clean)}">Walmart</a></div><div id="sdeals"><p class="sample">Loading deals…</p></div>`;
   if (want('news')) h += `<h3>News</h3><div id="snews"><p class="sample">Loading news…</p></div>`;
   if (want('posts')) h += `<h3>Posts</h3><div id="sposts"></div>`;
+  if (!tick && want('stocks') && clean.length >= 2 && clean.length <= 40) h = '<div id="coslot"></div>' + h;
   box.innerHTML = h;
+  if (!tick && want('stocks') && clean.length >= 2 && clean.length <= 40) companyLookup(clean).then(x => {
+    const slot = $('#coslot'); if (!x || !slot || tok !== searchTok) return;
+    slot.innerHTML = `<h3>${esc(x.name || x.symbol)} <small style="color:var(--mute);font-weight:400">${esc(x.symbol)} · ${esc(x.exchDisp)}</small></h3><div class="tvbox sm" id="tv1"></div><div class="tvbox" id="tv2"></div>`;
+    const sym = tvSym(x);
+    tvWidget($('#tv1'), 'symbol-info', { symbol: sym, width: '100%', locale: 'en', colorTheme: tvTheme(), isTransparent: true });
+    tvWidget($('#tv2'), 'advanced-chart', { symbol: sym, autosize: true, interval: 'D', timezone: 'America/Chicago', theme: tvTheme(), style: '1', locale: 'en', allow_symbol_change: true, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
+  });
   if (tick && want('stocks')) {
     tvWidget($('#tv1'), 'symbol-info', { symbol: tick, width: '100%', locale: 'en', colorTheme: tvTheme(), isTransparent: true });
     tvWidget($('#tv2'), 'advanced-chart', { symbol: tick, autosize: true, interval: 'D', timezone: 'America/Chicago', theme: tvTheme(), style: '1', locale: 'en', allow_symbol_change: true, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
@@ -654,6 +662,31 @@ async function runSearch() {
   }
 }
 let searchTok = 0;
+const lookCache = {};
+const SFX = { L: 'LSE', T: 'TSE', TO: 'TSX', V: 'TSXV', HK: 'HKEX', NS: 'NSE', BO: 'BSE', DE: 'XETR', F: 'FWB', PA: 'EURONEXT', AS: 'EURONEXT', MI: 'MIL', MC: 'BME', SS: 'SSE', SZ: 'SZSE', KS: 'KRX', KQ: 'KRX', AX: 'ASX', SW: 'SIX', ST: 'OMXSTO', CO: 'OMXCOP', HE: 'OMXHEX', SA: 'BMFBOVESPA', TW: 'TWSE', SI: 'SGX', JK: 'IDX', MX: 'BMV' };
+function tvSym(x) {
+  const m = x.symbol.match(/^(.+)\.([A-Z]{1,2})$/);
+  if (m && SFX[m[2]]) { let c = m[1]; if (m[2] === 'HK') c = String(parseInt(c, 10)); return SFX[m[2]] + ':' + c.replace(/-/g, '.'); }
+  const base = x.symbol.replace(/-/g, '.');
+  const ex = /nasdaq/i.test(x.exchDisp) ? 'NASDAQ' : /^nyse$/i.test(x.exchDisp) ? 'NYSE' : '';
+  return ex ? ex + ':' + base : base;
+}
+async function companyLookup(term) {
+  const k = term.toLowerCase();
+  if (lookCache[k] !== undefined) return lookCache[k];
+  let res = null;
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(SUPABASE_URL + '/functions/v1/lookup?q=' + encodeURIComponent(term), { signal: ctl.signal });
+    clearTimeout(tm);
+    const j = await r.json();
+    const first = k.split(/\s+/)[0];
+    const ok = (j.quotes || []).filter(x => (x.type === 'EQUITY' || x.type === 'ETF' || x.type === 'CRYPTOCURRENCY' || x.type === 'INDEX') && (x.name || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/)[0].startsWith(first.replace(/[^a-z0-9]/g, '')));
+    res = ok.find(x => !x.symbol.includes('.') && x.type === 'EQUITY') || ok.find(x => x.type === 'EQUITY') || ok[0] || null;
+  } catch (e) { return null; }
+  lookCache[k] = res;
+  return res;
+}
 function shareApp() {
   const data = { title: 'Chatter', text: 'Join me on Chatter. News, markets, deals and talk.', url: APP_URL };
   if (navigator.share) { navigator.share(data).catch(() => {}); return; }
