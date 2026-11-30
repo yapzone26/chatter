@@ -129,6 +129,12 @@ aside{padding:16px 0;position:sticky;top:0;height:100vh;overflow:auto}
 .rep{border-bottom:1px solid var(--line);padding:12px 16px}
 .rep .txt{background:var(--bg);padding:8px 10px;border-radius:10px}
 footer{padding:20px 16px;color:var(--mute);font-size:13px}
+.online{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.online i{width:8px;height:8px;border-radius:50%;background:var(--call);display:inline-block}
+.viewers{font-size:13px;color:var(--mute);background:var(--bg);border-radius:10px;padding:8px 10px;margin:4px 0 6px}
+.viewers b{color:var(--ink)}
+.vcount{color:var(--mute);font-size:14px;display:flex;gap:6px;align-items:center;padding:8px}
+.vcount svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -138,6 +144,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 <symbol id="i-like" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 <symbol id="i-liked" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="currentColor"/></symbol>
 <symbol id="i-del" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
@@ -156,6 +163,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
     <div class="filter">
       <input id="q" type="search" placeholder="Search posts, #tags, $TICKERS" aria-label="Search">
       <button class="chip" id="clearTick" hidden></button>
+      <span class="online" id="online" hidden><i></i><span id="onlineN">1</span> online</span>
     </div>
     <div class="note" id="status">Loading feed…</div>
 
@@ -225,6 +233,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
       <li>You own your posts. By posting you let Chatter show them on the site.</li>
       <li>Admins remove posts and ban accounts that break these rules.</li>
       <li>Report bad posts with the flag button.</li>
+      <li>Post authors can see which members viewed their posts. Visitors who are not logged in count as guests.</li>
     </ul>
     <button class="go" data-close>Close</button>
   </div>
@@ -244,6 +253,10 @@ let sb = null, me = null, myProfile = null;
 let posts = [], tab = 'latest', tick = '', q = '', side = 'call', topic = 'general';
 let reports = [];
 const openThreads = new Set(), armed = new Set(), seen = new Set();
+const openViewers = new Set(), viewersCache = {}, pendingViews = new Set();
+let viewedSet = new Set();
+try { viewedSet = new Set(JSON.parse(localStorage.getItem('chatter_viewed') || '[]')); } catch (e) {}
+const viewsOf = p => { const st = Array.isArray(p.post_stats) ? p.post_stats[0] : p.post_stats; return (st && Number(st.views)) || 0; };
 let firstLoad = true, signUpMode = true;
 
 const tabsList = () => [['latest','For you'], ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
@@ -294,6 +307,8 @@ function postHTML(p, isReply) {
   let acts = '';
   if (!isReply) acts += `<button data-act="thread" aria-label="Replies"><svg><use href="#i-reply"/></svg>${replies.length || ''}</button>`;
   acts += `<button data-act="like" class="${liked ? 'liked' : ''}" aria-label="Like"><svg><use href="${liked ? '#i-liked' : '#i-like'}"/></svg>${likes.length || ''}</button>`;
+  const vc = viewsOf(p);
+  acts += (mine || admin) ? `<button data-act="viewers" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</button>` : `<span class="vcount" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</span>`;
   if (mine && tr && tr.sym) {
     acts += `<button data-act="out" data-o="win">Mark win</button><button data-act="out" data-o="loss">Mark loss</button>`;
     if (tr.outcome && tr.outcome !== 'open') acts += `<button data-act="out" data-o="open">Reopen</button>`;
@@ -310,8 +325,48 @@ function postHTML(p, isReply) {
     <div class="meta"><b>${esc(nameOf(p))}</b><span class="handle">@${esc(prof(p).username || '')}</span><span>· ${ago(p.created_at)}</span>${!isReply && p.topic && p.topic !== 'general' ? `<button class="pill" data-tab="${esc(p.topic)}">${esc(topicName(p.topic))}</button>` : ''}</div>
     ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
     ${ticketHTML(tr)}
-    <div class="acts">${acts}</div></div>${thread}</article>`;
+    <div class="acts">${acts}</div>${openViewers.has(p.id) ? viewersHTML(p) : ''}</div>${thread}</article>`;
 }
+
+function viewersHTML(p) {
+  const list = viewersCache[p.id];
+  if (!list) return '<div class="viewers">Loading viewers…</div>';
+  const names = list.map(v => { const pr = v.profiles || {}; return '<b>' + esc(pr.display_name || pr.username || 'Member') + '</b>'; });
+  const guests = Math.max(0, viewsOf(p) - list.length);
+  if (!names.length && !guests) return '<div class="viewers">No views yet.</div>';
+  return `<div class="viewers">Viewed by ${names.join(', ') || 'no members yet'}${guests ? ` + ${guests} guest view${guests > 1 ? 's' : ''}` : ''}</div>`;
+}
+async function loadViewers(id) {
+  const { data, error } = await sb.from('post_views').select('viewed_at,profiles!post_views_viewer_id_fkey(username,display_name)').eq('post_id', id).order('viewed_at', { ascending: false }).limit(200);
+  viewersCache[id] = error ? [] : (data || []);
+  render();
+}
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    const id = Number(e.target.dataset.id);
+    if (id && !viewedSet.has(id)) { viewedSet.add(id); pendingViews.add(id); }
+    io.unobserve(e.target);
+  }
+}, { threshold: 0.5 }) : null;
+function watchViews() {
+  if (!io) return;
+  io.disconnect();
+  document.querySelectorAll('#feed .post[data-id]').forEach(el => {
+    const id = Number(el.dataset.id), p = posts.find(x => x.id === id);
+    if (!p || viewedSet.has(id) || (me && p.user_id === me)) return;
+    io.observe(el);
+  });
+}
+async function flushViews() {
+  if (!sb || !pendingViews.size) return;
+  const ids = [...pendingViews].slice(0, 50);
+  ids.forEach(i => pendingViews.delete(i));
+  await sb.rpc('record_views', { ids });
+  try { localStorage.setItem('chatter_viewed', JSON.stringify([...viewedSet].slice(-3000))); } catch (e) {}
+}
+setInterval(flushViews, 4000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushViews(); });
 
 function leadersHTML() {
   const m = {};
@@ -384,12 +439,13 @@ function render() {
   feed.innerHTML = list.length ? list.map(p => postHTML(p)).join('')
     : `<div class="empty"><b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}</div>`;
   posts.forEach(p => seen.add(p.id));
+  watchViews();
 }
 
 /* ---------- data ---------- */
 async function load() {
   const { data, error } = await sb.from('posts')
-    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id)')
+    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
     .order('created_at', { ascending: false }).limit(400);
   if (error) { setStatus('Could not load the feed. ' + error.message); return; }
   posts = data || [];
@@ -524,6 +580,7 @@ document.addEventListener('click', async e => {
   const art = b.closest('.post'); const id = art && Number(art.dataset.id);
   const p = posts.find(x => x.id === id);
   if (act === 'thread') { openThreads.has(id) ? openThreads.delete(id) : openThreads.add(id); render(); return; }
+  if (act === 'viewers') { if (openViewers.has(id)) { openViewers.delete(id); render(); } else { openViewers.add(id); delete viewersCache[id]; render(); loadViewers(id); } return; }
   if (!p) return;
   if (!me) { openAuth(true); return; }
   let r;
@@ -575,6 +632,12 @@ if (SUPABASE_URL.startsWith('PASTE') || !window.supabase) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, reload)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'likes' }, reload)
     .subscribe();
+  const tabKey = 'v' + Math.random().toString(36).slice(2, 10);
+  const pres = sb.channel('online-now', { config: { presence: { key: tabKey } } });
+  pres.on('presence', { event: 'sync' }, () => {
+    const n = Object.keys(pres.presenceState()).length;
+    $('#onlineN').textContent = n; $('#online').hidden = n < 1;
+  }).subscribe(async st => { if (st === 'SUBSCRIBED') { try { await pres.track({ at: Date.now() }); } catch (e) {} } });
   load();
 }
 }
