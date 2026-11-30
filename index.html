@@ -136,6 +136,9 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .wx{border:1px solid var(--line);background:var(--soft);border-radius:16px;padding:14px;margin:8px 0}.wx .big{display:flex;align-items:center;gap:12px}.wx .t{font-size:44px;font-weight:700;line-height:1}.wx .d{color:var(--mute);font-size:14px}.wx .days{display:flex;gap:6px;margin-top:12px;overflow-x:auto}.wx .days div{flex:1;min-width:58px;text-align:center;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:8px 4px}.wx .days b{display:block;font-size:12px;color:var(--mute)}.upd{font-size:12px;color:var(--mute);margin:6px 0;display:flex;align-items:center;gap:6px}.upd i{width:8px;height:8px;border-radius:50%;background:#1fa971;display:inline-block;animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.25}}
 .tvcr{font-size:11px;text-align:right;padding:2px 4px}.tvcr a{color:var(--mute)}
 .ytp{max-width:520px;margin:6px 0}.ytp .th{width:100%}.ytp iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+.trip{border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 0 10px}.ttabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}.ttabs button{font-size:13px;white-space:nowrap;border:1px solid var(--line);background:none;border-radius:999px;min-height:40px;font-weight:600;color:var(--ink);padding:0 2px}.ttabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.tgrid label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}.tgrid input{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0;width:100%}
+.tlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tlinks a{flex:1 1 45%;text-align:center;border:1px solid var(--blue);color:var(--blue);border-radius:12px;padding:12px 8px;font-weight:700;text-decoration:none}.tlinks.small a{flex:0 1 auto;font-weight:600;padding:8px 12px;border-color:var(--line);color:var(--ink)}
 .rgn{position:relative;flex:none;display:inline-flex;align-items:center;border:1px solid var(--blue);color:var(--blue);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;white-space:nowrap}.rgn span:after{content:' ▾'}.rgn select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
 .qc{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.qh b{display:block;font-size:17px}.qh small,.qn,.qp small{color:var(--mute)}.qp{margin:6px 0}.qv{font-size:28px;font-weight:700}.qchart{display:block;width:100%;height:150px;margin:6px 0}
 .qr{display:flex;gap:6px;margin:4px 0 8px}.qr button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;font-weight:600}.qr button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.qs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:4px}.qn{display:block;font-size:12px}
@@ -731,7 +734,7 @@ const bingImg = (t, w = 240, h = 180) => 'https://tse2.mm.bing.net/th?q=' + enco
 const ASSETS = { bitcoin: ['BITSTAMP:BTCUSD', 'Bitcoin'], btc: ['BITSTAMP:BTCUSD', 'Bitcoin'], ethereum: ['BITSTAMP:ETHUSD', 'Ethereum'], eth: ['BITSTAMP:ETHUSD', 'Ethereum'], solana: ['COINBASE:SOLUSD', 'Solana'], dogecoin: ['BITSTAMP:DOGEUSD', 'Dogecoin'], xrp: ['BITSTAMP:XRPUSD', 'XRP'], gold: ['OANDA:XAUUSD', 'Gold'], silver: ['OANDA:XAGUSD', 'Silver'], oil: ['TVC:USOIL', 'Oil'], 'crude oil': ['TVC:USOIL', 'Oil'], 'sp500': ['FOREXCOM:SPXUSD', 'S&P 500'], 's&p 500': ['FOREXCOM:SPXUSD', 'S&P 500'], 'nasdaq': ['FOREXCOM:NSXUSD', 'Nasdaq 100'], 'dow': ['FOREXCOM:DJI', 'Dow'], vix: ['CBOE:VIX', 'VIX'], dollar: ['TVC:DXY', 'US Dollar'], 'natural gas': ['NYMEX:NG1!', 'Natural gas'], tesla: ['NASDAQ:TSLA', 'Tesla'], 'home depot': ['NYSE:HD', 'Home Depot'], lowes: ['NYSE:LOW', "Lowe's"], walmart: ['NYSE:WMT', 'Walmart'], target: ['NYSE:TGT', 'Target'], costco: ['NASDAQ:COST', 'Costco'], 'best buy': ['NYSE:BBY', 'Best Buy'], netflix: ['NASDAQ:NFLX', 'Netflix'], amd: ['NASDAQ:AMD', 'AMD'], intel: ['NASDAQ:INTC', 'Intel'], disney: ['NYSE:DIS', 'Disney'], ford: ['NYSE:F', 'Ford'], boeing: ['NYSE:BA', 'Boeing'], nvidia: ['NASDAQ:NVDA', 'Nvidia'], apple: ['NASDAQ:AAPL', 'Apple'], amazon: ['NASDAQ:AMZN', 'Amazon stock'], microsoft: ['NASDAQ:MSFT', 'Microsoft'], google: ['NASDAQ:GOOGL', 'Google'], meta: ['NASDAQ:META', 'Meta'] };
 const newsCard = (it, noGuess) => { const link = /^https:\/\//.test(it.link) ? it.link : '#'; const im = it.img || ''; return `<div class="nc${im ? '' : ' noimg'}"><a href="${esc(link)}" target="_blank" rel="noopener nofollow">${esc(it.title)}</a><small>${esc(it.source)}${it.ts ? ' · ' + ago(it.ts) : ''}</small>${im ? `<img src="${esc(im)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</div>`; };
 function searchHTML() {
-  const modes = [['all','All'],['stocks','Stocks'],['deals','Deals'],['news','News'],['videos','Videos'],['weather','Weather'],['posts','Posts']];
+  const modes = [['all','All'],['travel','Travel ✈️'],['stocks','Stocks'],['deals','Deals'],['news','News'],['videos','Videos'],['weather','Weather'],['posts','Posts']];
   return `<div class="sbox"><form id="sform"><input id="sq" type="search" maxlength="80" value="${esc(sTerm)}" placeholder="TSLA, Amazon deals, any news" aria-label="Search" autocomplete="off"><button class="go">Go</button></form>
   <div class="smodes">${regionPicker()}${modes.map(m => `<button type="button" data-sm="${m[0]}" class="${sMode === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div></div>
   <div class="sres" id="sres"></div>
@@ -876,10 +879,106 @@ let errSent = 0;
 const logErr = (msg, stack) => { if (errSent >= 3 || !msg || /^Script error\.?$/.test(msg) || /ResizeObserver|extension:|chrome-extension/.test(msg + (stack || ''))) return; errSent++; sendFeedback('error', (msg + '\n' + (stack || '')).slice(0, 1000)); };
 window.addEventListener('error', e => logErr(e.message, e.error && e.error.stack));
 window.addEventListener('unhandledrejection', e => { const r = e.reason || {}; logErr(String(r.message || r), r.stack); });
+/* ===== Travel: flights, hotels, car rentals, packages for any city in the world ===== */
+const IATA = { 'chicago': 'CHI', 'new york': 'NYC', 'nyc': 'NYC', 'los angeles': 'LAX', 'la': 'LAX', 'san francisco': 'SFO', 'miami': 'MIA', 'orlando': 'MCO', 'las vegas': 'LAS', 'dallas': 'DFW', 'houston': 'HOU', 'atlanta': 'ATL', 'boston': 'BOS', 'seattle': 'SEA', 'washington': 'WAS', 'denver': 'DEN', 'phoenix': 'PHX', 'detroit': 'DTT', 'honolulu': 'HNL', 'cancun': 'CUN', 'mexico city': 'MEX', 'toronto': 'YTO', 'vancouver': 'YVR', 'montreal': 'YMQ', 'london': 'LON', 'paris': 'PAR', 'rome': 'ROM', 'milan': 'MIL', 'madrid': 'MAD', 'barcelona': 'BCN', 'lisbon': 'LIS', 'amsterdam': 'AMS', 'frankfurt': 'FRA', 'berlin': 'BER', 'munich': 'MUC', 'zurich': 'ZRH', 'vienna': 'VIE', 'istanbul': 'IST', 'athens': 'ATH', 'dubai': 'DXB', 'abu dhabi': 'AUH', 'doha': 'DOH', 'riyadh': 'RUH', 'jeddah': 'JED', 'mecca': 'JED', 'makkah': 'JED', 'medina': 'MED', 'madinah': 'MED', 'cairo': 'CAI', 'delhi': 'DEL', 'new delhi': 'DEL', 'mumbai': 'BOM', 'bangalore': 'BLR', 'bengaluru': 'BLR', 'hyderabad': 'HYD', 'chennai': 'MAA', 'kolkata': 'CCU', 'goa': 'GOI', 'ahmedabad': 'AMD', 'dhaka': 'DAC', 'chittagong': 'CGP', 'sylhet': 'ZYL', 'karachi': 'KHI', 'lahore': 'LHE', 'islamabad': 'ISB', 'kathmandu': 'KTM', 'colombo': 'CMB', 'male': 'MLE', 'maldives': 'MLE', 'bangkok': 'BKK', 'phuket': 'HKT', 'singapore': 'SIN', 'kuala lumpur': 'KUL', 'bali': 'DPS', 'jakarta': 'JKT', 'manila': 'MNL', 'hanoi': 'HAN', 'ho chi minh city': 'SGN', 'hong kong': 'HKG', 'tokyo': 'TYO', 'osaka': 'OSA', 'seoul': 'SEL', 'beijing': 'BJS', 'shanghai': 'SHA', 'taipei': 'TPE', 'sydney': 'SYD', 'melbourne': 'MEL', 'auckland': 'AKL', 'lagos': 'LOS', 'nairobi': 'NBO', 'johannesburg': 'JNB', 'cape town': 'CPT', 'accra': 'ACC', 'sao paulo': 'SAO', 'são paulo': 'SAO', 'rio de janeiro': 'RIO', 'buenos aires': 'BUE', 'bogota': 'BOG', 'bogotá': 'BOG', 'lima': 'LIM', 'santiago': 'SCL' };
+const TRAVEL_LOCAL = {
+  IN: [['MakeMyTrip', 'https://www.makemytrip.com/'], ['Goibibo', 'https://www.goibibo.com/'], ['Cleartrip', 'https://www.cleartrip.com/'], ['IRCTC trains', 'https://www.irctc.co.in/']],
+  BD: [['ShareTrip', 'https://sharetrip.net/'], ['GoZayaan', 'https://gozayaan.com/'], ['Biman', 'https://www.biman-airlines.com/']],
+  PK: [['Sastaticket', 'https://www.sastaticket.pk/'], ['Bookme', 'https://bookme.pk/']],
+  NP: [['Trip.com', 'https://www.trip.com/']], LK: [['Trip.com', 'https://www.trip.com/']],
+  AE: [['Wego', 'https://www.wego.ae/'], ['Almosafer', 'https://www.almosafer.com/']], SA: [['Almosafer', 'https://www.almosafer.com/'], ['Wego', 'https://www.wego.com/']], QA: [['Wego', 'https://www.wego.com/']], KW: [['Wego', 'https://www.wego.com/']], EG: [['Wego', 'https://www.wego.com/']],
+  SG: [['Traveloka', 'https://www.traveloka.com/'], ['Trip.com', 'https://www.trip.com/']], MY: [['Traveloka', 'https://www.traveloka.com/'], ['AirAsia MOVE', 'https://www.airasia.com/']], ID: [['Traveloka', 'https://www.traveloka.com/'], ['tiket.com', 'https://www.tiket.com/']], PH: [['Traveloka', 'https://www.traveloka.com/'], ['Cebu Pacific', 'https://www.cebupacificair.com/']], TH: [['Traveloka', 'https://www.traveloka.com/'], ['Trip.com', 'https://www.trip.com/']], VN: [['Traveloka', 'https://www.traveloka.com/']],
+  CN: [['Trip.com', 'https://www.trip.com/'], ['Fliggy', 'https://www.fliggy.com/']], HK: [['Trip.com', 'https://www.trip.com/']], TW: [['Trip.com', 'https://www.trip.com/']], JP: [['Rakuten Travel', 'https://travel.rakuten.co.jp/'], ['Jalan', 'https://www.jalan.net/']], KR: [['Trip.com', 'https://www.trip.com/']],
+  GB: [['Skyscanner', 'https://www.skyscanner.net/'], ['easyJet holidays', 'https://www.easyjet.com/en/holidays'], ['Jet2holidays', 'https://www.jet2holidays.com/']], IE: [['Skyscanner', 'https://www.skyscanner.ie/'], ['Ryanair', 'https://www.ryanair.com/']],
+  DE: [['Check24', 'https://urlaub.check24.de/'], ['TUI', 'https://www.tui.com/']], AT: [['Check24', 'https://urlaub.check24.de/']], CH: [['Skyscanner', 'https://www.skyscanner.ch/']], FR: [['Opodo', 'https://www.opodo.fr/'], ['Skyscanner', 'https://www.skyscanner.fr/']], IT: [['eDreams', 'https://www.edreams.it/']], ES: [['eDreams', 'https://www.edreams.es/']], PT: [['eDreams', 'https://www.edreams.pt/']], NL: [['TUI', 'https://www.tui.nl/'], ['Sunweb', 'https://www.sunweb.nl/']], BE: [['TUI', 'https://www.tui.be/']], SE: [['Ving', 'https://www.ving.se/']], NO: [['Ving', 'https://www.ving.no/']], PL: [['eSky', 'https://www.esky.pl/']], TR: [['Enuygun', 'https://www.enuygun.com/'], ['Obilet', 'https://www.obilet.com/']], IL: [['Skyscanner', 'https://www.skyscanner.co.il/']],
+  BR: [['Decolar', 'https://www.decolar.com/'], ['123milhas', 'https://123milhas.com/']], MX: [['Despegar', 'https://www.despegar.com.mx/']], AR: [['Despegar', 'https://www.despegar.com.ar/']], CO: [['Despegar', 'https://www.despegar.com.co/']], CL: [['Despegar', 'https://www.despegar.cl/']],
+  NG: [['Wakanow', 'https://www.wakanow.com/'], ['Travelstart', 'https://www.travelstart.com.ng/']], GH: [['Travelstart', 'https://www.travelstart.com.gh/']], KE: [['Travelstart', 'https://www.travelstart.co.ke/']], ZA: [['Travelstart', 'https://www.travelstart.co.za/'], ['FlySafair', 'https://www.flysafair.co.za/']],
+  AU: [['Webjet', 'https://www.webjet.com.au/'], ['Flight Centre', 'https://www.flightcentre.com.au/']], NZ: [['Webjet', 'https://www.webjet.co.nz/'], ['House of Travel', 'https://www.houseoftravel.co.nz/']],
+  CA: [['Flight Centre', 'https://www.flightcentre.ca/'], ['Air Canada Vacations', 'https://vacations.aircanada.com/']],
+  US: [['Southwest', 'https://www.southwest.com/'], ['Costco Travel', 'https://www.costcotravel.com/'], ['Priceline', 'https://www.priceline.com/']],
+};
+const TRAVEL_RX = /\b(hotels?|motels?|resorts?|flights?|air ?fares?|airline tickets?|plane tickets?|fly(?:ing)? to|car rentals?|rent(?:al)? a car|rental cars?|vacations?|holidays? (?:to|in)|travel packages?|vacation packages?|trip to|tour packages?|cruises?|airbnb)\b/i;
+const iso = d => d.toISOString().slice(0, 10);
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const mdy = s => { const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const titleCase = s => s.replace(/\b\w/g, c => c.toUpperCase());
+function parseTrip(q) {
+  let s = ' ' + q.toLowerCase().replace(/[^\p{L}\p{N}\s,.'-]/gu, ' ') + ' ';
+  let from = '', to = '';
+  const fm = s.match(/\bfrom\s+(.+?)(?=\s+(?:to|on|for|in)\b|$)/); if (fm) from = fm[1].trim();
+  const tm = s.match(/\b(?:to|in|at|near)\s+(.+?)(?=\s+(?:from|on|for)\b|$)/); if (tm) to = tm[1].trim();
+  if (!to) to = s.replace(TRAVEL_RX, ' ').replace(/\b(cheap|best|deals?|price|prices|book|booking|near me|from\s+.+)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  to = to.replace(/\b(hotels?|flights?|deals?|cheap|tickets?)\b/g, '').replace(/\s+/g, ' ').trim();
+  return { from: titleCase(from), to: titleCase(to) };
+}
+let tripKind = 'flights';
+function tripCard(q) {
+  const p = parseTrip(q || '');
+  if (/hotel|motel|resort|airbnb|stay/i.test(q || '')) tripKind = 'hotels';
+  else if (/car|rent/i.test(q || '')) tripKind = 'cars';
+  else if (/package|vacation|holiday|tour|cruise/i.test(q || '')) tripKind = 'packages';
+  else if (/flight|fly|air|ticket/i.test(q || '')) tripKind = 'flights';
+  const K = [['flights', '✈️ Flights'], ['hotels', '🏨 Hotels'], ['cars', '🚗 Cars'], ['packages', '🧳 Packages']];
+  return `<form class="trip" id="tripform">
+    <div class="ttabs">${K.map(([k, l]) => `<button type="button" data-tk="${k}" class="${k === tripKind ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="tgrid">
+      <label class="tfrom">From<input name="from" value="${esc(p.from || RG().city)}" autocomplete="off"></label>
+      <label>To / City<input name="to" value="${esc(p.to)}" placeholder="Dubai, Paris, Dhaka…" autocomplete="off"></label>
+      <label>Start<input type="date" name="d1" value="${addDays(14)}"></label>
+      <label>End<input type="date" name="d2" value="${addDays(21)}"></label>
+      <label>People<input type="number" name="n" min="1" max="9" value="2"></label>
+    </div>
+    <button class="go" style="width:100%">Find ${tripKind === 'cars' ? 'cars' : tripKind}</button>
+    <div id="triplinks"></div>
+    <small class="qn">Prices open on each site. Compare 2 or 3 before you book.</small>
+  </form>`;
+}
+function tripLinks(f) {
+  const from = f.from.value.trim(), to = f.to.value.trim(), d1 = f.d1.value || addDays(14), d2 = f.d2.value || addDays(21), n = Math.max(1, Math.min(9, Number(f.n.value) || 1));
+  if (!to) return '<p class="sample">Type a city or country you want to go to.</p>';
+  const E = encodeURIComponent, a = IATA[from.toLowerCase()], b = IATA[to.toLowerCase()], yymmdd = s => s.slice(2).replace(/-/g, '');
+  const gl = '&gl=' + CC.toLowerCase();
+  let L = [];
+  if (tripKind === 'flights') {
+    L = [['Google Flights', `https://www.google.com/travel/flights?q=${E(`Flights from ${from} to ${to} on ${d1} through ${d2}`)}${gl}`],
+      ['Expedia', `https://www.expedia.com/Flights-Search?trip=roundtrip&leg1=${E(`from:${from},to:${to},departure:${mdy(d1)}TANYT`)}&leg2=${E(`from:${to},to:${from},departure:${mdy(d2)}TANYT`)}&passengers=${E(`adults:${n}`)}&mode=search`]];
+    if (a && b) L.push(['Skyscanner', `https://www.skyscanner.com/transport/flights/${a.toLowerCase()}/${b.toLowerCase()}/${yymmdd(d1)}/${yymmdd(d2)}/?adults=${n}`], ['Kayak', `https://www.kayak.com/flights/${a}-${b}/${d1}/${d2}/${n}adults`]);
+    else L.push(['Skyscanner', 'https://www.skyscanner.com/'], ['Kayak', `https://www.kayak.com/flights`]);
+  } else if (tripKind === 'hotels') {
+    L = [['Booking.com', `https://www.booking.com/searchresults.html?ss=${E(to)}&checkin=${d1}&checkout=${d2}&group_adults=${n}&no_rooms=1`],
+      ['Google Hotels', `https://www.google.com/travel/search?q=${E('hotels in ' + to)}${gl}`],
+      ['Expedia', `https://www.expedia.com/Hotel-Search?destination=${E(to)}&startDate=${d1}&endDate=${d2}&adults=${n}`],
+      ['Agoda', `https://www.agoda.com/search?textToSearch=${E(to)}&checkIn=${d1}&checkOut=${d2}&adults=${n}&rooms=1`],
+      ['Airbnb', `https://www.airbnb.com/s/${E(to)}/homes?checkin=${d1}&checkout=${d2}&adults=${n}`],
+      ['Hotels.com', `https://www.hotels.com/Hotel-Search?destination=${E(to)}&startDate=${d1}&endDate=${d2}&adults=${n}`]];
+  } else if (tripKind === 'cars') {
+    L = [['Kayak Cars', `https://www.kayak.com/cars/${E(to)}/${d1}/${d2}`],
+      ['Expedia Cars', `https://www.expedia.com/carsearch?locn=${E(to)}&date1=${E(mdy(d1))}&date2=${E(mdy(d2))}`],
+      ['Rentalcars.com', 'https://www.rentalcars.com/'],
+      ['Google', `https://www.google.com/search?q=${E('car rental ' + to)}${gl}`]];
+    if (CC === 'US') L.push(['Turo', `https://turo.com/us/en/search?location=${E(to)}`]);
+  } else {
+    L = [['Expedia Packages', 'https://www.expedia.com/Vacation-Packages'],
+      ['Booking.com', `https://www.booking.com/searchresults.html?ss=${E(to)}&checkin=${d1}&checkout=${d2}&group_adults=${n}`],
+      ['Google', `https://www.google.com/search?q=${E(`vacation packages ${to} from ${from}`)}${gl}`],
+      ['Tripadvisor', `https://www.tripadvisor.com/Search?q=${E(to)}`]];
+  }
+  const loc = TRAVEL_LOCAL[CC] || [];
+  return `<div class="tlinks">${L.map(([nm, u]) => `<a target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)} ↗</a>`).join('')}</div>` +
+    (loc.length ? `<p class="sample" style="margin:8px 0 4px">Popular in ${esc(RG().n)}</p><div class="tlinks small">${loc.map(([nm, u]) => `<a target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)}</a>`).join('')}</div>` : '');
+}
+function tripRender() { const f = $('#tripform'); if (!f) return; $('#triplinks').innerHTML = tripLinks(f); const g = f.querySelector('.go'); if (g) g.textContent = 'Find ' + tripKind; }
 const isUSListing = x => !x.symbol.includes('.') && !x.symbol.startsWith('^') && /nasdaq|nyse|amex|bats|cboe|otc|nyq|nms|ngm|ncm|pcx/i.test((x.exchDisp || '') + ' ' + (x.exch || ''));
 async function runSearch() {
   const box = $('#sres'); if (!box) return;
   const t = sTerm.trim();
+  if (sMode === 'travel' && !t) {
+    ++searchTok; lastCtx = null;
+    box.innerHTML = '<h3>Plan your trip</h3>' + tripCard('') + '<h3>Travel deals and news</h3><div id="snews"><p class="sample">Loading…</p></div>';
+    tripRender();
+    const tk = searchTok; fetchNews('topic=travel').then(it => { if (tk === searchTok && $('#snews')) $('#snews').innerHTML = (it || []).slice(0, 10).map(x => newsCard(x, true)).join('') || '<p class="sample">No travel news right now.</p>'; });
+    return;
+  }
   if (!t) {
     let sv = RG().city; try { sv = localStorage.getItem('chatter_wx') || sv; } catch (e) {}
     box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><h3>New trailers</h3><div id="strail"><p class="sample">Loading trailers…</p></div><h3>Funny videos</h3><div id="sfunny"><p class="sample">Loading…</p></div>';
@@ -903,7 +1002,10 @@ async function runSearch() {
   const qtxt = sMode === 'weather' ? place + ' weather' : clean;
   const want = m => sMode === 'all' || sMode === m || (sMode === 'weather' && (m === 'news' || m === 'videos'));
   const tok = ++searchTok;
+  const travelOn = sMode === 'travel' || (sMode === 'all' && TRAVEL_RX.test(clean));
   let h = '<div class="upd" id="upd"></div>';
+  if (travelOn) h += '<h3>Plan your trip</h3>' + tripCard(clean);
+  if (sMode === 'travel') { const d = parseTrip(clean).to || clean; h += `<div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Travel news: ${esc(d)}</h3><div id="snews"><p class="sample">Loading…</p></div>`; }
   if (wxOn) h += '<div id="wxslot"><p class="sample">Loading weather…</p></div>';
   if (tick && want('stocks')) h += `<h3>${esc(tname)} live</h3><div class="tvbox sm" id="tv1"></div><div class="tvbox" id="tv2"></div>`;
   if (ysym && want('stocks')) h += `<div id="qcard"></div>`;
@@ -914,10 +1016,17 @@ async function runSearch() {
   if (showDeals && sMode === 'all') h += dealsHTML;
   if (want('videos')) h += liveBar() + `<h3>Videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><div id="svp"></div>`;
   if (want('posts')) h += `<h3>Posts</h3><div id="sposts"></div>`;
-  if (!tick && !ysym && want('stocks') && clean.length >= 2 && clean.length <= 40) h = '<div id="coslot"></div>' + h;
+  if (!tick && !ysym && !travelOn && want('stocks') && clean.length >= 2 && clean.length <= 40) h = '<div id="coslot"></div>' + h;
   box.innerHTML = h;
+  if (travelOn) tripRender();
+  if (sMode === 'travel') {
+    const d = parseTrip(clean).to || clean;
+    wxHTML(d).then(x => { if (tok === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
+    fetchNews('q=' + encodeURIComponent(d + ' travel')).then(it => { if (tok === searchTok && $('#snews')) $('#snews').innerHTML = (it || []).slice(0, 10).map(x => newsCard(x, true)).join('') || '<p class="sample">No travel news for this place yet.</p>'; });
+    lastCtx = null; return;
+  }
   if (ysym && want('stocks')) quoteCard($('#qcard'), ysym);
-  if (!tick && !ysym && want('stocks') && clean.length >= 2 && clean.length <= 40) companyLookup(clean).then(x => {
+  if (!tick && !ysym && !travelOn && want('stocks') && clean.length >= 2 && clean.length <= 40) companyLookup(clean).then(x => {
     const slot = $('#coslot'); if (!x || !slot || tok !== searchTok) return;
     if (!isUSListing(x) && x.type !== 'CRYPTOCURRENCY') { slot.innerHTML = '<div id="qcard"></div>'; quoteCard($('#qcard'), x.symbol); return; }
     slot.innerHTML = `<h3>${esc(x.name || x.symbol)} <small style="color:var(--mute);font-weight:400">${esc(x.symbol)} · ${esc(x.exchDisp)}</small></h3><div class="tvbox sm" id="tv1"></div><div class="tvbox" id="tv2"></div>`;
@@ -1188,6 +1297,7 @@ $('#attachBtn').addEventListener('click', () => {
 });
 $('#mediaBox').addEventListener('click', e => { if (e.target.id === 'mediaX') clearMedia(); });
 document.addEventListener('change', e => {
+  if (e.target.closest('#tripform')) { tripRender(); return; }
   const sel = e.target.closest('select[data-rgn]'); if (!sel) return;
   setRegion(sel.value);
   if (tab === 'search') { const f = $('#feed'); if (f) { f.innerHTML = searchHTML(); runSearch(); } } else render();
@@ -1290,6 +1400,8 @@ document.addEventListener('click', async e => {
   if (lv) { const lp = $('#liveplay'); if (lp) lp.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(lv.dataset.live)}&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Live TV"></iframe><p class="sample">If the screen stays black, this channel is not live right now. Try another.</p>`; return; }
   const sm = e.target.closest('[data-sm]');
   if (sm) { sMode = sm.dataset.sm; $('#sform') && ($('#sform').parentNode.querySelectorAll('[data-sm]').forEach(x => x.classList.toggle('on', x.dataset.sm === sMode))); sTerm = $('#sq').value; runSearch(); return; }
+  const tkb = e.target.closest('[data-tk]');
+  if (tkb) { tripKind = tkb.dataset.tk; document.querySelectorAll('[data-tk]').forEach(x => x.classList.toggle('on', x === tkb)); tripRender(); return; }
   const qr = e.target.closest('[data-qr]');
   if (qr) { const qc = qr.closest('#qcard'); if (qc) quoteCard(qc, qc.dataset.sym, qr.dataset.qr); return; }
   const go = e.target.closest('[data-go]');
@@ -1423,7 +1535,7 @@ $('#q').addEventListener('input', e => {
     nq.value = term; newsQ = term; fillHeads(); loadHeads(null, term);
   }, 700);
 });
-document.addEventListener('submit', e => { if (e.target.id === 'sform') { e.preventDefault(); sTerm = $('#sq').value; runSearch(); $('#sq').blur(); } });
+document.addEventListener('submit', e => { if (e.target.id === 'tripform') { e.preventDefault(); tripRender(); const tl = $('#triplinks'); if (tl) tl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; } if (e.target.id === 'sform') { e.preventDefault(); sTerm = $('#sq').value; runSearch(); $('#sq').blur(); } });
 $('#clearTick').addEventListener('click', () => { tick = ''; render(); });
 setInterval(() => { if (!document.hidden && tab !== 'admin' && tab !== 'leaders') render(); }, 60000);
 
