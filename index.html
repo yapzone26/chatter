@@ -268,7 +268,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v12 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v13 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -483,6 +483,7 @@ async function vidSearch(q, fallbackQ) {
     const r = await fetch(SUPABASE_URL + '/functions/v1/vsearch?q=' + encodeURIComponent(q), { signal: ctl.signal });
     clearTimeout(t);
     const j = await r.json();
+    if (j.blocked) return [];
     if (j.items && j.items.length) return j.items;
   } catch (e) {}
   return fetchNews('type=videos&q=' + encodeURIComponent(fallbackQ));
