@@ -249,7 +249,8 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
       <li>Trade posts are personal opinions. Nothing here is financial advice. Trade at your own risk.</li>
       <li>You own your posts. By posting you let Chatter show them on the site.</li>
       <li>Admins remove posts and ban accounts that break these rules.</li>
-      <li>Report bad posts with the flag button.</li>
+      <li>Sexual content, hate words, threats and adult links are blocked automatically.</li>
+      <li>Report bad posts with the flag button. Posts with 3 reports are hidden until an admin reviews them.</li>
       <li>Post authors can see which members viewed their posts. Visitors who are not logged in count as guests.</li>
     </ul>
     <button class="go" data-close>Close</button>
@@ -340,7 +341,7 @@ function postHTML(p, isReply) {
   }
   const isNew = !firstLoad && !seen.has(p.id);
   return `<article class="post ${isNew ? 'new' : ''}" id="p${p.id}" data-id="${p.id}">${av(p.user_id, nameOf(p))}<div>
-    <div class="meta"><b>${esc(nameOf(p))}</b><span class="handle">@${esc(prof(p).username || '')}</span><span>· ${ago(p.created_at)}</span>${!isReply && p.topic && p.topic !== 'general' ? `<button class="pill" data-tab="${esc(p.topic)}">${esc(topicName(p.topic))}</button>` : ''}</div>
+    <div class="meta"><b>${esc(nameOf(p))}</b><span class="handle">@${esc(prof(p).username || '')}</span><span>· ${ago(p.created_at)}</span>${p.hidden ? '<span class="pill" style="color:var(--put)">Hidden after reports</span>' : ''}${!isReply && p.topic && p.topic !== 'general' ? `<button class="pill" data-tab="${esc(p.topic)}">${esc(topicName(p.topic))}</button>` : ''}</div>
     ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
     ${ticketHTML(tr)}
     <div class="acts">${acts}</div>${openViewers.has(p.id) ? viewersHTML(p) : ''}</div>${thread}</article>`;
@@ -487,7 +488,7 @@ function reportsHTML() {
   return rows.map(r => `<div class="rep" data-pid="${r.post.id}" data-uid="${esc(r.post.user_id)}">
     <div class="meta"><b>${esc(nameOf(r.post))}</b><span class="handle">@${esc(prof(r.post).username || '')}</span><span>· ${r.n} report${r.n > 1 ? 's' : ''}</span></div>
     <div class="txt">${esc(r.post.text || '(trade ticket)')}</div>
-    <div class="acts"><button data-act="adel">Delete post</button><button data-act="aban">${armed.has('b' + r.post.user_id) ? 'Tap again to ban' : 'Ban user'}</button><button data-act="adismiss">Dismiss</button></div></div>`).join('');
+    <div class="acts"><button data-act="adel">Delete post</button><button data-act="aban">${armed.has('b' + r.post.user_id) ? 'Tap again to ban' : 'Ban user'}</button><button data-act="adismiss">Keep post</button></div></div>`).join('');
 }
 
 function renderTabs() {
@@ -543,7 +544,7 @@ function render() {
 /* ---------- data ---------- */
 async function load() {
   const { data, error } = await sb.from('posts')
-    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
+    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,hidden,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
     .order('created_at', { ascending: false }).limit(400);
   if (error) { setStatus('Could not load the feed. ' + error.message); return; }
   posts = data || [];
@@ -573,8 +574,8 @@ async function setSession(session) {
   me = session && session.user ? session.user.id : null;
   myProfile = null;
   if (me) {
-    const { data } = await sb.from('profiles').select('username,display_name,is_admin,banned').eq('id', me).maybeSingle();
-    myProfile = data;
+    const { data } = await sb.rpc('my_profile');
+    myProfile = Array.isArray(data) ? (data[0] || null) : (data || null);
   }
   renderWho(); validate();
   await loadReports();
@@ -689,7 +690,7 @@ document.addEventListener('click', async e => {
     const pid = Number(rep.dataset.pid), uid = rep.dataset.uid;
     let r;
     if (act === 'adel') r = await sb.from('posts').delete().eq('id', pid);
-    if (act === 'adismiss') r = await sb.from('reports').delete().eq('post_id', pid);
+    if (act === 'adismiss') r = await sb.rpc('admin_restore', { pid });
     if (act === 'aban') { if (!armed.has('b' + uid)) return arm('b' + uid); armed.delete('b' + uid); r = await sb.rpc('admin_ban', { target: uid }); }
     if (r && r.error) fail(r.error); else reload();
     return;
