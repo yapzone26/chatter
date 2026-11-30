@@ -129,6 +129,18 @@ aside{padding:16px 0;position:sticky;top:0;height:100vh;overflow:auto}
 .rep{border-bottom:1px solid var(--line);padding:12px 16px}
 .rep .txt{background:var(--bg);padding:8px 10px;border-radius:10px}
 #extras:empty{display:none}
+.uname{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+.uname:hover{text-decoration:underline}
+.pill.fol{color:var(--blue);border:1px solid var(--blue);background:none;cursor:pointer}
+.prof{padding:18px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center}
+.prof .av{width:64px;height:64px;font-size:24px}
+.prof h2{margin:0;font-size:22px;line-height:1.2}
+.prof .handle{color:var(--mute)}
+.prof .stats{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:15px;color:var(--mute)}
+.prof .stats b{color:var(--ink)}
+.prof .row2{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btnf{border:0;border-radius:999px;padding:9px 20px;font-weight:700;min-height:42px;background:var(--ink);color:var(--card)}
+.btnf.on{background:none;color:var(--ink);border:1px solid var(--line)}
 .pm{display:block;width:100%;max-height:520px;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin:6px 0 8px;background:#000}
 .mprev{position:relative;margin:4px 0 10px;max-width:320px}
 .mprev .pm{max-height:260px;margin:0}
@@ -286,12 +298,13 @@ let posts = [], tab = 'latest', tick = '', q = '', side = 'call', topic = 'gener
 let reports = [];
 const openThreads = new Set(), armed = new Set(), seen = new Set();
 const openViewers = new Set(), viewersCache = {}, pendingViews = new Set();
+let following = new Set(), profileUid = null, profileInfo = null;
 let viewedSet = new Set();
 try { viewedSet = new Set(JSON.parse(localStorage.getItem('chatter_viewed') || '[]')); } catch (e) {}
 const viewsOf = p => { const st = Array.isArray(p.post_stats) ? p.post_stats[0] : p.post_stats; return (st && Number(st.views)) || 0; };
 let firstLoad = true, signUpMode = true;
 
-const tabsList = () => [['latest','For you'],['hot','Hot'], ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
+const tabsList = () => [['latest','For you'],['hot','Hot'],...(me ? [['following','Following']] : []), ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
 const today = () => new Date().toLocaleDateString('en-CA');
 const color = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 const prof = p => p.profiles || {};
@@ -355,7 +368,7 @@ function postHTML(p, isReply) {
   }
   const isNew = !firstLoad && !seen.has(p.id);
   return `<article class="post ${isNew ? 'new' : ''}" id="p${p.id}" data-id="${p.id}">${av(p.user_id, nameOf(p))}<div>
-    <div class="meta"><b>${esc(nameOf(p))}</b><span class="handle">@${esc(prof(p).username || '')}</span><span>· ${ago(p.created_at)}</span>${p.hidden ? '<span class="pill" style="color:var(--put)">Hidden after reports</span>' : ''}${!isReply && p.topic && p.topic !== 'general' ? `<button class="pill" data-tab="${esc(p.topic)}">${esc(topicName(p.topic))}</button>` : ''}</div>
+    <div class="meta"><button class="uname" data-act="profile" data-u="${esc(p.user_id)}">${esc(nameOf(p))}</button>${!isReply && me && p.user_id !== me && !following.has(p.user_id) ? `<button class="pill fol" data-act="follow" data-u="${esc(p.user_id)}">Follow</button>` : ''}<span class="handle">@${esc(prof(p).username || '')}</span><span>· ${ago(p.created_at)}</span>${p.hidden ? '<span class="pill" style="color:var(--put)">Hidden after reports</span>' : ''}${!isReply && p.topic && p.topic !== 'general' ? `<button class="pill" data-tab="${esc(p.topic)}">${esc(topicName(p.topic))}</button>` : ''}</div>
     ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
     ${mediaHTML(p.media)}
     ${ticketHTML(tr)}
@@ -448,6 +461,35 @@ function mediaHTML(m) {
   return `<img class="pm" src="${esc(m.url)}" alt="Photo" loading="lazy">`;
 }
 
+function profileHTML() {
+  const pi = profileInfo;
+  if (!pi) return '<div class="prof"><div class="av" style="background:var(--line)"></div><div>Loading profile…</div></div>';
+  const name = pi.display_name || pi.username || 'Member';
+  const isMe = me && pi.id === me, fol = following.has(pi.id);
+  const joined = pi.created_at ? new Date(pi.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '';
+  const btn = isMe ? '' : me ? `<button class="btnf ${fol ? 'on' : ''}" data-act="${fol ? 'unfollow' : 'follow'}" data-u="${esc(pi.id)}">${fol ? 'Following' : 'Follow'}</button>` : `<button class="btnf" data-open="signup">Follow</button>`;
+  return `<div class="prof">${av(pi.id, name)}<div><h2>${esc(name)}</h2><div class="handle">@${esc(pi.username || '')}${joined ? ' · Joined ' + esc(joined) : ''}</div>
+    <div class="stats"><span><b>${pi.followers}</b> Followers</span><span><b>${pi.following}</b> Following</span><span><b>${posts.filter(x => x.user_id === pi.id && !x.reply_to).length}</b> Posts</span></div></div>
+    <div class="row2">${btn}<button class="more" data-tab="latest">← Back to feed</button></div></div>`;
+}
+async function openProfile(uid) {
+  profileUid = uid; profileInfo = null; tab = 'profile'; render(); window.scrollTo(0, 0);
+  const [pr, f1, f2] = await Promise.all([
+    sb.from('profiles').select('id,username,display_name,created_at').eq('id', uid).maybeSingle(),
+    sb.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', uid),
+    sb.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', uid),
+  ]);
+  if (profileUid !== uid) return;
+  profileInfo = pr.data ? { ...pr.data, followers: f1.count || 0, following: f2.count || 0 } : { id: uid, username: '', display_name: 'Member', followers: f1.count || 0, following: f2.count || 0 };
+  render();
+}
+async function loadFollowing() {
+  following = new Set();
+  if (!me) return;
+  const { data } = await sb.from('follows').select('followee_id').eq('follower_id', me).limit(5000);
+  following = new Set((data || []).map(r => r.followee_id));
+}
+
 function viewersHTML(p) {
   const list = viewersCache[p.id];
   if (!list) return '<div class="viewers">Loading viewers…</div>';
@@ -520,14 +562,14 @@ function reportsHTML() {
 
 function renderTabs() {
   const T = tabsList();
-  if (!T.some(t => t[0] === tab)) tab = 'latest';
+  if (tab !== 'profile' && !T.some(t => t[0] === tab)) tab = 'latest';
   $('#tabs').innerHTML = T.map(([k,l]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
   $('#sidetabs').innerHTML = T.map(([k,l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${l.slice(0,1)}<span>${l.slice(1)}</span></button>`).join('');
 }
 function renderWho() {
   const w = $('#who');
   if (me && myProfile) {
-    w.innerHTML = `${av(me, myProfile.display_name || myProfile.username)}<span class="n">@${esc(myProfile.username)}</span><button class="linkbtn" data-act="signout">Log out</button>`;
+    w.innerHTML = `${av(me, myProfile.display_name || myProfile.username)}<button class="uname n" data-act="profile" data-u="${esc(me)}" style="text-align:left">@${esc(myProfile.username)}</button><button class="linkbtn" data-act="signout">Log out</button>`;
     $('#topAuth').textContent = 'Log out'; $('#topAuth').dataset.act = 'signout'; delete $('#topAuth').dataset.open;
     $('#myav').outerHTML = av(me, myProfile.display_name || myProfile.username).replace('class="av"', 'class="av" id="myav"');
   } else {
@@ -555,6 +597,8 @@ function render() {
   let list = posts.filter(p => !p.reply_to);
   if (TOPICS.some(t => t[0] === tab)) list = list.filter(p => p.topic === tab);
   if (tab === 'mine') list = list.filter(p => p.user_id === me);
+  if (tab === 'following') list = list.filter(p => following.has(p.user_id) || p.user_id === me);
+  if (tab === 'profile') list = list.filter(p => p.user_id === profileUid);
   if (tab === 'hot') {
     const cut = Date.now() - 7 * 86400000;
     const score = p => likeIds(p).length * 2 + posts.filter(r => r.reply_to === p.id).length * 3 + viewsOf(p) / 10;
@@ -562,8 +606,10 @@ function render() {
   }
   if (tick) list = list.filter(p => (p.tags || []).includes(tick));
   if (qq) list = list.filter(p => (p.text || '').toLowerCase().includes(qq) || nameOf(p).toLowerCase().includes(qq) || (prof(p).username || '').includes(qq.replace('@','')) || (p.tags || []).some(t => t.toLowerCase() === qq));
-  feed.innerHTML = list.length ? list.map(p => postHTML(p)).join('')
-    : `<div class="empty"><b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}</div>`;
+  const head = tab === 'profile' ? profileHTML() : '';
+  const emptyMsg = tab === 'following' ? '<b>Your Following feed is empty</b>Tap Follow next to anyone\'s name to see their posts here.'
+    : tab === 'profile' ? '<b>No posts yet</b>' : `<b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}`;
+  feed.innerHTML = head + (list.length ? list.map(p => postHTML(p)).join('') : `<div class="empty">${emptyMsg}</div>`);
   posts.forEach(p => seen.add(p.id));
   watchViews();
 }
@@ -604,6 +650,7 @@ async function setSession(session) {
     const { data } = await sb.rpc('my_profile');
     myProfile = Array.isArray(data) ? (data[0] || null) : (data || null);
   }
+  await loadFollowing();
   renderWho(); validate();
   await loadReports();
   render();
@@ -803,6 +850,18 @@ document.addEventListener('click', async e => {
   const act = b.dataset.act;
   if (act === 'signout') { await sb.auth.signOut(); return; }
   if (act === 'tick') { tick = b.dataset.t; tab = 'latest'; render(); window.scrollTo(0, 0); return; }
+  if (act === 'profile') { if (sb) openProfile(b.dataset.u); return; }
+  if (act === 'follow' || act === 'unfollow') {
+    if (!me) { openAuth(true); return; }
+    const uid = b.dataset.u; if (!uid || uid === me) return;
+    const was = following.has(uid);
+    if (was) following.delete(uid); else following.add(uid);
+    if (profileInfo && profileInfo.id === uid) profileInfo.followers += was ? -1 : 1;
+    render();
+    const r = was ? await sb.from('follows').delete().eq('follower_id', me).eq('followee_id', uid) : await sb.from('follows').insert({ followee_id: uid });
+    if (r.error) { if (was) following.add(uid); else following.delete(uid); if (profileInfo && profileInfo.id === uid) profileInfo.followers += was ? 1 : -1; fail(r.error); render(); }
+    return;
+  }
   if (act === 'morehl') { const tp = newsQ ? 'q:' + newsQ.toLowerCase() : HEAD_TOPIC[extrasTab]; headOpen[tp] = !headOpen[tp]; fillHeads(); return; }
   if (act === 'clearq') { newsQ = ''; const i = $('#nq'); if (i) i.value = ''; fillHeads(); return; }
   if (act === 'discuss') {
