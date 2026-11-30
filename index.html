@@ -111,7 +111,7 @@ aside{padding:16px 0;position:sticky;top:0;height:100vh;overflow:auto}
 .sample{font-size:12px;color:var(--mute)}
 @media(max-width:1000px){.wrap{grid-template-columns:72px minmax(0,1fr)}aside{display:none}.side button span{display:none}.logo b{display:none}}
 @media(max-width:600px){.wrap{display:block;padding:0}nav.side{display:none}main{border:0}.top h1{display:flex;align-items:center;gap:8px}.top h1 svg{width:24px;height:24px}.ticket{grid-template-columns:repeat(2,minmax(0,1fr))}.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.compose,.post{grid-template-columns:40px minmax(0,1fr)}.av{width:40px;height:40px}}
-body[data-tab=search] .filter,body[data-tab=search] #compose,body[data-tab=search] #join,body[data-tab=search] #status{display:none!important}
+body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=search] #join,body[data-view=search] #status{display:none!important}
 .sbox{padding:14px 16px 6px}.sbox form{display:flex;gap:8px}.sbox input{flex:1;min-width:0;font-size:17px;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
 .sbox .go{border-radius:999px}.smodes{display:flex;gap:8px;padding:10px 0;overflow-x:auto}.smodes button{flex:none;border:1px solid var(--line);background:none;border-radius:999px;padding:8px 14px;min-height:40px;white-space:nowrap}.smodes button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .sres{padding:0 16px 16px}.sres h3{font-size:17px;margin:14px 0 6px}.tvbox{height:380px;margin:8px 0}.tvbox.sm{height:130px}
@@ -119,6 +119,8 @@ body[data-tab=search] .filter,body[data-tab=search] #compose,body[data-tab=searc
 .sugg{display:flex;gap:8px;flex-wrap:wrap}.sugg button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:8px 14px;min-height:40px}
 .sharebar{margin:12px 16px;padding:14px;border:1px solid var(--line);border-radius:16px;display:flex;gap:12px;align-items:center;justify-content:space-between}.sharebar p{margin:0;font-size:14px}
 .bnav{display:none}
+.shgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.shgrid a,.shgrid button{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;padding:0 10px}
+.shgrid .wa{background:#25d366;color:#fff;border-color:#25d366}.shgrid .fb{background:#1877f2;color:#fff;border-color:#1877f2}
 .vrow{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}.vc{flex:0 0 78%;max-width:320px;scroll-snap-align:start}
 .vc .th{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--soft);cursor:pointer;border:0;padding:0;display:block}
 .vc .th img{width:100%;height:100%;object-fit:cover;display:block}.vc .th i{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:20px}
@@ -266,7 +268,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v9 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v11 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -295,6 +297,16 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
     <p style="text-align:center;margin:12px 0 0"><button type="button" class="linkbtn" id="authSwap">Have an account? Log in</button></p>
     <p style="text-align:center;margin:4px 0 0"><button type="button" class="linkbtn" data-close>Cancel</button></p>
   </form>
+</div>
+
+<div class="modal" id="shareModal" hidden>
+  <div class="sheet">
+    <h2>Share Chatter</h2>
+    <div class="shgrid" id="shGrid"></div>
+    <input type="text" id="shLink" readonly value="https://yapzone26.github.io/chatter/" aria-label="Link" style="width:100%;margin-top:12px">
+    <p class="msg ok" id="shMsg"></p>
+    <button class="ghost" data-close style="width:100%">Close</button>
+  </div>
 </div>
 
 <div class="modal" id="rulesModal" hidden>
@@ -713,12 +725,23 @@ async function companyLookup(term) {
   return res;
 }
 function shareApp() {
-  const data = { title: 'Chatter', text: 'Join me on Chatter. News, markets, deals and talk.', url: APP_URL };
-  if (navigator.share) { navigator.share(data).catch(() => {}); return; }
-  if (navigator.clipboard) navigator.clipboard.writeText(APP_URL).then(() => setStatusFlash('Link copied: ' + APP_URL), () => prompt('Copy this link', APP_URL));
-  else prompt('Copy this link', APP_URL);
+  const u = encodeURIComponent(APP_URL), t = encodeURIComponent('Join me on Chatter. News, markets, deals and talk. ' + APP_URL);
+  $('#shGrid').innerHTML = `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${t}">WhatsApp</a>
+    <a class="fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${u}">Facebook</a>
+    <a href="sms:?&body=${t}">Messages</a>
+    <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${t}">X</a>
+    <a href="mailto:?subject=Join%20me%20on%20Chatter&body=${t}">Email</a>
+    <button type="button" data-act="copylink">Copy link</button>
+    ${navigator.share ? '<button type="button" data-act="moreshare" style="grid-column:1/-1">More apps…</button>' : ''}`;
+  $('#shMsg').textContent = '';
+  $('#shareModal').hidden = false;
 }
-function setStatusFlash(t) { document.body.dataset.tab === 'search' ? alert(t) : (setStatus(t), setTimeout(() => setStatus(''), 4000)); }
+function copyLink() {
+  const inp = $('#shLink'), ok = () => { $('#shMsg').textContent = 'Link copied.'; };
+  const old = () => { inp.focus(); inp.select(); inp.setSelectionRange(0, 200); try { document.execCommand('copy') ? ok() : ($('#shMsg').textContent = 'Press and hold the link above to copy.'); } catch (e) { $('#shMsg').textContent = 'Press and hold the link above to copy.'; } };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(APP_URL).then(ok, old); else old();
+}
+function setStatusFlash(t) { document.body.dataset.view === 'search' ? alert(t) : (setStatus(t), setTimeout(() => setStatus(''), 4000)); }
 function renderWho() {
   const w = $('#who');
   if (me && myProfile) {
@@ -741,7 +764,7 @@ function render() {
   $('#clearTick').hidden = !tick;
   $('#clearTick').textContent = tick ? tick + ' ✕' : '';
   const feed = $('#feed');
-  document.body.dataset.tab = tab;
+  document.body.dataset.view = tab;
   document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   if (tab === 'search') { if (!$('#sform')) { feed.innerHTML = searchHTML(); runSearch(); } return; }
   if (tab === 'admin') { feed.innerHTML = reportsHTML(); return; }
@@ -1013,6 +1036,8 @@ document.addEventListener('click', async e => {
   if (!b || b.tagName === 'FORM') return;
   const act = b.dataset.act;
   if (act === 'shareapp') { shareApp(); return; }
+  if (act === 'copylink') { copyLink(); return; }
+  if (act === 'moreshare') { if (navigator.share) navigator.share({ title: 'Chatter', text: 'Join me on Chatter.', url: APP_URL }).catch(() => {}); return; }
   if (act === 'retrysearch') { runSearch(); return; }
   if (act === 'newpost') { if (!me) { openAuth(true); return; } if (tab === 'search') tab = 'latest'; render(); window.scrollTo(0, 0); const tx = $('#text'); if (tx) tx.focus(); return; }
   if (act === 'signout') { await sb.auth.signOut(); return; }
