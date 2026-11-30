@@ -135,6 +135,7 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .nc.noimg{grid-template-columns:1fr}.nc img{width:104px;height:78px;object-fit:cover;border-radius:10px;background:var(--soft);grid-column:2;grid-row:1/3}
 .wx{border:1px solid var(--line);background:var(--soft);border-radius:16px;padding:14px;margin:8px 0}.wx .big{display:flex;align-items:center;gap:12px}.wx .t{font-size:44px;font-weight:700;line-height:1}.wx .d{color:var(--mute);font-size:14px}.wx .days{display:flex;gap:6px;margin-top:12px;overflow-x:auto}.wx .days div{flex:1;min-width:58px;text-align:center;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:8px 4px}.wx .days b{display:block;font-size:12px;color:var(--mute)}.upd{font-size:12px;color:var(--mute);margin:6px 0;display:flex;align-items:center;gap:6px}.upd i{width:8px;height:8px;border-radius:50%;background:#1fa971;display:inline-block;animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.25}}
 .tvcr{font-size:11px;text-align:right;padding:2px 4px}.tvcr a{color:var(--mute)}
+.ytp{max-width:520px;margin:6px 0}.ytp .th{width:100%}.ytp iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
 .rgn{position:relative;flex:none;display:inline-flex;align-items:center;border:1px solid var(--blue);color:var(--blue);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;white-space:nowrap}.rgn span:after{content:' ▾'}.rgn select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
 .qc{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.qh b{display:block;font-size:17px}.qh small,.qn,.qp small{color:var(--mute)}.qp{margin:6px 0}.qv{font-size:28px;font-weight:700}.qchart{display:block;width:100%;height:150px;margin:6px 0}
 .qr{display:flex;gap:6px;margin:4px 0 8px}.qr button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;font-weight:600}.qr button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.qs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:4px}.qn{display:block;font-size:12px}
@@ -341,6 +342,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
       <li>You own your posts. By posting you let Chatter show them on the site.</li>
       <li>Only post photos, videos and text you made yourself or have the right to share. No movies, TV clips, music, paid courses or other people's photos.</li>
       <li>Copyright owners: tap the flag on the post and choose copyright, or use Report a problem with the post link. We remove infringing posts fast and ban repeat infringers.</li>
+      <li>Want to share a trailer, funny clip or music video? Paste the YouTube link in your post. It plays in YouTube's player, which is allowed. Don't download and re-upload other people's videos.</li>
       <li>News headlines link to the original publisher. Chatter does not copy articles. Videos play through YouTube's official player.</li>
       <li>Admins remove posts and ban accounts that break these rules.</li>
       <li>Sexual content, hate words, threats and adult links are blocked automatically.</li>
@@ -413,6 +415,8 @@ function ticketHTML(tr) {
     </div></div>`;
 }
 
+const ytId = t => { const m = String(t || '').match(/(?:youtube\.com\/(?:watch\?(?:[^\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i); return m ? m[1] : ''; };
+const ytCard = t => { const id = ytId(t); return id ? `<div class="vc ytp"><button class="th" data-vid="${id}" aria-label="Play video"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"><i>▶</i></button></div>` : ''; };
 function postHTML(p, isReply) {
   const likes = likeIds(p), liked = me && likes.includes(me);
   const replies = posts.filter(r => r.reply_to === p.id);
@@ -440,6 +444,7 @@ function postHTML(p, isReply) {
     <div class="meta"><button class="uname" data-act="profile" data-u="${esc(p.user_id)}">${esc(nameOf(p))}</button>${!isReply && me && p.user_id !== me && !following.has(p.user_id) ? `<button class="pill fol" data-act="follow" data-u="${esc(p.user_id)}">Follow</button>` : ''}<span class="handle">@${esc(prof(p).username || '')}</span><span>· ${ago(p.created_at)}</span>${p.hidden ? '<span class="pill" style="color:var(--put)">Hidden after reports</span>' : ''}${!isReply && p.topic && p.topic !== 'general' ? `<button class="pill" data-tab="${esc(p.topic)}">${esc(topicName(p.topic))}</button>` : ''}</div>
     ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
     ${mediaHTML(p.media)}
+    ${p.media ? '' : ytCard(p.text)}
     ${ticketHTML(tr)}
     <div class="acts">${acts}</div>${openViewers.has(p.id) ? viewersHTML(p) : ''}</div>${thread}</article>`;
 }
@@ -499,6 +504,11 @@ function renderExtras() {
       ],
     });
   }
+  if (key === 'fun') {
+    const v = document.createElement('div'); v.className = 'lboard';
+    v.innerHTML = '<h3>New movie and show trailers</h3><div id="vtrail"><p class="sample">Loading trailers…</p></div><h3>Funny videos</h3><div id="vfunny"><p class="sample">Loading…</p></div><p class="sample" style="font-size:12px">Official videos from studios and shows, played on YouTube.</p>';
+    box.appendChild(v); fillVrow('vtrail', trailers()); fillVrow('vfunny', vfeed('funny'));
+  }
   const wrap = document.createElement('div'); wrap.className = 'heads';
   wrap.innerHTML = '<form class="nsearch" id="nsearch"><input type="search" id="nq" maxlength="80" placeholder="Look up any news or topic" aria-label="Search news"><button>Search</button></form><div id="heads"></div>';
   box.appendChild(wrap);
@@ -506,6 +516,19 @@ function renderExtras() {
   loadHeads(HEAD_TOPIC[key]);
 }
 const headLoading = {};
+const vfCache = {};
+async function vfeed(set) {
+  const c = vfCache[set]; if (c && Date.now() - c.t < 10 * 60 * 1000) return c.items;
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
+    const j = await (await fetch(SUPABASE_URL + '/functions/v1/vfeed?set=' + set, { signal: ctl.signal })).json();
+    clearTimeout(tm);
+    const items = safeItems(j.items || []); if (items.length) vfCache[set] = { t: Date.now(), items }; return items;
+  } catch (e) { return (c && c.items) || []; }
+}
+const DESI = ['IN', 'BD', 'PK', 'NP', 'LK'];
+async function trailers() { const [a, b] = await Promise.all([vfeed('trailers'), DESI.includes(CC) ? vfeed('desi') : []]); return [...b.slice(0, 6), ...a].slice(0, 20); }
+function fillVrow(id, p) { p.then(it => { const el = document.getElementById(id); if (el) el.innerHTML = vidsHTML(it); }); }
 async function vidSearch(q, fallbackQ) {
   try {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
@@ -859,7 +882,8 @@ async function runSearch() {
   const t = sTerm.trim();
   if (!t) {
     let sv = RG().city; try { sv = localStorage.getItem('chatter_wx') || sv; } catch (e) {}
-    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div>';
+    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><h3>New trailers</h3><div id="strail"><p class="sample">Loading trailers…</p></div><h3>Funny videos</h3><div id="sfunny"><p class="sample">Loading…</p></div>';
+    fillVrow('strail', trailers()); fillVrow('sfunny', vfeed('funny'));
     const tk0 = ++searchTok;
     fetchNews('type=videos').then(it => { if (tk0 === searchTok && $('#svids')) { $('#svids').innerHTML = vidsHTML(it); stamp(); } });
     wxHTML(sv).then(x => { if (tk0 === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
