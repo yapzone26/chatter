@@ -131,6 +131,7 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .nc{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
 .nc a{font-weight:600;color:var(--ink);text-decoration:none;line-height:1.3}.nc small{color:var(--mute);display:block;margin-top:4px}
 .nc.noimg{grid-template-columns:1fr}.nc img{width:104px;height:78px;object-fit:cover;border-radius:10px;background:var(--soft);grid-column:2;grid-row:1/3}
+.wx{border:1px solid var(--line);background:var(--soft);border-radius:16px;padding:14px;margin:8px 0}.wx .big{display:flex;align-items:center;gap:12px}.wx .t{font-size:44px;font-weight:700;line-height:1}.wx .d{color:var(--mute);font-size:14px}.wx .days{display:flex;gap:6px;margin-top:12px;overflow-x:auto}.wx .days div{flex:1;min-width:58px;text-align:center;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:8px 4px}.wx .days b{display:block;font-size:12px;color:var(--mute)}.upd{font-size:12px;color:var(--mute);margin:6px 0;display:flex;align-items:center;gap:6px}.upd i{width:8px;height:8px;border-radius:50%;background:#1fa971;display:inline-block;animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.25}}
 .hero{width:100%;height:170px;object-fit:cover;border-radius:14px;background:var(--soft);margin:6px 0}
 @media(max-width:600px){.bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:4px 0 max(4px,env(safe-area-inset-bottom))}.bnav button{flex:1;background:none;border:0;padding:6px 0;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mute);min-height:50px;gap:2px}.bnav button.on{color:var(--blue);font-weight:700}.bnav svg{width:24px;height:24px}main{padding-bottom:70px}}
 @media(prefers-reduced-motion:no-preference){.post.new{animation:in .4s ease-out}@keyframes in{from{background:var(--soft)}}}
@@ -268,7 +269,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v13 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v14 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -601,6 +602,16 @@ async function flushViews() {
   try { localStorage.setItem('chatter_viewed', JSON.stringify([...viewedSet].slice(-3000))); } catch (e) {}
 }
 setInterval(flushViews, 4000);
+setInterval(async () => {
+  const c = lastCtx; if (!c || document.hidden || !$('#sres') || c.tok !== searchTok) return;
+  const ok = (id, items, fn) => { if (items && items.length && $(id)) $(id).innerHTML = fn(items); };
+  if (c.empty) { fetchNews('type=videos').then(it => ok('#svids', it, vidsHTML)); wxHTML(c.sv).then(x => { if (c.tok === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; }); stamp(); return; }
+  const nl = items => items.slice(0, 10).map(x => newsCard(x)).join('');
+  if (c.want.includes('news')) fetchNews('q=' + encodeURIComponent(c.tick ? c.tname + ' stock' : c.qtxt)).then(it => { if (c.tok === searchTok) { ok('#snews', it, nl); stamp(); } });
+  if (c.want.includes('videos') && !$('#liveplay iframe')) vidSearch(c.tick ? c.tname + ' stock' : c.qtxt, c.qtxt).then(it => { if (c.tok === searchTok && !document.querySelector('#svids iframe')) ok('#svids', it, vidsHTML); });
+  if (c.showDeals) fetchNews('q=' + encodeURIComponent(c.clean) + '&type=deals').then(it => { if (c.tok === searchTok) ok('#sdeals', (it || []).filter(x => /\$\s?\d|\d\s?%|free|off\b/i.test(x.title)), items => items.slice(0, 10).map(x => newsCard(x, true)).join('')); });
+  if (c.wxOn) wxHTML(c.place).then(x => { if (c.tok === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
+}, 180000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushViews(); });
 
 function leadersHTML() {
@@ -641,12 +652,27 @@ function renderTabs() {
 }
 const APP_URL = 'https://yapzone26.github.io/chatter/';
 let sMode = 'all', sTerm = '', sTick = '';
+const WXC = c => c === 0 ? ['Clear', '☀️'] : c <= 2 ? ['Partly cloudy', '⛅'] : c === 3 ? ['Cloudy', '☁️'] : c <= 48 ? ['Fog', '🌫️'] : c <= 57 ? ['Drizzle', '🌦️'] : c <= 67 ? ['Rain', '🌧️'] : c <= 77 ? ['Snow', '❄️'] : c <= 82 ? ['Rain showers', '🌧️'] : c <= 86 ? ['Snow showers', '🌨️'] : ['Thunderstorm', '⛈️'];
+const wxPlace = t => (String(t).replace(/\b(weather|forecast|temperature|temp|in|for|today|now|the|at|of)\b/gi, ' ').replace(/\s+/g, ' ').trim()) || String(t).trim();
+async function wxHTML(place) {
+  try {
+    const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=' + encodeURIComponent(place.slice(0, 60)))).json();
+    const p = g.results && g.results[0]; if (!p) return '<p class="sample">Place not found for weather.</p>';
+    const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5`)).json();
+    const c = w.current, d = w.daily, k = WXC(c.weather_code), C = f => Math.round((f - 32) * 5 / 9);
+    const days = d.time.map((t, i) => { const x = WXC(d.weather_code[i]); return `<div><b>${i ? new Date(t + 'T12:00').toLocaleDateString('en', { weekday: 'short' }) : 'Today'}</b>${x[1]}<br>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°<br><small>${d.precipitation_probability_max[i] ?? 0}% rain</small></div>`; }).join('');
+    try { localStorage.setItem('chatter_wx', place); } catch (e) {}
+    return `<div class="wx"><b>${esc(p.name)}${p.admin1 ? ', ' + esc(p.admin1) : ''}${p.country ? ' · ' + esc(p.country) : ''}</b><div class="big"><span class="t">${Math.round(c.temperature_2m)}°F</span><div><div>${k[1]} ${k[0]}</div><div class="d">${C(c.temperature_2m)}°C · feels ${Math.round(c.apparent_temperature)}°F · humidity ${c.relative_humidity_2m}% · wind ${Math.round(c.wind_speed_10m)} mph</div></div></div><div class="days">${days}</div></div>`;
+  } catch (e) { return '<p class="sample">Weather not available. Try again.</p>'; }
+}
+let lastCtx = null;
+const stamp = () => { const u = $('#upd'); if (u) u.innerHTML = '<i></i>Live. Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Auto-updates every 3 min.'; };
 const isTicker = t => /^\$?[A-Za-z]{1,5}([.\-][A-Za-z])?$/.test(t.trim()) && (/^\$/.test(t.trim()) || t.trim() === t.trim().toUpperCase());
 const bingImg = (t, w = 240, h = 180) => 'https://tse2.mm.bing.net/th?q=' + encodeURIComponent(String(t).slice(0, 80)) + '&w=' + w + '&h=' + h + '&c=7&rs=1&p=0';
 const ASSETS = { bitcoin: ['BITSTAMP:BTCUSD', 'Bitcoin'], btc: ['BITSTAMP:BTCUSD', 'Bitcoin'], ethereum: ['BITSTAMP:ETHUSD', 'Ethereum'], eth: ['BITSTAMP:ETHUSD', 'Ethereum'], solana: ['COINBASE:SOLUSD', 'Solana'], dogecoin: ['BITSTAMP:DOGEUSD', 'Dogecoin'], xrp: ['BITSTAMP:XRPUSD', 'XRP'], gold: ['OANDA:XAUUSD', 'Gold'], silver: ['OANDA:XAGUSD', 'Silver'], oil: ['TVC:USOIL', 'Oil'], 'crude oil': ['TVC:USOIL', 'Oil'], 'sp500': ['FOREXCOM:SPXUSD', 'S&P 500'], 's&p 500': ['FOREXCOM:SPXUSD', 'S&P 500'], 'nasdaq': ['FOREXCOM:NSXUSD', 'Nasdaq 100'], 'dow': ['FOREXCOM:DJI', 'Dow'], vix: ['CBOE:VIX', 'VIX'], dollar: ['TVC:DXY', 'US Dollar'], 'natural gas': ['NYMEX:NG1!', 'Natural gas'], tesla: ['NASDAQ:TSLA', 'Tesla'], 'home depot': ['NYSE:HD', 'Home Depot'], lowes: ['NYSE:LOW', "Lowe's"], walmart: ['NYSE:WMT', 'Walmart'], target: ['NYSE:TGT', 'Target'], costco: ['NASDAQ:COST', 'Costco'], 'best buy': ['NYSE:BBY', 'Best Buy'], netflix: ['NASDAQ:NFLX', 'Netflix'], amd: ['NASDAQ:AMD', 'AMD'], intel: ['NASDAQ:INTC', 'Intel'], disney: ['NYSE:DIS', 'Disney'], ford: ['NYSE:F', 'Ford'], boeing: ['NYSE:BA', 'Boeing'], nvidia: ['NASDAQ:NVDA', 'Nvidia'], apple: ['NASDAQ:AAPL', 'Apple'], amazon: ['NASDAQ:AMZN', 'Amazon stock'], microsoft: ['NASDAQ:MSFT', 'Microsoft'], google: ['NASDAQ:GOOGL', 'Google'], meta: ['NASDAQ:META', 'Meta'] };
 const newsCard = (it, noGuess) => { const link = /^https:\/\//.test(it.link) ? it.link : '#'; const im = it.img || (noGuess ? '' : bingImg(it.title)); return `<div class="nc${im ? '' : ' noimg'}"><a href="${esc(link)}" target="_blank" rel="noopener nofollow">${esc(it.title)}</a><small>${esc(it.source)}${it.ts ? ' · ' + ago(it.ts) : ''}</small>${im ? `<img src="${esc(im)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</div>`; };
 function searchHTML() {
-  const modes = [['all','All'],['stocks','Stocks'],['deals','Deals'],['news','News'],['videos','Videos'],['posts','Posts']];
+  const modes = [['all','All'],['stocks','Stocks'],['deals','Deals'],['news','News'],['videos','Videos'],['weather','Weather'],['posts','Posts']];
   return `<div class="sbox"><form id="sform"><input id="sq" type="search" maxlength="80" value="${esc(sTerm)}" placeholder="TSLA, Amazon deals, any news" aria-label="Search" autocomplete="off"><button class="go">Go</button></form>
   <div class="smodes">${modes.map(m => `<button type="button" data-sm="${m[0]}" class="${sMode === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div></div>
   <div class="sres" id="sres"></div>
@@ -660,21 +686,28 @@ async function runSearch() {
   const box = $('#sres'); if (!box) return;
   const t = sTerm.trim();
   if (!t) {
-    box.innerHTML = '<h3>Try</h3><div class="sugg">' + SUGG.map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div>';
+    let sv = 'Chicago'; try { sv = localStorage.getItem('chatter_wx') || sv; } catch (e) {}
+    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + SUGG.map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div>';
     const tk0 = ++searchTok;
-    fetchNews('type=videos').then(it => { if (tk0 === searchTok && $('#svids')) $('#svids').innerHTML = vidsHTML(it); });
+    fetchNews('type=videos').then(it => { if (tk0 === searchTok && $('#svids')) { $('#svids').innerHTML = vidsHTML(it); stamp(); } });
+    wxHTML(sv).then(x => { if (tk0 === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
+    lastCtx = { tok: tk0, empty: true, sv };
     return;
   }
   const clean = t.replace(/^[#$@]/, '').slice(0, 80);
   const asset = ASSETS[clean.toLowerCase()];
   const tick = asset ? asset[0] : isTicker(t) || (sMode === 'stocks' && /^[A-Za-z.\-]{1,6}$/.test(clean)) ? clean.toUpperCase() : '';
   const tname = asset ? asset[1] : tick;
-  const want = m => sMode === 'all' || sMode === m;
+  const wxOn = sMode === 'weather' || (sMode === 'all' && /\b(weather|forecast|temperature)\b/i.test(clean));
+  const place = wxPlace(clean);
+  const qtxt = sMode === 'weather' ? place + ' weather' : clean;
+  const want = m => sMode === 'all' || sMode === m || (sMode === 'weather' && (m === 'news' || m === 'videos'));
   const tok = ++searchTok;
-  let h = '';
-  if (!tick && sMode === 'all') h += `<img class="hero" src="${esc(bingImg(clean, 640, 260))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`;
+  let h = '<div class="upd" id="upd"></div>';
+  if (wxOn) h += '<div id="wxslot"><p class="sample">Loading weather…</p></div>';
+  if (!tick && sMode === 'all' && !wxOn) h += `<img class="hero" src="${esc(bingImg(clean, 640, 260))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`;
   if (tick && want('stocks')) h += `<h3>${esc(tname)} live</h3><div class="tvbox sm" id="tv1"></div><div class="tvbox" id="tv2"></div>`;
-  const showDeals = want('deals') && !(tick && sMode === 'all');
+  const showDeals = want('deals') && !(tick && sMode === 'all') && !wxOn;
   if (showDeals) h += `<h3>Deals for "${esc(clean)}"</h3><div class="shop"><a target="_blank" rel="noopener" href="https://www.amazon.com/s?k=${encodeURIComponent(clean)}">Search Amazon</a><a target="_blank" rel="noopener" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(clean)}">eBay</a><a target="_blank" rel="noopener" href="https://www.walmart.com/search?q=${encodeURIComponent(clean)}">Walmart</a></div><div id="sdeals"><p class="sample">Loading deals…</p></div>`;
   if (want('news')) h += `<h3>News</h3><div id="snews"><p class="sample">Loading news…</p></div>`;
   if (want('videos')) h += liveBar() + `<h3>Videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><div id="svp"></div>`;
@@ -694,9 +727,11 @@ async function runSearch() {
   }
   const list = (items, empty, ng) => items && items.length ? items.slice(0, 10).map(x => newsCard(x, ng)).join('') : `<p class="sample">${empty} <button class="more" data-act="retrysearch" style="padding:0;min-height:0">Try again</button></p>`;
   if (showDeals) fetchNews('q=' + encodeURIComponent(clean) + '&type=deals').then(it => { if (tok === searchTok && $('#sdeals')) $('#sdeals').innerHTML = list((it || []).filter(x => /\$\s?\d|\d\s?%|free|off\b/i.test(x.title)), 'No deals found for this.', true); });
-  if (want('news')) fetchNews('q=' + encodeURIComponent(tick ? tname + ' stock' : clean)).then(it => { if (tok === searchTok && $('#snews')) $('#snews').innerHTML = list(it, 'No news found.'); });
+  if (want('news')) fetchNews('q=' + encodeURIComponent(tick ? tname + ' stock' : qtxt)).then(it => { if (tok === searchTok && $('#snews')) { $('#snews').innerHTML = list(it, 'No news found.'); stamp(); } });
+  if (wxOn) wxHTML(place).then(x => { if (tok === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
+  lastCtx = { tok, clean, qtxt, tick, tname, showDeals, wxOn, place, want: ['news', 'videos'].filter(want) };
   if (want('videos')) {
-    vidSearch(tick ? tname + ' stock' : clean, clean).then(it => { if (tok === searchTok && $('#svids')) $('#svids').innerHTML = vidsHTML(it); });
+    vidSearch(tick ? tname + ' stock' : qtxt, qtxt).then(it => { if (tok === searchTok && $('#svids')) $('#svids').innerHTML = vidsHTML(it); });
     const ql2 = clean.toLowerCase();
     const mine = posts.filter(p => !p.reply_to && p.media && p.media.type === 'video');
     const hit = mine.filter(p => (p.text || '').toLowerCase().includes(ql2) || (p.tags || []).some(x => x.toLowerCase() === ql2));
