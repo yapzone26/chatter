@@ -611,7 +611,7 @@ setInterval(async () => {
   const nl = items => items.slice(0, 10).map(x => newsCard(x)).join('');
   if (c.want.includes('news')) fetchNews('q=' + encodeURIComponent(c.tick ? c.tname + ' stock' : c.qtxt)).then(it => { if (c.tok === searchTok) { ok('#snews', it, nl); stamp(); } });
   if (c.want.includes('videos') && !$('#liveplay iframe')) vidSearch(c.tick ? c.tname + ' stock' : c.qtxt, c.qtxt).then(it => { if (c.tok === searchTok && !document.querySelector('#svids iframe')) ok('#svids', it, vidsHTML); });
-  if (c.showDeals) fetchNews('q=' + encodeURIComponent(c.clean) + '&type=deals').then(it => { if (c.tok === searchTok) ok('#sdeals', (it || []).filter(x => /\$\s?\d|\d\s?%|free|off\b/i.test(x.title)), items => items.slice(0, 10).map(x => newsCard(x, true)).join('')); });
+  if (c.showDeals) fetchNews('q=' + encodeURIComponent(c.clean) + '&type=deals').then(it => { if (c.tok === searchTok) { const d = dealHits(it); ok('#sdeals', d, items => items.slice(0, 10).map(x => newsCard(x, true)).join('')); if (d.length && $('#dealsec')) $('#dealsec').hidden = false; } });
   if (c.wxOn) wxHTML(c.place).then(x => { if (c.tok === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
 }, 180000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushViews(); });
@@ -715,11 +715,12 @@ async function runSearch() {
   const tok = ++searchTok;
   let h = '<div class="upd" id="upd"></div>';
   if (wxOn) h += '<div id="wxslot"><p class="sample">Loading weather…</p></div>';
-  if (!tick && sMode === 'all' && !wxOn) h += `<img class="hero" src="${esc(bingImg(clean, 640, 260))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`;
   if (tick && want('stocks')) h += `<h3>${esc(tname)} live</h3><div class="tvbox sm" id="tv1"></div><div class="tvbox" id="tv2"></div>`;
   const showDeals = want('deals') && !(tick && sMode === 'all') && !wxOn;
-  if (showDeals) h += `<h3>Deals for "${esc(clean)}"</h3><div class="shop"><a target="_blank" rel="noopener" href="https://www.amazon.com/s?k=${encodeURIComponent(clean)}">Search Amazon</a><a target="_blank" rel="noopener" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(clean)}">eBay</a><a target="_blank" rel="noopener" href="https://www.walmart.com/search?q=${encodeURIComponent(clean)}">Walmart</a></div><div id="sdeals"><p class="sample">Loading deals…</p></div>`;
+  const dealsHTML = `<div id="dealsec"${sMode === 'all' ? ' hidden' : ''}><h3>Deals for "${esc(clean)}"</h3><div class="shop"><a target="_blank" rel="noopener" href="https://www.amazon.com/s?k=${encodeURIComponent(clean)}">Search Amazon</a><a target="_blank" rel="noopener" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(clean)}">eBay</a><a target="_blank" rel="noopener" href="https://www.walmart.com/search?q=${encodeURIComponent(clean)}">Walmart</a></div><div id="sdeals"><p class="sample">Loading deals…</p></div></div>`;
+  if (showDeals && sMode !== 'all') h += dealsHTML;
   if (want('news')) h += `<h3>News</h3><div id="snews"><p class="sample">Loading news…</p></div>`;
+  if (showDeals && sMode === 'all') h += dealsHTML;
   if (want('videos')) h += liveBar() + `<h3>Videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><div id="svp"></div>`;
   if (want('posts')) h += `<h3>Posts</h3><div id="sposts"></div>`;
   if (!tick && want('stocks') && clean.length >= 2 && clean.length <= 40) h = '<div id="coslot"></div>' + h;
@@ -736,7 +737,7 @@ async function runSearch() {
     tvWidget($('#tv2'), 'advanced-chart', { symbol: tick, autosize: true, interval: 'D', timezone: 'America/Chicago', theme: tvTheme(), style: '1', locale: 'en', allow_symbol_change: true, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
   }
   const list = (items, empty, ng) => items && items.length ? items.slice(0, 10).map(x => newsCard(x, ng)).join('') : `<p class="sample">${empty} <button class="more" data-act="retrysearch" style="padding:0;min-height:0">Try again</button></p>`;
-  if (showDeals) fetchNews('q=' + encodeURIComponent(clean) + '&type=deals').then(it => { if (tok === searchTok && $('#sdeals')) $('#sdeals').innerHTML = list((it || []).filter(x => /\$\s?\d|\d\s?%|free|off\b/i.test(x.title)), 'No deals found for this.', true); });
+  if (showDeals) fetchNews('q=' + encodeURIComponent(clean) + '&type=deals').then(it => { if (tok === searchTok && $('#sdeals')) { const d = dealHits(it); if (sMode === 'all' && !d.length) return; $('#sdeals').innerHTML = list(d, 'No deals found for this.', true); $('#dealsec').hidden = false; } });
   if (want('news')) fetchNews('q=' + encodeURIComponent(tick ? tname + ' stock' : qtxt)).then(it => { if (tok === searchTok && $('#snews')) { $('#snews').innerHTML = list(it, 'No news found.'); stamp(); } });
   if (wxOn) wxHTML(place).then(x => { if (tok === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
   lastCtx = { tok, clean, qtxt, tick, tname, showDeals, wxOn, place, want: ['news', 'videos'].filter(want) };
@@ -755,6 +756,7 @@ async function runSearch() {
   }
 }
 let searchTok = 0;
+const dealHits = it => (it || []).filter(x => /\$\s?\d|\d\s?%|\bfree\b|\boff\b|\bsale\b|\bdeal\b/i.test(x.title || ''));
 const lookCache = {};
 const SFX = { L: 'LSE', T: 'TSE', TO: 'TSX', V: 'TSXV', HK: 'HKEX', NS: 'NSE', BO: 'BSE', DE: 'XETR', F: 'FWB', PA: 'EURONEXT', AS: 'EURONEXT', MI: 'MIL', MC: 'BME', SS: 'SSE', SZ: 'SZSE', KS: 'KRX', KQ: 'KRX', AX: 'ASX', SW: 'SIX', ST: 'OMXSTO', CO: 'OMXCOP', HE: 'OMXHEX', SA: 'BMFBOVESPA', TW: 'TWSE', SI: 'SGX', JK: 'IDX', MX: 'BMV' };
 function tvSym(x) {
