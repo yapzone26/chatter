@@ -139,6 +139,8 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .trip{border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 0 10px}.ttabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}.ttabs button{font-size:13px;white-space:nowrap;border:1px solid var(--line);background:none;border-radius:999px;min-height:40px;font-weight:600;color:var(--ink);padding:0 2px}.ttabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.tgrid label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}.tgrid input{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0;width:100%}
 .tlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tlinks a{flex:1 1 45%;text-align:center;border:1px solid var(--blue);color:var(--blue);border-radius:12px;padding:12px 8px;font-weight:700;text-decoration:none}.tlinks.small a{flex:0 1 auto;font-weight:600;padding:8px 12px;border-color:var(--line);color:var(--ink)}
+.pollbox{display:flex;flex-direction:column;gap:8px;margin:8px 0}.pollbox input,.pollbox select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}.pdays{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.poll{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-width:520px}.popt2{border:1px solid var(--blue);color:var(--blue);background:none;border-radius:999px;min-height:42px;font-weight:700;font-size:15px}.pres{position:relative;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:none;border-radius:10px;min-height:42px;padding:0 12px;overflow:hidden;color:var(--ink);font-size:15px;text-align:left}.pres i{position:absolute;left:0;top:0;bottom:0;background:var(--soft);z-index:0}.pres.mine i{background:rgba(21,84,209,.18)}.pres span,.pres b{position:relative;z-index:1}.pres:disabled{opacity:1}
 .rgn{position:relative;flex:none;display:inline-flex;align-items:center;border:1px solid var(--blue);color:var(--blue);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;white-space:nowrap}.rgn span:after{content:' ▾'}.rgn select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
 .qc{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.qh b{display:block;font-size:17px}.qh small,.qn,.qp small{color:var(--mute)}.qp{margin:6px 0}.qv{font-size:28px;font-weight:700}.qchart{display:block;width:100%;height:150px;margin:6px 0}
 .qr{display:flex;gap:6px;margin:4px 0 8px}.qr button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;font-weight:600}.qr button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.qs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:4px}.qn{display:block;font-size:12px}
@@ -258,20 +260,17 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
         <textarea id="text" maxlength="280" placeholder="What's happening?" aria-label="Post text"></textarea>
         <div id="mediaBox"></div>
         <div class="topics" id="topicPick" role="radiogroup" aria-label="Topic"></div>
-        <div class="ticket" id="ticket" hidden>
-          <label>Ticker<input id="t-sym" class="mono" maxlength="5" placeholder="SPY" autocomplete="off"></label>
-          <label>Side<div class="seg"><button type="button" class="call on" data-side="call">Call</button><button type="button" class="put" data-side="put">Put</button></div></label>
-          <label>Strike<input id="t-strike" class="mono" inputmode="decimal" placeholder="600"></label>
-          <label>Expiration<input id="t-exp" type="date"></label>
-          <label>Entry<input id="t-entry" class="mono" inputmode="decimal" placeholder="1.20"></label>
-          <label>Target<input id="t-target" class="mono" inputmode="decimal" placeholder="2.40"></label>
-          <label>Stop<input id="t-stop" class="mono" inputmode="decimal" placeholder="0.60"></label>
-          <label>Confidence 1-10<input id="t-conf" class="mono" type="number" min="1" max="10" value="6"></label>
+        <div class="pollbox" id="pollbox" hidden>
+          <input class="popt" maxlength="40" placeholder="Choice 1" autocomplete="off">
+          <input class="popt" maxlength="40" placeholder="Choice 2" autocomplete="off">
+          <input class="popt" maxlength="40" placeholder="Choice 3 (optional)" autocomplete="off">
+          <input class="popt" maxlength="40" placeholder="Choice 4 (optional)" autocomplete="off">
+          <label class="pdays">Poll runs for <select id="pdays"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option></select></label>
         </div>
         <div class="crow">
           <button type="button" class="ghost" id="attachBtn" aria-label="Add photo or video"><svg width="18" height="18" style="vertical-align:-3px"><use href="#i-media"/></svg> Photo/Video</button>
           <input type="file" id="mediaInput" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
-          <button type="button" class="ghost" id="toggleTicket">+ Trade ticket</button>
+          <button type="button" class="ghost" id="togglePoll">📊 Poll</button>
           <span class="sp"></span>
           <span class="count" id="count">280</span>
           <button class="go" id="postBtn" disabled>Post</button>
@@ -420,6 +419,18 @@ function ticketHTML(tr) {
 
 const ytId = t => { const m = String(t || '').match(/(?:youtube\.com\/(?:watch\?(?:[^\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i); return m ? m[1] : ''; };
 const ytCard = t => { const id = ytId(t); return id ? `<div class="vc ytp"><button class="th" data-vid="${id}" aria-label="Play video"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"><i>▶</i></button></div>` : ''; };
+function pollHTML(p) {
+  const pl = p.poll; if (!pl || !Array.isArray(pl.options)) return '';
+  const votes = p.poll_votes || [], tot = votes.length, mine = me ? votes.find(v => v.user_id === me) : null;
+  const ended = pl.ends && new Date(pl.ends) < new Date(), show = mine || ended || !me;
+  const cnt = i => votes.filter(v => v.choice === i).length;
+  const left = pl.ends ? Math.max(0, new Date(pl.ends) - new Date()) : 0;
+  const lt = ended ? 'Final results' : left > 86400000 ? Math.ceil(left / 86400000) + ' days left' : left > 3600000 ? Math.ceil(left / 3600000) + ' hours left' : Math.max(1, Math.ceil(left / 60000)) + ' min left';
+  return `<div class="poll">${pl.options.map((o, i) => { const pc = tot ? Math.round(cnt(i) * 100 / tot) : 0; return show
+    ? `<button class="pres${mine && mine.choice === i ? ' mine' : ''}" data-act="vote" data-c="${i}" ${ended ? 'disabled' : ''}><i style="width:${pc}%"></i><span>${esc(o)}${mine && mine.choice === i ? ' ✓' : ''}</span><b>${pc}%</b></button>`
+    : `<button class="popt2" data-act="vote" data-c="${i}">${esc(o)}</button>`; }).join('')}
+    <small class="qn">${tot} vote${tot === 1 ? '' : 's'} · ${lt}${!me && !ended ? ' · Log in to vote' : mine && !ended ? ' · Tap to change' : ''}</small></div>`;
+}
 function postHTML(p, isReply) {
   const likes = likeIds(p), liked = me && likes.includes(me);
   const replies = posts.filter(r => r.reply_to === p.id);
@@ -448,6 +459,7 @@ function postHTML(p, isReply) {
     ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
     ${mediaHTML(p.media)}
     ${p.media ? '' : ytCard(p.text)}
+    ${pollHTML(p)}
     ${ticketHTML(tr)}
     <div class="acts">${acts}</div>${openViewers.has(p.id) ? viewersHTML(p) : ''}</div>${thread}</article>`;
 }
@@ -1158,7 +1170,7 @@ function render() {
 /* ---------- data ---------- */
 async function load() {
   const { data, error } = await sb.from('posts')
-    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,hidden,media,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
+    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,hidden,media,poll,poll_votes!poll_votes_post_id_fkey(user_id,choice),profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
     .order('created_at', { ascending: false }).limit(400);
   if (error) { setStatus('Could not load the feed. ' + error.message); return; }
   posts = data || [];
@@ -1204,48 +1216,43 @@ function fail(err) {
 
 /* ---------- composer ---------- */
 const text = $('#text'), postBtn = $('#postBtn');
-const ticketOn = () => !$('#ticket').hidden;
+const pollOn = () => !$('#pollbox').hidden;
+const pollOpts = () => [...document.querySelectorAll('.popt')].map(x => x.value.trim()).filter(Boolean);
 function validate() {
   $('#count').textContent = 280 - text.value.length;
-  const okTicket = !ticketOn() || ($('#t-sym').value.trim() && num($('#t-strike').value) != null && $('#t-exp').value && num($('#t-entry').value) != null);
+  const okTicket = !pollOn() || (pollOpts().length >= 2 && text.value.trim());
   const mediaOk = !pendingMedia || (pendingMedia.ok && !pendingMedia.busy);
-  postBtn.disabled = !me || !okTicket || !mediaOk || (!text.value.trim() && !ticketOn() && !pendingMedia);
+  postBtn.disabled = !me || !okTicket || !mediaOk || (!text.value.trim() && !pendingMedia);
 }
 function renderTopics() {
   $('#topicPick').innerHTML = TOPICS.map(([k,l]) => `<button type="button" role="radio" aria-checked="${k === topic}" class="chip ${k === topic ? 'on' : ''}" data-topic="${k}">${l}</button>`).join('');
 }
 text.addEventListener('input', validate);
 $('#topicPick').addEventListener('click', e => { const b = e.target.closest('[data-topic]'); if (b) { topic = b.dataset.topic; renderTopics(); } });
-$('#ticket').addEventListener('input', e => { if (e.target.id === 't-sym') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); validate(); });
-$('#toggleTicket').addEventListener('click', () => {
-  const t = $('#ticket'); t.hidden = !t.hidden;
-  $('#toggleTicket').textContent = t.hidden ? '+ Trade ticket' : '− Remove ticket';
-  if (!t.hidden) { if (!$('#t-exp').value) $('#t-exp').value = today(); topic = 'markets'; renderTopics(); }
+$('#pollbox').addEventListener('input', validate);
+$('#togglePoll').addEventListener('click', () => {
+  const t = $('#pollbox'); t.hidden = !t.hidden;
+  $('#togglePoll').textContent = t.hidden ? '📊 Poll' : '✕ Remove poll';
+  if (!t.hidden) { if (!text.value.trim()) text.placeholder = 'Ask a question…'; setTimeout(() => document.querySelector('.popt').focus(), 30); } else text.placeholder = "What's happening?";
   validate();
 });
-document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
-  side = b.dataset.side;
-  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
-}));
 $('#compose').addEventListener('submit', async e => {
   e.preventDefault();
   if (postBtn.disabled) return;
-  let trade = null;
-  if (ticketOn()) trade = { sym: $('#t-sym').value.trim(), side, strike: num($('#t-strike').value), exp: $('#t-exp').value,
-    entry: num($('#t-entry').value), target: num($('#t-target').value), stop: num($('#t-stop').value),
-    conf: Math.max(1, Math.min(10, parseInt($('#t-conf').value) || 5)), outcome: 'open' };
+  const poll = pollOn() ? { options: pollOpts().slice(0, 4), days: Number($('#pdays').value) || 1 } : null;
   postBtn.disabled = true;
   let media = null;
   if (pendingMedia) {
     setStatus('Uploading…');
     try { media = await uploadMedia(); } catch (err) { fail(err); validate(); return; }
   }
-  const { error } = await sb.from('posts').insert({ text: text.value.trim(), topic: trade ? 'markets' : topic, tags: tagsIn(text.value, trade && trade.sym), trade, media });
+  const row = { text: text.value.trim(), topic, tags: tagsIn(text.value), media }; if (poll) row.poll = poll;
+  const { error } = await sb.from('posts').insert(row);
   if (error && media) { try { await sb.storage.from('media').remove([media.path]); } catch (e) {} }
   if (error) fail(error);
   else {
-    text.value = ''; ['t-sym','t-strike','t-entry','t-target','t-stop'].forEach(id => $('#' + id).value = '');
-    if (ticketOn()) $('#toggleTicket').click();
+    text.value = ''; document.querySelectorAll('.popt').forEach(x => x.value = '');
+    if (pollOn()) $('#togglePoll').click();
     clearMedia();
     setStatus(''); reload();
   }
@@ -1417,6 +1424,14 @@ document.addEventListener('click', async e => {
   if (act === 'copylink') { copyLink(); return; }
   if (act === 'moreshare') { if (navigator.share) navigator.share({ title: 'Chatter', text: 'Join me on Chatter.', url: APP_URL }).catch(() => {}); return; }
   if (act === 'retrysearch') { runSearch(); return; }
+  if (act === 'vote') {
+    if (!me) { openAuth(false); return; }
+    const art = b.closest('[data-id]'); const pid = Number(art && art.dataset.id), c = Number(b.dataset.c);
+    const po = posts.find(x => x.id === pid); if (!po) return;
+    po.poll_votes = (po.poll_votes || []).filter(v => v.user_id !== me).concat([{ user_id: me, choice: c }]); render();
+    const { error } = await sb.rpc('cast_vote', { pid, pick: c }); if (error) { fail(error); reload(); }
+    return;
+  }
   if (act === 'feedback') { $('#shareModal').hidden = true; $('#fbMsg').textContent = ''; $('#fbModal').hidden = false; setTimeout(() => $('#fbText').focus(), 50); return; }
   if (act === 'fbsend') {
     const t = $('#fbText').value.trim();
