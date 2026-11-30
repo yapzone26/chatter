@@ -436,23 +436,40 @@ function renderExtras() {
   newsQ = ''; fillHeads();
   loadHeads(HEAD_TOPIC[key]);
 }
+const headLoading = {};
+async function fetchNews(params) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
+      const r = await fetch(SUPABASE_URL + '/functions/v1/news?' + params + (attempt ? '&r=' + attempt : ''), { signal: ctl.signal, cache: 'no-store' });
+      clearTimeout(tm);
+      const j = await r.json();
+      const items = Array.isArray(j.items) ? j.items : [];
+      if (items.length) return items;
+    } catch (e) {}
+    await new Promise(res => setTimeout(res, 1200 * (attempt + 1)));
+  }
+  return null;
+}
 async function loadHeads(topic, q) {
   const key = q ? 'q:' + q.toLowerCase() : topic;
-  if (headCache[key] && Date.now() - headCache[key].t < 5 * 60 * 1000) { fillHeads(); return; }
-  topic = key;
-  try {
-    const r = await fetch(SUPABASE_URL + '/functions/v1/news?' + (q ? 'q=' + encodeURIComponent(q) : 'topic=' + encodeURIComponent(topic)));
-    const j = await r.json();
-    headCache[topic] = { t: Date.now(), items: Array.isArray(j.items) ? j.items : [] };
-  } catch (e) { headCache[topic] = { t: Date.now() - 4 * 60 * 1000, items: (headCache[topic] && headCache[topic].items) || [] }; }
+  const hit = headCache[key];
+  if (hit && hit.items.length && Date.now() - hit.t < 5 * 60 * 1000) { fillHeads(); return; }
+  if (headLoading[key]) return;
+  headLoading[key] = true;
+  if (!hit) fillHeads();
+  const items = await fetchNews(q ? 'q=' + encodeURIComponent(q) : 'topic=' + encodeURIComponent(topic));
+  headLoading[key] = false;
+  if (items) headCache[key] = { t: Date.now(), items };
+  else headCache[key] = { t: 0, items: (hit && hit.items) || [], failed: true };
   fillHeads();
 }
 function fillHeads() {
   const h = $('#heads'); if (!h || !extrasTab) return;
   const topic = newsQ ? 'q:' + newsQ.toLowerCase() : HEAD_TOPIC[extrasTab], c = headCache[topic];
   const title = newsQ ? `<h3>Results for "${esc(newsQ)}" <button class="more" data-act="clearq" style="padding:0;min-height:0">Back to headlines</button></h3>` : `<h3>${HEAD_TITLE[extrasTab]} <span class="live">LIVE</span></h3>`;
-  if (!c) { h.innerHTML = title + '<p class="sample">Loading headlines…</p>'; return; }
-  if (!c.items.length) { h.innerHTML = title + '<p class="sample">Headlines are not available right now.</p>'; return; }
+  if (!c || (!c.items.length && headLoading[topic])) { h.innerHTML = title + `<p class="sample">${newsQ ? 'Searching…' : 'Loading headlines…'}</p>`; return; }
+  if (!c.items.length) { h.innerHTML = title + `<p class="sample">${newsQ ? 'No results. Try different words.' : 'Headlines did not load.'} <button class="more" data-act="retryhl" style="padding:0;min-height:0">Try again</button></p>`; return; }
   const n = headOpen[topic] ? 15 : 5;
   h.innerHTML = title + c.items.slice(0, n).map((it, i) => {
     const link = /^https:\/\//.test(it.link) ? it.link : '#';
@@ -614,7 +631,7 @@ function render() {
   if (qq) list = list.filter(p => (p.text || '').toLowerCase().includes(qq) || nameOf(p).toLowerCase().includes(qq) || (prof(p).username || '').includes(qq.replace('@','')) || (p.tags || []).some(t => t.toLowerCase() === qq));
   const head = tab === 'profile' ? profileHTML() : '';
   const emptyMsg = tab === 'following' ? '<b>Your Following feed is empty</b>Tap Follow next to anyone\'s name to see their posts here.'
-    : tab === 'profile' ? '<b>No posts yet</b>' : `<b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}`;
+    : tab === 'profile' ? '<b>No posts yet</b>' : q ? `<b>No posts about "${esc(q)}" yet</b>See the news results above, or be the first to post about it.` : `<b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}`;
   feed.innerHTML = head + (list.length ? list.map(p => postHTML(p)).join('') : `<div class="empty">${emptyMsg}</div>`);
   posts.forEach(p => seen.add(p.id));
   watchViews();
@@ -869,6 +886,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (act === 'morehl') { const tp = newsQ ? 'q:' + newsQ.toLowerCase() : HEAD_TOPIC[extrasTab]; headOpen[tp] = !headOpen[tp]; fillHeads(); return; }
+  if (act === 'retryhl') { const tp = newsQ ? 'q:' + newsQ.toLowerCase() : HEAD_TOPIC[extrasTab]; delete headCache[tp]; loadHeads(HEAD_TOPIC[extrasTab], newsQ || undefined); return; }
   if (act === 'clearq') { newsQ = ''; const i = $('#nq'); if (i) i.value = ''; fillHeads(); return; }
   if (act === 'discuss') {
     const c = headCache[newsQ ? 'q:' + newsQ.toLowerCase() : HEAD_TOPIC[extrasTab]]; const it = c && c.items[Number(b.dataset.i)]; if (!it) return;
@@ -948,12 +966,23 @@ document.addEventListener('submit', async e => {
   if (error) { inp.value = t; fail(error); } else reload();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.hidden = true); });
-$('#q').addEventListener('input', e => { q = e.target.value.trim(); render(); });
+let qTimer = null;
+$('#q').addEventListener('input', e => {
+  q = e.target.value.trim(); render();
+  clearTimeout(qTimer);
+  qTimer = setTimeout(() => {
+    const nq = $('#nq');
+    if (!nq) return;
+    const term = q.replace(/^[#$@]/, '').slice(0, 80);
+    if (term.length < 2) { if (newsQ) { newsQ = ''; nq.value = ''; fillHeads(); } return; }
+    nq.value = term; newsQ = term; fillHeads(); loadHeads(null, term);
+  }, 700);
+});
 $('#clearTick').addEventListener('click', () => { tick = ''; render(); });
 setInterval(() => { if (!document.hidden && tab !== 'admin' && tab !== 'leaders') render(); }, 60000);
 
 /* ---------- start ---------- */
-if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 renderTopics(); renderWho(); render();
 if (SUPABASE_URL.startsWith('PASTE') || !window.supabase) {
   setStatus(window.supabase ? 'Setup needed: paste your Supabase URL and key at the top of the script in index.html.' : 'Could not load Supabase. Check your connection.');
