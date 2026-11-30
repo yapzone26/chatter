@@ -389,7 +389,7 @@ function render() {
 /* ---------- data ---------- */
 async function load() {
   const { data, error } = await sb.from('posts')
-    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,profiles(username,display_name),likes(user_id)')
+    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id)')
     .order('created_at', { ascending: false }).limit(400);
   if (error) { setStatus('Could not load the feed. ' + error.message); return; }
   posts = data || [];
@@ -399,7 +399,7 @@ async function load() {
 }
 async function loadReports() {
   if (!(myProfile && myProfile.is_admin)) { reports = []; return; }
-  const { data } = await sb.from('reports').select('id,post_id,reason,posts(id,user_id,text,profiles(username,display_name))').order('created_at', { ascending: false }).limit(200);
+  const { data } = await sb.from('reports').select('id,post_id,reason,posts!reports_post_id_fkey(id,user_id,text,profiles!posts_user_id_fkey(username,display_name))').order('created_at', { ascending: false }).limit(200);
   reports = data || [];
 }
 let tmr = null;
