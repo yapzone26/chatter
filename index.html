@@ -314,9 +314,20 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
     <input type="text" id="shLink" readonly value="https://yapzone26.github.io/chatter/" aria-label="Link" style="width:100%;margin-top:12px">
     <p class="msg ok" id="shMsg"></p>
     <button class="ghost" data-close style="width:100%">Close</button>
+    <button class="more" data-act="feedback" style="width:100%;margin-top:6px">Something not working? Report a problem</button>
   </div>
 </div>
 
+<div class="modal" id="fbModal" hidden>
+  <div class="sheet">
+    <h2>Report a problem</h2>
+    <p class="sample" style="margin:0 0 8px">Tell us what went wrong. We read every report and fix it.</p>
+    <textarea id="fbText" maxlength="1000" rows="5" placeholder="Example: Indian stock prices don't load on the Markets tab" style="width:100%;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>
+    <p class="msg" id="fbMsg"></p>
+    <button class="go" data-act="fbsend" style="width:100%">Send</button>
+    <button class="ghost" data-close style="width:100%;margin-top:8px">Close</button>
+  </div>
+</div>
 <div class="modal" id="rulesModal" hidden>
   <div class="sheet rules">
     <h2>Rules and terms</h2>
@@ -694,7 +705,8 @@ function searchHTML() {
   return `<div class="sbox"><form id="sform"><input id="sq" type="search" maxlength="80" value="${esc(sTerm)}" placeholder="TSLA, Amazon deals, any news" aria-label="Search" autocomplete="off"><button class="go">Go</button></form>
   <div class="smodes">${regionPicker()}${modes.map(m => `<button type="button" data-sm="${m[0]}" class="${sMode === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div></div>
   <div class="sres" id="sres"></div>
-  <div class="sharebar"><p><b>Invite friends</b><br>Share Chatter with a link.</p><button class="go" data-act="shareapp">Share app</button></div>`;
+  <div class="sharebar"><p><b>Invite friends</b><br>Share Chatter with a link.</p><button class="go" data-act="shareapp">Share app</button></div>
+  <div class="sharebar"><p><b>Something not working?</b><br>Tell us. We fix problems fast.</p><button class="ghost" data-act="feedback">Report a problem</button></div>`;
 }
 const LIVE = [['Al Jazeera', 'UCNye-wNBqNL5ZzHSJj3l8Bg'], ['Sky News', 'UCoMdktPbSTixAyNGwb-UYkQ'], ['Bloomberg', 'UCIALMKvObZNtJ6AmdCLP7Lg'], ['DW News', 'UCknLrEdhRCp1aegoMqRaCZg'], ['ABC News', 'UCBi2mrWuNuyYy4gbM6fU18Q']];
 const liveBar = () => `<h3>Live TV</h3><div class="livebar">${LIVE.map(l => `<button data-live="${l[1]}">${esc(l[0])}</button>`).join('')}</div><div class="liveplay" id="liveplay"></div>`;
@@ -821,6 +833,19 @@ async function localBoard(box) {
 /* Index names anyone can type */
 const IDXNAMES = { 'nifty': '^NSEI', 'nifty 50': '^NSEI', 'nifty50': '^NSEI', 'sensex': '^BSESN', 'bank nifty': '^NSEBANK', 'banknifty': '^NSEBANK', 'ftse': '^FTSE', 'ftse 100': '^FTSE', 'ftse 250': '^FTMC', 'dax': '^GDAXI', 'cac 40': '^FCHI', 'cac': '^FCHI', 'nikkei': '^N225', 'nikkei 225': '^N225', 'hang seng': '^HSI', 'kospi': '^KS11', 'kosdaq': '^KQ11', 'tsx': '^GSPTSE', 'asx': '^AXJO', 'asx 200': '^AXJO', 'ibovespa': '^BVSP', 'ibex': '^IBEX', 'ibex 35': '^IBEX', 'aex': '^AEX', 'smi': '^SSMI', 'sti': '^STI', 'klci': '^KLSE', 'jkse': '^JKSE', 'taiex': '^TWII', 'shanghai': '000001.SS', 'shanghai composite': '000001.SS', 'tasi': '^TASI.SR', 'bist 100': 'XU100.IS', 'bist': 'XU100.IS', 'merval': '^MERV', 'ipc': '^MXX', 'egx 30': '^CASE30', 'nzx 50': '^NZ50', 'set index': '^SET.BK', 'psei': 'PSEI.PS', 'ftse mib': 'FTSEMIB.MI', 'omx': '^OMX', 'wig20': 'WIG20.WA', 'ta-125': '^TA125.TA', 'euro stoxx 50': '^STOXX50E', 'stoxx 50': '^STOXX50E', 'ise q': '^ISEQ', 'atx': '^ATX', 'bel 20': '^BFX', 'ipsa': '^IPSA' };
 const isYsym = t => /^\^?[A-Za-z0-9&\-]{1,15}\.[A-Za-z]{1,3}$/.test(t.trim()) && !/^[A-Za-z]{1,5}[.\-][A-Za-z]$/.test(t.trim());
+async function sendFeedback(kind, text) {
+  try {
+    const h = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+    let tok = ''; try { if (sb) { const ss = (await sb.auth.getSession()).data.session; if (ss) tok = ss.access_token; } } catch (e) {}
+    if (tok) h.Authorization = 'Bearer ' + tok;
+    const r = await fetch(SUPABASE_URL + '/rest/v1/feedback', { method: 'POST', headers: h, body: JSON.stringify({ kind, text: String(text).slice(0, 1000), page: (tab + ' ' + (sMode || '') + ' ' + (sTerm || '')).slice(0, 200), cc: CC, agent: navigator.userAgent.slice(0, 300) }) });
+    return r.ok;
+  } catch (e) { return false; }
+}
+let errSent = 0;
+const logErr = (msg, stack) => { if (errSent >= 3 || !msg || /^Script error\.?$/.test(msg) || /ResizeObserver|extension:|chrome-extension/.test(msg + (stack || ''))) return; errSent++; sendFeedback('error', (msg + '\n' + (stack || '')).slice(0, 1000)); };
+window.addEventListener('error', e => logErr(e.message, e.error && e.error.stack));
+window.addEventListener('unhandledrejection', e => { const r = e.reason || {}; logErr(String(r.message || r), r.stack); });
 const isUSListing = x => !x.symbol.includes('.') && !x.symbol.startsWith('^') && /nasdaq|nyse|amex|bats|cboe|otc|nyq|nms|ngm|ncm|pcx/i.test((x.exchDisp || '') + ' ' + (x.exch || ''));
 async function runSearch() {
   const box = $('#sres'); if (!box) return;
@@ -1245,6 +1270,14 @@ document.addEventListener('click', async e => {
   if (act === 'copylink') { copyLink(); return; }
   if (act === 'moreshare') { if (navigator.share) navigator.share({ title: 'Chatter', text: 'Join me on Chatter.', url: APP_URL }).catch(() => {}); return; }
   if (act === 'retrysearch') { runSearch(); return; }
+  if (act === 'feedback') { $('#shareModal').hidden = true; $('#fbMsg').textContent = ''; $('#fbModal').hidden = false; setTimeout(() => $('#fbText').focus(), 50); return; }
+  if (act === 'fbsend') {
+    const t = $('#fbText').value.trim();
+    if (t.length < 3) { $('#fbMsg').textContent = 'Write a few words first.'; return; }
+    b.disabled = true; $('#fbMsg').textContent = 'Sending…';
+    sendFeedback('problem', t).then(ok => { b.disabled = false; $('#fbMsg').textContent = ok ? 'Thanks. We got it and will fix it.' : 'Could not send. Check your connection and try again.'; if (ok) $('#fbText').value = ''; });
+    return;
+  }
   if (act === 'retryboard') { localBoard($('#lboard')); return; }
   if (act === 'newpost') { if (!me) { openAuth(true); return; } if (tab === 'search') tab = 'latest'; render(); window.scrollTo(0, 0); const tx = $('#text'); if (tx) tx.focus(); return; }
   if (act === 'signout') { await sb.auth.signOut(); return; }
