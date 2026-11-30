@@ -160,6 +160,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 <symbol id="i-liked" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="currentColor"/></symbol>
 <symbol id="i-del" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
@@ -183,7 +184,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
     <div class="note" id="status">Loading feed…</div>
 
     <div class="join" id="join" hidden>
-      <p>Join Chatter to post, reply and like.</p>
+      <p><b style="color:var(--ink)">Talk about anything.</b> News, markets, sports, travel, food and deals, with live prices and headlines in every tab. Join free to post, reply and like.</p>
       <button class="go" data-open="signup">Sign up</button>
       <button class="ghost" data-open="signin">Log in</button>
     </div>
@@ -263,7 +264,7 @@ const SUPABASE_KEY = 'sb_publishable_gs9nAfwToaTJPgz6BI8z9A_wn30Mztk';
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TOPICS = [['general','General'],['news','News'],['markets','Markets'],['sports','Sports'],['tech','Tech'],['fun','Entertainment']];
+const TOPICS = [['general','General'],['news','News'],['markets','Markets'],['sports','Sports'],['tech','Tech'],['travel','Travel'],['food','Food'],['health','Health'],['deals','Deals'],['fun','Entertainment']];
 const COLORS = ['#1554d1','#08875a','#cc3333','#7a4fd6','#c2700a','#0f7d91','#b0367c','#3d5a80'];
 let sb = null, me = null, myProfile = null;
 let posts = [], tab = 'latest', tick = '', q = '', side = 'call', topic = 'general';
@@ -275,7 +276,7 @@ try { viewedSet = new Set(JSON.parse(localStorage.getItem('chatter_viewed') || '
 const viewsOf = p => { const st = Array.isArray(p.post_stats) ? p.post_stats[0] : p.post_stats; return (st && Number(st.views)) || 0; };
 let firstLoad = true, signUpMode = true;
 
-const tabsList = () => [['latest','For you'], ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
+const tabsList = () => [['latest','For you'],['hot','Hot'], ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
 const today = () => new Date().toLocaleDateString('en-CA');
 const color = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 const prof = p => p.profiles || {};
@@ -322,6 +323,7 @@ function postHTML(p, isReply) {
   const tr = p.trade;
   let acts = '';
   if (!isReply) acts += `<button data-act="thread" aria-label="Replies"><svg><use href="#i-reply"/></svg>${replies.length || ''}</button>`;
+ if (!isReply) acts += `<button data-act="share" aria-label="Share"><svg><use href="#i-share"/></svg></button>`;
   acts += `<button data-act="like" class="${liked ? 'liked' : ''}" aria-label="Like"><svg><use href="${liked ? '#i-liked' : '#i-like'}"/></svg>${likes.length || ''}</button>`;
   const vc = viewsOf(p);
   acts += (mine || admin) ? `<button data-act="viewers" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</button>` : `<span class="vcount" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</span>`;
@@ -337,7 +339,7 @@ function postHTML(p, isReply) {
       ${me ? `<form class="rbox" data-act="reply" data-id="${p.id}"><input maxlength="280" placeholder="Reply" aria-label="Reply"><button class="go">Reply</button></form>` : `<button class="linkbtn" data-open="signup">Sign up to reply</button>`}</div>`;
   }
   const isNew = !firstLoad && !seen.has(p.id);
-  return `<article class="post ${isNew ? 'new' : ''}" data-id="${p.id}">${av(p.user_id, nameOf(p))}<div>
+  return `<article class="post ${isNew ? 'new' : ''}" id="p${p.id}" data-id="${p.id}">${av(p.user_id, nameOf(p))}<div>
     <div class="meta"><b>${esc(nameOf(p))}</b><span class="handle">@${esc(prof(p).username || '')}</span><span>· ${ago(p.created_at)}</span>${!isReply && p.topic && p.topic !== 'general' ? `<button class="pill" data-tab="${esc(p.topic)}">${esc(topicName(p.topic))}</button>` : ''}</div>
     ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
     ${ticketHTML(tr)}
@@ -345,8 +347,8 @@ function postHTML(p, isReply) {
 }
 
 /* ---------- live markets + headlines ---------- */
-const HEAD_TOPIC = { latest: 'news', news: 'news', markets: 'markets', sports: 'sports', tech: 'tech', fun: 'fun' };
-const HEAD_TITLE = { latest: 'Top headlines', news: 'Top news', markets: 'Market news', sports: 'Sports news', tech: 'Tech news', fun: 'Entertainment news' };
+const HEAD_TOPIC = { latest: 'news', news: 'news', markets: 'markets', sports: 'sports', tech: 'tech', fun: 'fun', travel: 'travel', food: 'food', health: 'health', deals: 'deals' };
+const HEAD_TITLE = { latest: 'Top headlines', news: 'Top news', markets: 'Market news', sports: 'Sports news', tech: 'Tech news', fun: 'Entertainment news', travel: 'Travel tips and news', food: 'Food and recipes', health: 'Health news', deals: 'Hot deals' };
 const headCache = {}, headOpen = {};
 let extrasTab = null;
 const tvTheme = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; };
@@ -525,6 +527,11 @@ function render() {
   let list = posts.filter(p => !p.reply_to);
   if (TOPICS.some(t => t[0] === tab)) list = list.filter(p => p.topic === tab);
   if (tab === 'mine') list = list.filter(p => p.user_id === me);
+  if (tab === 'hot') {
+    const cut = Date.now() - 7 * 86400000;
+    const score = p => likeIds(p).length * 2 + posts.filter(r => r.reply_to === p.id).length * 3 + viewsOf(p) / 10;
+    list = list.filter(p => new Date(p.created_at).getTime() > cut).sort((a, b) => score(b) - score(a));
+  }
   if (tick) list = list.filter(p => (p.tags || []).includes(tick));
   if (qq) list = list.filter(p => (p.text || '').toLowerCase().includes(qq) || nameOf(p).toLowerCase().includes(qq) || (prof(p).username || '').includes(qq.replace('@','')) || (p.tags || []).some(t => t.toLowerCase() === qq));
   feed.innerHTML = list.length ? list.map(p => postHTML(p)).join('')
@@ -542,6 +549,16 @@ async function load() {
   posts = data || [];
   setStatus(myProfile && myProfile.banned ? 'This account is banned.' : '');
   render();
+  if (firstLoad) {
+    const m = /^#p(\d+)$/.exec(location.hash);
+    if (m) {
+      const pid = Number(m[1]), tgt = posts.find(x => x.id === pid);
+      const root = tgt && tgt.reply_to ? tgt.reply_to : pid;
+      openThreads.add(root); tab = 'latest'; render();
+      const el = document.getElementById('p' + root);
+      if (el) { el.scrollIntoView({ block: 'center' }); el.style.background = 'var(--soft)'; }
+    }
+  }
   firstLoad = false;
 }
 async function loadReports() {
@@ -679,6 +696,13 @@ document.addEventListener('click', async e => {
   }
   const art = b.closest('.post'); const id = art && Number(art.dataset.id);
   const p = posts.find(x => x.id === id);
+  if (act === 'share') {
+    const url = location.origin + location.pathname + '#p' + id;
+    const msg = ((p && p.text) || 'Check this out on Chatter').slice(0, 120);
+    try { if (navigator.share) { await navigator.share({ title: 'Chatter', text: msg, url }); return; } } catch (e) { return; }
+    try { await navigator.clipboard.writeText(url); setStatus('Link copied. Paste it anywhere to share.'); } catch (e) { setStatus('Share this link: ' + url); }
+    return;
+  }
   if (act === 'thread') { openThreads.has(id) ? openThreads.delete(id) : openThreads.add(id); render(); return; }
   if (act === 'viewers') { if (openViewers.has(id)) { openViewers.delete(id); render(); } else { openViewers.add(id); delete viewersCache[id]; render(); loadViewers(id); } return; }
   if (!p) return;
