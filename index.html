@@ -266,7 +266,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v8 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v9 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -500,8 +500,8 @@ function fillHeads() {
   if (!c.items.length) { h.innerHTML = title + `<p class="sample">${newsQ ? 'No results. Try different words.' : 'Headlines did not load.'} <button class="more" data-act="retryhl" style="padding:0;min-height:0">Try again</button></p>`; return; }
   const n = headOpen[topic] ? 15 : 5;
   h.innerHTML = title + c.items.slice(0, n).map((it, i) => {
-    return newsCard(it) + (me ? `<button class="more" data-act="discuss" data-i="${i}" style="padding:0;min-height:0;margin-bottom:6px">Discuss</button>` : '');
-  }).join('') + (c.items.length > 5 ? `<button class="more" data-act="morehl">${headOpen[topic] ? 'Show less' : 'More headlines'}</button>` : '');
+    return newsCard(it) + (me ? `<div style="padding:2px 0 8px"><button class="more" data-act="discuss" data-i="${i}" style="padding:0;min-height:0;font-size:14px">Discuss this</button></div>` : '');
+  }).join('') + (c.items.length > 5 ? `<div style="padding:6px 0"><button class="more" data-act="morehl">${headOpen[topic] ? 'Show less' : 'More headlines'}</button></div>` : '');
 }
 
 const MEDIA_PREFIX = SUPABASE_URL + '/storage/v1/object/public/media/';
