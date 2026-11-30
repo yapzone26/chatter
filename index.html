@@ -128,6 +128,21 @@ aside{padding:16px 0;position:sticky;top:0;height:100vh;overflow:auto}
 .handle{color:var(--mute);font-weight:400}
 .rep{border-bottom:1px solid var(--line);padding:12px 16px}
 .rep .txt{background:var(--bg);padding:8px 10px;border-radius:10px}
+#extras:empty{display:none}
+#extras{border-bottom:1px solid var(--line)}
+.tv{min-height:46px;overflow:hidden}
+.tv.big{height:420px}
+.heads{padding:12px 16px 6px}
+.heads h3{margin:0 0 6px;font-size:17px;display:flex;align-items:center;gap:8px}
+.heads h3 .live{font-size:11px;font-weight:700;color:#fff;background:var(--put);border-radius:4px;padding:1px 6px}
+.hl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+.hl:first-of-type{border-top:0}
+.hl a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;line-height:1.35}
+.hl a:hover{text-decoration:underline}
+.hl small{grid-column:1;color:var(--mute);font-size:12px}
+.hl button{grid-row:1/3;grid-column:2;background:none;border:1px solid var(--line);border-radius:999px;color:var(--blue);font-weight:600;font-size:13px;padding:6px 10px;min-height:34px;white-space:nowrap}
+.more{background:none;border:0;color:var(--blue);font-weight:600;padding:8px 0 4px;min-height:40px}
+.txt a{color:var(--blue);overflow-wrap:anywhere}
 footer{padding:20px 16px;color:var(--mute);font-size:13px}
 .online{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
 .online i{width:8px;height:8px;border-radius:50%;background:var(--call);display:inline-block}
@@ -197,6 +212,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
       </div>
     </form>
 
+    <div id="extras"></div>
     <div id="feed"></div>
     <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · Trade posts are opinions, not financial advice.</footer>
   </main>
@@ -275,7 +291,7 @@ const likeIds = p => (p.likes || []).map(l => l.user_id);
 const setStatus = t => { $('#status').textContent = t || ''; };
 
 function richText(t) {
-  return esc(t).replace(/([#$])([A-Za-z][A-Za-z0-9_]{0,29})\b/g, (m, k, s) => { const v = k + (k === '$' ? s.toUpperCase() : s.toLowerCase()); return `<button class="tag" data-act="tick" data-t="${v}">${v}</button>`; });
+  return esc(t).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener nofollow">${u.length > 40 ? u.slice(0, 40) + '…' : u}</a>`).replace(/(^|[^\w\/])([#$])([A-Za-z][A-Za-z0-9_]{0,29})\b/g, (m, pre, k, s) => { const v = k + (k === '$' ? s.toUpperCase() : s.toLowerCase()); return `${pre}<button class="tag" data-act="tick" data-t="${v}">${v}</button>`; });
 }
 function tagsIn(text, sym) {
   const s = new Set();
@@ -326,6 +342,80 @@ function postHTML(p, isReply) {
     ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
     ${ticketHTML(tr)}
     <div class="acts">${acts}</div>${openViewers.has(p.id) ? viewersHTML(p) : ''}</div>${thread}</article>`;
+}
+
+/* ---------- live markets + headlines ---------- */
+const HEAD_TOPIC = { latest: 'news', news: 'news', markets: 'markets', sports: 'sports', tech: 'tech', fun: 'fun' };
+const HEAD_TITLE = { latest: 'Top headlines', news: 'Top news', markets: 'Market news', sports: 'Sports news', tech: 'Tech news', fun: 'Entertainment news' };
+const headCache = {}, headOpen = {};
+let extrasTab = null;
+const tvTheme = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; };
+function tvWidget(box, name, cfg) {
+  const wrap = document.createElement('div');
+  wrap.className = 'tradingview-widget-container';
+  const inner = document.createElement('div');
+  inner.className = 'tradingview-widget-container__widget';
+  wrap.appendChild(inner);
+  const sc = document.createElement('script');
+  sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-' + name + '.js';
+  sc.async = true;
+  sc.textContent = JSON.stringify(cfg);
+  wrap.appendChild(sc);
+  box.appendChild(wrap);
+}
+const TAPE = [
+  { proName: 'FOREXCOM:SPXUSD', title: 'S&P 500' }, { proName: 'FOREXCOM:NSXUSD', title: 'Nasdaq 100' }, { proName: 'FOREXCOM:DJI', title: 'Dow' },
+  { proName: 'AMEX:SPY', title: 'SPY' }, { proName: 'NASDAQ:QQQ', title: 'QQQ' }, { proName: 'NASDAQ:NVDA', title: 'NVDA' },
+  { proName: 'NASDAQ:TSLA', title: 'TSLA' }, { proName: 'NASDAQ:AAPL', title: 'AAPL' }, { proName: 'BITSTAMP:BTCUSD', title: 'Bitcoin' },
+  { proName: 'OANDA:XAUUSD', title: 'Gold' },
+];
+function renderExtras() {
+  const key = HEAD_TOPIC[tab] ? tab : null;
+  if (key === extrasTab) { if (key) fillHeads(); return; }
+  extrasTab = key;
+  const box = $('#extras');
+  box.innerHTML = '';
+  if (!key) return;
+  if (key === 'latest' || key === 'markets') {
+    const t = document.createElement('div'); t.className = 'tv'; box.appendChild(t);
+    tvWidget(t, 'ticker-tape', { symbols: TAPE, showSymbolLogo: true, isTransparent: true, displayMode: 'compact', colorTheme: tvTheme(), locale: 'en' });
+  }
+  if (key === 'markets') {
+    const m = document.createElement('div'); m.className = 'tv big'; box.appendChild(m);
+    tvWidget(m, 'market-overview', {
+      colorTheme: tvTheme(), dateRange: '1D', showChart: true, locale: 'en', width: '100%', height: '100%', isTransparent: true, showSymbolLogo: true,
+      tabs: [
+        { title: 'Indices', symbols: [{ s: 'FOREXCOM:SPXUSD', d: 'S&P 500' }, { s: 'FOREXCOM:NSXUSD', d: 'Nasdaq 100' }, { s: 'FOREXCOM:DJI', d: 'Dow 30' }, { s: 'CBOE:VIX', d: 'VIX' }] },
+        { title: 'Stocks', symbols: [{ s: 'NASDAQ:NVDA' }, { s: 'NASDAQ:TSLA' }, { s: 'NASDAQ:AAPL' }, { s: 'NASDAQ:MSFT' }, { s: 'NASDAQ:AMZN' }, { s: 'NASDAQ:META' }] },
+        { title: 'ETFs', symbols: [{ s: 'AMEX:SPY' }, { s: 'NASDAQ:QQQ' }, { s: 'AMEX:IWM' }, { s: 'AMEX:DIA' }] },
+        { title: 'Crypto', symbols: [{ s: 'BITSTAMP:BTCUSD', d: 'Bitcoin' }, { s: 'BITSTAMP:ETHUSD', d: 'Ethereum' }, { s: 'COINBASE:SOLUSD', d: 'Solana' }] },
+      ],
+    });
+  }
+  const h = document.createElement('div'); h.className = 'heads'; h.id = 'heads'; box.appendChild(h);
+  fillHeads();
+  loadHeads(HEAD_TOPIC[key]);
+}
+async function loadHeads(topic) {
+  if (headCache[topic] && Date.now() - headCache[topic].t < 5 * 60 * 1000) { fillHeads(); return; }
+  try {
+    const r = await fetch(SUPABASE_URL + '/functions/v1/news?topic=' + encodeURIComponent(topic));
+    const j = await r.json();
+    headCache[topic] = { t: Date.now(), items: Array.isArray(j.items) ? j.items : [] };
+  } catch (e) { headCache[topic] = { t: Date.now() - 4 * 60 * 1000, items: (headCache[topic] && headCache[topic].items) || [] }; }
+  fillHeads();
+}
+function fillHeads() {
+  const h = $('#heads'); if (!h || !extrasTab) return;
+  const topic = HEAD_TOPIC[extrasTab], c = headCache[topic];
+  const title = `<h3>${HEAD_TITLE[extrasTab]} <span class="live">LIVE</span></h3>`;
+  if (!c) { h.innerHTML = title + '<p class="sample">Loading headlines…</p>'; return; }
+  if (!c.items.length) { h.innerHTML = title + '<p class="sample">Headlines are not available right now.</p>'; return; }
+  const n = headOpen[topic] ? 15 : 5;
+  h.innerHTML = title + c.items.slice(0, n).map((it, i) => {
+    const link = /^https:\/\//.test(it.link) ? it.link : '#';
+    return `<div class="hl"><a href="${esc(link)}" target="_blank" rel="noopener nofollow">${esc(it.title)}</a><small>${esc(it.source)}${it.ts ? ' · ' + ago(it.ts) : ''}</small>${me ? `<button data-act="discuss" data-i="${i}">Discuss</button>` : ''}</div>`;
+  }).join('') + (c.items.length > 5 ? `<button class="more" data-act="morehl">${headOpen[topic] ? 'Show less' : 'More headlines'}</button>` : '');
 }
 
 function viewersHTML(p) {
@@ -420,6 +510,7 @@ function renderWho() {
 
 function render() {
   renderTabs();
+  renderExtras();
   $('#trend').innerHTML = trendHTML();
   $('#leaders').innerHTML = leadersHTML();
   $('#clearTick').hidden = !tick;
@@ -567,6 +658,15 @@ document.addEventListener('click', async e => {
   const act = b.dataset.act;
   if (act === 'signout') { await sb.auth.signOut(); return; }
   if (act === 'tick') { tick = b.dataset.t; tab = 'latest'; render(); window.scrollTo(0, 0); return; }
+  if (act === 'morehl') { const tp = HEAD_TOPIC[extrasTab]; headOpen[tp] = !headOpen[tp]; fillHeads(); return; }
+  if (act === 'discuss') {
+    const c = headCache[HEAD_TOPIC[extrasTab]]; const it = c && c.items[Number(b.dataset.i)]; if (!it) return;
+    const tp = HEAD_TOPIC[extrasTab];
+    topic = tp === 'news' ? 'news' : tp; renderTopics();
+    const link = /^https:\/\//.test(it.link) ? ' ' + it.link : '';
+    text.value = (it.title.slice(0, 280 - link.length - 1) + link).slice(0, 280);
+    validate(); window.scrollTo(0, 0); text.focus(); return;
+  }
   const rep = b.closest('.rep');
   if (rep) {
     const pid = Number(rep.dataset.pid), uid = rep.dataset.uid;
