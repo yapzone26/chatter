@@ -134,6 +134,10 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .nc a{font-weight:600;color:var(--ink);text-decoration:none;line-height:1.3}.nc small{color:var(--mute);display:block;margin-top:4px}
 .nc.noimg{grid-template-columns:1fr}.nc img{width:104px;height:78px;object-fit:cover;border-radius:10px;background:var(--soft);grid-column:2;grid-row:1/3}
 .wx{border:1px solid var(--line);background:var(--soft);border-radius:16px;padding:14px;margin:8px 0}.wx .big{display:flex;align-items:center;gap:12px}.wx .t{font-size:44px;font-weight:700;line-height:1}.wx .d{color:var(--mute);font-size:14px}.wx .days{display:flex;gap:6px;margin-top:12px;overflow-x:auto}.wx .days div{flex:1;min-width:58px;text-align:center;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:8px 4px}.wx .days b{display:block;font-size:12px;color:var(--mute)}.upd{font-size:12px;color:var(--mute);margin:6px 0;display:flex;align-items:center;gap:6px}.upd i{width:8px;height:8px;border-radius:50%;background:#1fa971;display:inline-block;animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.25}}
+.rgn{position:relative;flex:none;display:inline-flex;align-items:center;border:1px solid var(--blue);color:var(--blue);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;white-space:nowrap}.rgn span:after{content:' ▾'}.rgn select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
+.qc{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.qh b{display:block;font-size:17px}.qh small,.qn,.qp small{color:var(--mute)}.qp{margin:6px 0}.qv{font-size:28px;font-weight:700}.qchart{display:block;width:100%;height:150px;margin:6px 0}
+.qr{display:flex;gap:6px;margin:4px 0 8px}.qr button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;font-weight:600}.qr button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.qs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:4px}.qn{display:block;font-size:12px}
+.qtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:6px 0 10px}.qt{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:2px;color:var(--ink)}.qt span{font-size:18px;font-weight:700}.qt .qchart{height:40px;margin:4px 0 0}
 .hero{width:100%;height:170px;object-fit:cover;border-radius:14px;background:var(--soft);margin:6px 0}
 @media(max-width:600px){.bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:4px 0 max(4px,env(safe-area-inset-bottom))}.bnav button{flex:1;background:none;border:0;padding:6px 0;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mute);min-height:50px;gap:2px}.bnav button.on{color:var(--blue);font-weight:700}.bnav svg{width:24px;height:24px}main{padding-bottom:70px}}
 @media(prefers-reduced-motion:no-preference){.post.new{animation:in .4s ease-out}@keyframes in{from{background:var(--soft)}}}
@@ -185,6 +189,7 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .tv{min-height:46px;overflow:hidden}
 .tv.big{height:420px}
 .heads{padding:12px 16px 6px}
+.lboard{padding:4px 16px 0}.lboard h3{margin:8px 0 4px;font-size:17px}
 .heads h3{margin:0 0 6px;font-size:17px;display:flex;align-items:center;gap:8px}
 .heads h3 .live{font-size:11px;font-weight:700;color:#fff;background:var(--put);border-radius:4px;padding:1px 6px}
 .hl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
@@ -462,6 +467,9 @@ function renderExtras() {
     tvWidget(t, 'ticker-tape', { symbols: TAPE, showSymbolLogo: true, isTransparent: true, displayMode: 'compact', colorTheme: tvTheme(), locale: 'en' });
   }
   if (key === 'markets') {
+    const rp = document.createElement('div'); rp.className = 'lboard';
+    rp.innerHTML = `<div class="smodes" style="padding:8px 0 4px">${regionPicker()}</div>` + (CC !== 'US' ? `<h3>${esc(RG().n)} market</h3><div id="lboard"></div><h3>US and world</h3>` : '');
+    box.appendChild(rp); if (CC !== 'US') localBoard($('#lboard'));
     const m = document.createElement('div'); m.className = 'tv big'; box.appendChild(m);
     tvWidget(m, 'market-overview', {
       colorTheme: tvTheme(), dateRange: '1D', showChart: true, locale: 'en', width: '100%', height: '100%', isTransparent: true, showSymbolLogo: true,
@@ -495,7 +503,7 @@ async function fetchNews(params) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
-      const r = await fetch(SUPABASE_URL + '/functions/v1/news?' + params + (attempt ? '&r=' + attempt : ''), { signal: ctl.signal, cache: 'no-store' });
+      const r = await fetch(SUPABASE_URL + '/functions/v1/news?' + params + (CC !== 'US' && !/type=videos/.test(params) ? '&cc=' + CC : '') + (attempt ? '&r=' + attempt : ''), { signal: ctl.signal, cache: 'no-store' });
       clearTimeout(tm);
       const j = await r.json();
       const items = Array.isArray(j.items) ? j.items : [];
@@ -613,6 +621,7 @@ setInterval(async () => {
   if (c.want.includes('videos') && !$('#liveplay iframe')) vidSearch(c.tick ? c.tname + ' stock' : c.qtxt, c.qtxt).then(it => { if (c.tok === searchTok && !document.querySelector('#svids iframe')) ok('#svids', it, vidsHTML); });
   if (c.showDeals) fetchNews('q=' + encodeURIComponent(c.clean) + '&type=deals').then(it => { if (c.tok === searchTok) { const d = dealHits(it); ok('#sdeals', d, items => items.slice(0, 10).map(x => newsCard(x, true)).join('')); if (d.length && $('#dealsec')) $('#dealsec').hidden = false; } });
   if (c.wxOn) wxHTML(c.place).then(x => { if (c.tok === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
+  const qc = $('#qcard'); if (qc && qc.dataset.sym) quoteCard(qc, qc.dataset.sym, qc.dataset.range);
 }, 180000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushViews(); });
 
@@ -661,17 +670,17 @@ const wxPlace = t => (String(t).replace(/\b(weather|forecast|temperature|temp|in
 async function wxHTML(place) {
   try {
     let sv = ''; try { sv = localStorage.getItem('chatter_wx') || ''; } catch (e) {}
-    if (!place || /^(weather|forecast|temperature|temp)$/i.test(place)) place = sv || 'Chicago';
+    if (!place || /^(weather|forecast|temperature|temp)$/i.test(place)) place = sv || RG().city;
     const geo = async n => ((await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=' + encodeURIComponent(n.slice(0, 60)))).json()).results || [])[0];
     const words = place.split(/[\s,]+/).filter(Boolean);
     let p = await geo(place);
     for (let i = words.length - 1; !p && i >= 1; i--) p = await geo(words.slice(0, i).join(' '));
     if (!p && words.length > 1) p = await geo(words[words.length - 1]); if (!p) return '<p class="sample">Place not found for weather.</p>';
     const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5`)).json();
-    const c = w.current, d = w.daily, k = WXC(c.weather_code), C = f => Math.round((f - 32) * 5 / 9);
-    const days = d.time.map((t, i) => { const x = WXC(d.weather_code[i]); return `<div><b>${i ? new Date(t + 'T12:00').toLocaleDateString('en', { weekday: 'short' }) : 'Today'}</b>${x[1]}<br>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°<br><small>${d.precipitation_probability_max[i] ?? 0}% rain</small></div>`; }).join('');
+    const c = w.current, d = w.daily, k = WXC(c.weather_code), C = f => Math.round((f - 32) * 5 / 9), M = metric(), T = f => M ? C(f) : Math.round(f);
+    const days = d.time.map((t, i) => { const x = WXC(d.weather_code[i]); return `<div><b>${i ? new Date(t + 'T12:00').toLocaleDateString('en', { weekday: 'short' }) : 'Today'}</b>${x[1]}<br>${T(d.temperature_2m_max[i])}° / ${T(d.temperature_2m_min[i])}°<br><small>${d.precipitation_probability_max[i] ?? 0}% rain</small></div>`; }).join('');
     try { localStorage.setItem('chatter_wx', place); } catch (e) {}
-    return `<div class="wx"><b>${esc(p.name)}${p.admin1 ? ', ' + esc(p.admin1) : ''}${p.country ? ' · ' + esc(p.country) : ''}</b><div class="big"><span class="t">${Math.round(c.temperature_2m)}°F</span><div><div>${k[1]} ${k[0]}</div><div class="d">${C(c.temperature_2m)}°C · feels ${Math.round(c.apparent_temperature)}°F · humidity ${c.relative_humidity_2m}% · wind ${Math.round(c.wind_speed_10m)} mph</div></div></div><div class="days">${days}</div></div>`;
+    return `<div class="wx"><b>${esc(p.name)}${p.admin1 ? ', ' + esc(p.admin1) : ''}${p.country ? ' · ' + esc(p.country) : ''}</b><div class="big"><span class="t">${T(c.temperature_2m)}°${M ? 'C' : 'F'}</span><div><div>${k[1]} ${k[0]}</div><div class="d">${M ? Math.round(c.temperature_2m) + '°F' : C(c.temperature_2m) + '°C'} · feels ${T(c.apparent_temperature)}° · humidity ${c.relative_humidity_2m}% · wind ${M ? Math.round(c.wind_speed_10m * 1.609) + ' km/h' : Math.round(c.wind_speed_10m) + ' mph'}</div></div></div><div class="days">${days}</div></div>`;
   } catch (e) { return '<p class="sample">Weather not available. Try again.</p>'; }
 }
 let lastCtx = null;
@@ -683,7 +692,7 @@ const newsCard = (it, noGuess) => { const link = /^https:\/\//.test(it.link) ? i
 function searchHTML() {
   const modes = [['all','All'],['stocks','Stocks'],['deals','Deals'],['news','News'],['videos','Videos'],['weather','Weather'],['posts','Posts']];
   return `<div class="sbox"><form id="sform"><input id="sq" type="search" maxlength="80" value="${esc(sTerm)}" placeholder="TSLA, Amazon deals, any news" aria-label="Search" autocomplete="off"><button class="go">Go</button></form>
-  <div class="smodes">${modes.map(m => `<button type="button" data-sm="${m[0]}" class="${sMode === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div></div>
+  <div class="smodes">${regionPicker()}${modes.map(m => `<button type="button" data-sm="${m[0]}" class="${sMode === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div></div>
   <div class="sres" id="sres"></div>
   <div class="sharebar"><p><b>Invite friends</b><br>Share Chatter with a link.</p><button class="go" data-act="shareapp">Share app</button></div>`;
 }
@@ -691,12 +700,134 @@ const LIVE = [['Al Jazeera', 'UCNye-wNBqNL5ZzHSJj3l8Bg'], ['Sky News', 'UCoMdktP
 const liveBar = () => `<h3>Live TV</h3><div class="livebar">${LIVE.map(l => `<button data-live="${l[1]}">${esc(l[0])}</button>`).join('')}</div><div class="liveplay" id="liveplay"></div>`;
 const vidsHTML = items => items && items.length ? `<div class="vrow">${items.slice(0, 12).map(v => `<div class="vc"><button class="th" data-vid="${esc(v.vid || '')}" aria-label="Play video"><img src="${esc(v.img || '')}" alt="" loading="lazy" referrerpolicy="no-referrer"><i>▶</i></button><b>${esc(v.title)}</b><small>${esc(v.source)}${v.when ? ' · ' + esc(v.when) : v.ts ? ' · ' + ago(v.ts) : ''}${v.dur ? ' · ' + esc(v.dur) : ''}</small></div>`).join('')}</div>` : '<p class="sample">No videos right now. <button class="more" data-act="retrysearch" style="padding:0;min-height:0">Try again</button></p>';
 const SUGG = ['$NVDA','$TSLA','$SPY','Amazon deals','Echo Dot','Laptop deals','Bitcoin','Fed rates','NFL','Chicago'];
+/* ===== Region: local stock exchange, news edition, stores, weather units ===== */
+const AZ = ['Amazon', 'https://www.amazon.com/s?k={q}'];
+const SHOP = (dom, name = 'Amazon') => [name, 'https://www.' + dom + '/s?k={q}'];
+const REGIONS = {
+  US: { n: 'United States', f: '🇺🇸', city: 'Chicago', sfx: [], idx: [['^GSPC', 'S&P 500'], ['^IXIC', 'Nasdaq'], ['^DJI', 'Dow']], shops: [AZ, ['eBay', 'https://www.ebay.com/sch/i.html?_nkw={q}'], ['Walmart', 'https://www.walmart.com/search?q={q}']] },
+  IN: { n: 'India', f: '🇮🇳', city: 'Mumbai', sfx: ['NS', 'BO'], idx: [['^NSEI', 'Nifty 50'], ['^BSESN', 'Sensex'], ['^NSEBANK', 'Bank Nifty']], shops: [SHOP('amazon.in'), ['Flipkart', 'https://www.flipkart.com/search?q={q}'], ['Meesho', 'https://www.meesho.com/search?q={q}'], ['JioMart', 'https://www.jiomart.com/search/{q}']], sugg: ['Nifty 50', 'Sensex', 'Reliance', 'TCS', 'HDFC Bank', 'Flipkart deals', 'Gold price', 'Cricket', 'Mumbai weather'] },
+  BD: { n: 'Bangladesh', f: '🇧🇩', city: 'Dhaka', sfx: [], idx: [], shops: [['Daraz', 'https://www.daraz.com.bd/catalog/?q={q}'], ['Chaldal', 'https://chaldal.com/search/{q}']], sugg: ['Dhaka news', 'Cricket', 'Gold price', 'Dhaka weather', 'Daraz deals'] },
+  PK: { n: 'Pakistan', f: '🇵🇰', city: 'Karachi', sfx: [], idx: [], shops: [['Daraz', 'https://www.daraz.pk/catalog/?q={q}']], sugg: ['PSX', 'Cricket', 'Gold price', 'Karachi weather'] },
+  NP: { n: 'Nepal', f: '🇳🇵', city: 'Kathmandu', sfx: [], idx: [], shops: [['Daraz', 'https://www.daraz.com.np/catalog/?q={q}']] },
+  LK: { n: 'Sri Lanka', f: '🇱🇰', city: 'Colombo', sfx: [], idx: [], shops: [['Daraz', 'https://www.daraz.lk/catalog/?q={q}']] },
+  GB: { n: 'United Kingdom', f: '🇬🇧', city: 'London', sfx: ['L'], idx: [['^FTSE', 'FTSE 100'], ['^FTMC', 'FTSE 250']], shops: [SHOP('amazon.co.uk'), ['eBay', 'https://www.ebay.co.uk/sch/i.html?_nkw={q}'], ['Argos', 'https://www.argos.co.uk/search/{q}/']], sugg: ['FTSE 100', 'Barclays', 'BP', 'Premier League', 'London weather'] },
+  IE: { n: 'Ireland', f: '🇮🇪', city: 'Dublin', sfx: ['IR'], idx: [['^ISEQ', 'ISEQ']], shops: [SHOP('amazon.co.uk'), ['Argos', 'https://www.argos.ie/search/{q}/']] },
+  CA: { n: 'Canada', f: '🇨🇦', city: 'Toronto', sfx: ['TO', 'V'], idx: [['^GSPTSE', 'TSX']], shops: [SHOP('amazon.ca'), ['Walmart', 'https://www.walmart.ca/search?q={q}'], ['Best Buy', 'https://www.bestbuy.ca/en-ca/search?search={q}']], sugg: ['TSX', 'Shopify', 'RBC', 'NHL', 'Toronto weather'] },
+  MX: { n: 'Mexico', f: '🇲🇽', city: 'Mexico City', sfx: ['MX'], idx: [['^MXX', 'IPC']], shops: [['Mercado Libre', 'https://listado.mercadolibre.com.mx/{q}'], SHOP('amazon.com.mx')] },
+  BR: { n: 'Brazil', f: '🇧🇷', city: 'São Paulo', sfx: ['SA'], idx: [['^BVSP', 'Ibovespa']], shops: [['Mercado Livre', 'https://lista.mercadolivre.com.br/{q}'], SHOP('amazon.com.br')] },
+  AR: { n: 'Argentina', f: '🇦🇷', city: 'Buenos Aires', sfx: ['BA'], idx: [['^MERV', 'Merval']], shops: [['Mercado Libre', 'https://listado.mercadolibre.com.ar/{q}']] },
+  CO: { n: 'Colombia', f: '🇨🇴', city: 'Bogotá', sfx: ['CL'], idx: [], shops: [['Mercado Libre', 'https://listado.mercadolibre.com.co/{q}']] },
+  CL: { n: 'Chile', f: '🇨🇱', city: 'Santiago', sfx: ['SN'], idx: [['^IPSA', 'IPSA']], shops: [['Mercado Libre', 'https://listado.mercadolibre.cl/{q}']] },
+  DE: { n: 'Germany', f: '🇩🇪', city: 'Berlin', sfx: ['DE', 'F'], idx: [['^GDAXI', 'DAX']], shops: [SHOP('amazon.de'), ['eBay', 'https://www.ebay.de/sch/i.html?_nkw={q}'], ['Otto', 'https://www.otto.de/suche/{q}/']] },
+  AT: { n: 'Austria', f: '🇦🇹', city: 'Vienna', sfx: ['VI'], idx: [['^ATX', 'ATX']], shops: [SHOP('amazon.de')] },
+  CH: { n: 'Switzerland', f: '🇨🇭', city: 'Zurich', sfx: ['SW'], idx: [['^SSMI', 'SMI']], shops: [['Galaxus', 'https://www.galaxus.ch/en/search?q={q}'], SHOP('amazon.de')] },
+  FR: { n: 'France', f: '🇫🇷', city: 'Paris', sfx: ['PA'], idx: [['^FCHI', 'CAC 40']], shops: [SHOP('amazon.fr'), ['Fnac', 'https://www.fnac.com/SearchResult/ResultList.aspx?Search={q}']] },
+  BE: { n: 'Belgium', f: '🇧🇪', city: 'Brussels', sfx: ['BR'], idx: [['^BFX', 'BEL 20']], shops: [['Bol', 'https://www.bol.com/be/nl/s/?searchtext={q}'], SHOP('amazon.com.be')] },
+  NL: { n: 'Netherlands', f: '🇳🇱', city: 'Amsterdam', sfx: ['AS'], idx: [['^AEX', 'AEX']], shops: [['Bol', 'https://www.bol.com/nl/nl/s/?searchtext={q}'], SHOP('amazon.nl')] },
+  IT: { n: 'Italy', f: '🇮🇹', city: 'Rome', sfx: ['MI'], idx: [['FTSEMIB.MI', 'FTSE MIB']], shops: [SHOP('amazon.it'), ['eBay', 'https://www.ebay.it/sch/i.html?_nkw={q}']] },
+  ES: { n: 'Spain', f: '🇪🇸', city: 'Madrid', sfx: ['MC'], idx: [['^IBEX', 'IBEX 35']], shops: [SHOP('amazon.es'), ['El Corte Inglés', 'https://www.elcorteingles.es/search/?s={q}']] },
+  PT: { n: 'Portugal', f: '🇵🇹', city: 'Lisbon', sfx: ['LS'], idx: [['PSI20.LS', 'PSI']], shops: [['Worten', 'https://www.worten.pt/search?query={q}'], SHOP('amazon.es')] },
+  SE: { n: 'Sweden', f: '🇸🇪', city: 'Stockholm', sfx: ['ST'], idx: [['^OMX', 'OMX 30']], shops: [SHOP('amazon.se')] },
+  NO: { n: 'Norway', f: '🇳🇴', city: 'Oslo', sfx: ['OL'], idx: [['OSEBX.OL', 'OSEBX']], shops: [['Komplett', 'https://www.komplett.no/search?q={q}']] },
+  PL: { n: 'Poland', f: '🇵🇱', city: 'Warsaw', sfx: ['WA'], idx: [['WIG20.WA', 'WIG20']], shops: [['Allegro', 'https://allegro.pl/listing?string={q}'], SHOP('amazon.pl')] },
+  TR: { n: 'Türkiye', f: '🇹🇷', city: 'Istanbul', sfx: ['IS'], idx: [['XU100.IS', 'BIST 100']], shops: [['Trendyol', 'https://www.trendyol.com/sr?q={q}'], ['Hepsiburada', 'https://www.hepsiburada.com/ara?q={q}']] },
+  AE: { n: 'UAE', f: '🇦🇪', city: 'Dubai', sfx: ['AD'], idx: [], shops: [SHOP('amazon.ae'), ['Noon', 'https://www.noon.com/uae-en/search/?q={q}']], sugg: ['Dubai news', 'Gold price', 'Emaar', 'Dubai weather', 'Noon deals'] },
+  SA: { n: 'Saudi Arabia', f: '🇸🇦', city: 'Riyadh', sfx: ['SR'], idx: [['^TASI.SR', 'TASI']], shops: [SHOP('amazon.sa'), ['Noon', 'https://www.noon.com/saudi-en/search/?q={q}']] },
+  QA: { n: 'Qatar', f: '🇶🇦', city: 'Doha', sfx: ['QA'], idx: [], shops: [['Noon', 'https://www.noon.com/uae-en/search/?q={q}']] },
+  KW: { n: 'Kuwait', f: '🇰🇼', city: 'Kuwait City', sfx: ['KW'], idx: [], shops: [['Noon', 'https://www.noon.com/uae-en/search/?q={q}']] },
+  EG: { n: 'Egypt', f: '🇪🇬', city: 'Cairo', sfx: ['CA'], idx: [['^CASE30', 'EGX 30']], shops: [SHOP('amazon.eg'), ['Jumia', 'https://www.jumia.com.eg/catalog/?q={q}'], ['Noon', 'https://www.noon.com/egypt-en/search/?q={q}']] },
+  IL: { n: 'Israel', f: '🇮🇱', city: 'Tel Aviv', sfx: ['TA'], idx: [['^TA125.TA', 'TA-125']], shops: [['KSP', 'https://ksp.co.il/web/search/?q={q}']] },
+  NG: { n: 'Nigeria', f: '🇳🇬', city: 'Lagos', sfx: [], idx: [], shops: [['Jumia', 'https://www.jumia.com.ng/catalog/?q={q}'], ['Konga', 'https://www.konga.com/search?search={q}']] },
+  GH: { n: 'Ghana', f: '🇬🇭', city: 'Accra', sfx: [], idx: [], shops: [['Jumia', 'https://www.jumia.com.gh/catalog/?q={q}']] },
+  KE: { n: 'Kenya', f: '🇰🇪', city: 'Nairobi', sfx: [], idx: [], shops: [['Jumia', 'https://www.jumia.co.ke/catalog/?q={q}']] },
+  ZA: { n: 'South Africa', f: '🇿🇦', city: 'Johannesburg', sfx: ['JO'], idx: [], shops: [['Takealot', 'https://www.takealot.com/all?qsearch={q}'], SHOP('amazon.co.za')] },
+  JP: { n: 'Japan', f: '🇯🇵', city: 'Tokyo', sfx: ['T'], idx: [['^N225', 'Nikkei 225']], shops: [SHOP('amazon.co.jp'), ['Rakuten', 'https://search.rakuten.co.jp/search/mall/{q}/']] },
+  KR: { n: 'South Korea', f: '🇰🇷', city: 'Seoul', sfx: ['KS', 'KQ'], idx: [['^KS11', 'KOSPI'], ['^KQ11', 'KOSDAQ']], shops: [['Coupang', 'https://www.coupang.com/np/search?q={q}']] },
+  CN: { n: 'China', f: '🇨🇳', city: 'Shanghai', sfx: ['SS', 'SZ'], idx: [['000001.SS', 'Shanghai'], ['399001.SZ', 'Shenzhen']], shops: [['JD', 'https://search.jd.com/Search?keyword={q}'], ['Taobao', 'https://s.taobao.com/search?q={q}']] },
+  HK: { n: 'Hong Kong', f: '🇭🇰', city: 'Hong Kong', sfx: ['HK'], idx: [['^HSI', 'Hang Seng']], shops: [['HKTVmall', 'https://www.hktvmall.com/hktv/en/search_a?keyword={q}']] },
+  TW: { n: 'Taiwan', f: '🇹🇼', city: 'Taipei', sfx: ['TW', 'TWO'], idx: [['^TWII', 'TAIEX']], shops: [['Shopee', 'https://shopee.tw/search?keyword={q}'], ['momo', 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword={q}']] },
+  SG: { n: 'Singapore', f: '🇸🇬', city: 'Singapore', sfx: ['SI'], idx: [['^STI', 'STI']], shops: [['Shopee', 'https://shopee.sg/search?keyword={q}'], ['Lazada', 'https://www.lazada.sg/catalog/?q={q}'], SHOP('amazon.sg')] },
+  MY: { n: 'Malaysia', f: '🇲🇾', city: 'Kuala Lumpur', sfx: ['KL'], idx: [['^KLSE', 'KLCI']], shops: [['Shopee', 'https://shopee.com.my/search?keyword={q}'], ['Lazada', 'https://www.lazada.com.my/catalog/?q={q}']] },
+  ID: { n: 'Indonesia', f: '🇮🇩', city: 'Jakarta', sfx: ['JK'], idx: [['^JKSE', 'IDX Composite']], shops: [['Tokopedia', 'https://www.tokopedia.com/search?q={q}'], ['Shopee', 'https://shopee.co.id/search?keyword={q}']] },
+  PH: { n: 'Philippines', f: '🇵🇭', city: 'Manila', sfx: ['PS'], idx: [['PSEI.PS', 'PSEi']], shops: [['Shopee', 'https://shopee.ph/search?keyword={q}'], ['Lazada', 'https://www.lazada.com.ph/catalog/?q={q}']] },
+  TH: { n: 'Thailand', f: '🇹🇭', city: 'Bangkok', sfx: ['BK'], idx: [['^SET.BK', 'SET']], shops: [['Shopee', 'https://shopee.co.th/search?keyword={q}'], ['Lazada', 'https://www.lazada.co.th/catalog/?q={q}']] },
+  VN: { n: 'Vietnam', f: '🇻🇳', city: 'Hanoi', sfx: ['VN'], idx: [], shops: [['Shopee', 'https://shopee.vn/search?keyword={q}'], ['Lazada', 'https://www.lazada.vn/catalog/?q={q}']] },
+  AU: { n: 'Australia', f: '🇦🇺', city: 'Sydney', sfx: ['AX'], idx: [['^AXJO', 'ASX 200']], shops: [SHOP('amazon.com.au'), ['eBay', 'https://www.ebay.com.au/sch/i.html?_nkw={q}'], ['JB Hi-Fi', 'https://www.jbhifi.com.au/search?query={q}']], sugg: ['ASX 200', 'BHP', 'CBA', 'AFL', 'Sydney weather'] },
+  NZ: { n: 'New Zealand', f: '🇳🇿', city: 'Auckland', sfx: ['NZ'], idx: [['^NZ50', 'NZX 50']], shops: [['Trade Me', 'https://www.trademe.co.nz/a/search?search_string={q}'], ['PB Tech', 'https://www.pbtech.co.nz/search?sf={q}']] },
+};
+const TZC = { Kolkata: 'IN', Calcutta: 'IN', Dhaka: 'BD', Karachi: 'PK', Kathmandu: 'NP', Colombo: 'LK', London: 'GB', Dublin: 'IE', Toronto: 'CA', Vancouver: 'CA', Edmonton: 'CA', Winnipeg: 'CA', Halifax: 'CA', Mexico_City: 'MX', Sao_Paulo: 'BR', Buenos_Aires: 'AR', Bogota: 'CO', Santiago: 'CL', Berlin: 'DE', Vienna: 'AT', Zurich: 'CH', Paris: 'FR', Brussels: 'BE', Amsterdam: 'NL', Rome: 'IT', Madrid: 'ES', Lisbon: 'PT', Stockholm: 'SE', Oslo: 'NO', Warsaw: 'PL', Istanbul: 'TR', Dubai: 'AE', Riyadh: 'SA', Qatar: 'QA', Kuwait: 'KW', Cairo: 'EG', Jerusalem: 'IL', Tel_Aviv: 'IL', Lagos: 'NG', Accra: 'GH', Nairobi: 'KE', Johannesburg: 'ZA', Tokyo: 'JP', Seoul: 'KR', Shanghai: 'CN', Hong_Kong: 'HK', Taipei: 'TW', Singapore: 'SG', Kuala_Lumpur: 'MY', Jakarta: 'ID', Manila: 'PH', Bangkok: 'TH', Ho_Chi_Minh: 'VN', Saigon: 'VN', Sydney: 'AU', Melbourne: 'AU', Brisbane: 'AU', Perth: 'AU', Adelaide: 'AU', Auckland: 'NZ' };
+let CC = (() => {
+  try { const s = localStorage.getItem('chatter_cc'); if (s && REGIONS[s]) return s; } catch (e) {}
+  try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; const c = TZC[tz.split('/').pop()]; if (c) return c; } catch (e) {}
+  const l = (navigator.language || '').split('-')[1]; return l && REGIONS[l.toUpperCase()] ? l.toUpperCase() : 'US';
+})();
+const RG = () => REGIONS[CC] || REGIONS.US;
+const metric = () => CC !== 'US';
+function setRegion(c) {
+  if (!REGIONS[c]) return; CC = c;
+  try { localStorage.setItem('chatter_cc', c); localStorage.removeItem('chatter_wx'); } catch (e) {}
+  for (const k in headCache) delete headCache[k];
+  for (const k in lookCache) delete lookCache[k];
+  extrasTab = null;
+}
+const regionPicker = () => `<label class="rgn"><span>${RG().f} ${esc(RG().n)}</span><select data-rgn aria-label="Your country">${Object.entries(REGIONS).sort((a, b) => a[1].n.localeCompare(b[1].n)).map(([k, r]) => `<option value="${k}"${k === CC ? ' selected' : ''}>${r.f} ${esc(r.n)}</option>`).join('')}</select></label>`;
+const shopLinks = q => [...RG().shops, ['Google Shopping', 'https://www.google.com/search?tbm=shop&gl=' + CC.toLowerCase() + '&q={q}']].map(([n, u]) => `<a target="_blank" rel="noopener" href="${esc(u.replace('{q}', encodeURIComponent(q)))}">${esc(n)}</a>`).join('');
+
+/* Quote card: price + chart for any stock, index or crypto in the world */
+const fmtN = (v, cur) => { if (v == null || isNaN(v)) return '–'; const d = Math.abs(v) >= 1000 ? 2 : Math.abs(v) >= 1 ? 2 : 4; let s = Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }); return cur ? s + ' ' + cur : s; };
+async function getQuotes(syms, range = '1d') {
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
+    const r = await fetch(SUPABASE_URL + '/functions/v1/quote?range=' + range + '&s=' + syms.map(encodeURIComponent).join(','), { signal: ctl.signal });
+    clearTimeout(tm);
+    return ((await r.json()).quotes || []);
+  } catch (e) { return []; }
+}
+function sparkSVG(pts, up, h = 150) {
+  if (!pts || pts.length < 2) return '';
+  const ys = pts.map(p => p[1]), mn = Math.min(...ys), mx = Math.max(...ys), W = 600, span = (mx - mn) || 1;
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + (i / (pts.length - 1) * W).toFixed(1) + ' ' + (6 + (1 - (p[1] - mn) / span) * (h - 12)).toFixed(1)).join(' ');
+  const col = up ? 'var(--call)' : 'var(--put)';
+  return `<svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" class="qchart" role="img" aria-label="Price chart"><path d="${d} L${W} ${h} L0 ${h} Z" fill="${col}" opacity=".10"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const RANGES = [['1d', '1D'], ['5d', '5D'], ['1mo', '1M'], ['6mo', '6M'], ['1y', '1Y'], ['5y', '5Y']];
+async function quoteCard(box, sym, range = '1d') {
+  if (!box) return null;
+  box.dataset.sym = sym; box.dataset.range = range;
+  if (!box.innerHTML) box.innerHTML = '<p class="sample">Loading price…</p>';
+  const q = (await getQuotes([sym], range))[0];
+  if (box.dataset.sym !== sym || box.dataset.range !== range) return q;
+  if (!q || q.price == null) { box.innerHTML = `<p class="sample">Price not available right now. <a target="_blank" rel="noopener" href="https://finance.yahoo.com/quote/${encodeURIComponent(sym)}">Open on Yahoo Finance</a></p>`; return null; }
+  const up = (q.chg || 0) >= 0, col = up ? 'var(--call)' : 'var(--put)';
+  const when = q.time ? new Date(q.time * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const lbl = RANGES.find(r => r[0] === range)[1];
+  box.innerHTML = `<div class="qc"><div class="qh"><b>${esc(q.name)}</b><small>${esc(q.symbol)} · ${esc(q.exch)}</small></div>
+    <div class="qp"><span class="qv">${fmtN(q.price)}</span> <small>${esc(q.cur)}</small> <span style="color:${col};font-weight:700">${up ? '+' : ''}${fmtN(q.chg)} (${up ? '+' : ''}${q.pct != null ? q.pct.toFixed(2) : '–'}%)</span> <small>${lbl}</small></div>
+    ${sparkSVG(q.pts, up)}
+    <div class="qr">${RANGES.map(r => `<button data-qr="${r[0]}" class="${r[0] === range ? 'on' : ''}">${r[1]}</button>`).join('')}</div>
+    <div class="qs"><span>Day range: ${fmtN(q.lo)} – ${fmtN(q.hi)}</span><span>52 wk: ${fmtN(q.lo52)} – ${fmtN(q.hi52)}</span>${q.vol ? `<span>Volume: ${Number(q.vol).toLocaleString()}</span>` : ''}</div>
+    <small class="qn">${when ? 'Last price ' + esc(when) + ' your time. ' : ''}Most exchanges delay about 15 min.</small></div>`;
+  return q;
+}
+/* Local market board: index tiles for the user's country */
+async function localBoard(box) {
+  const ix = RG().idx; if (!box) return;
+  if (!ix.length) { box.innerHTML = `<p class="sample">No index data for ${esc(RG().n)} yet. Search any company by name.</p>`; return; }
+  box.innerHTML = '<p class="sample">Loading ' + esc(RG().n) + ' market…</p>';
+  const qs = await getQuotes(ix.map(x => x[0]));
+  if (!qs.length) { box.innerHTML = '<p class="sample">Market data did not load. <button class="more" data-act="retryboard" style="padding:0;min-height:0">Try again</button></p>'; return; }
+  box.innerHTML = '<div class="qtiles">' + ix.map(([s, n]) => { const q = qs.find(x => x.symbol === s); if (!q) return ''; const up = (q.chg || 0) >= 0; return `<button class="qt" data-go="${esc(n)}"><b>${esc(n)}</b><span>${fmtN(q.price)}</span><small style="color:${up ? 'var(--call)' : 'var(--put)'}">${up ? '+' : ''}${q.pct != null ? q.pct.toFixed(2) : '–'}%</small>${sparkSVG(q.pts, up, 40)}</button>`; }).join('') + '</div>';
+}
+/* Index names anyone can type */
+const IDXNAMES = { 'nifty': '^NSEI', 'nifty 50': '^NSEI', 'nifty50': '^NSEI', 'sensex': '^BSESN', 'bank nifty': '^NSEBANK', 'banknifty': '^NSEBANK', 'ftse': '^FTSE', 'ftse 100': '^FTSE', 'ftse 250': '^FTMC', 'dax': '^GDAXI', 'cac 40': '^FCHI', 'cac': '^FCHI', 'nikkei': '^N225', 'nikkei 225': '^N225', 'hang seng': '^HSI', 'kospi': '^KS11', 'kosdaq': '^KQ11', 'tsx': '^GSPTSE', 'asx': '^AXJO', 'asx 200': '^AXJO', 'ibovespa': '^BVSP', 'ibex': '^IBEX', 'ibex 35': '^IBEX', 'aex': '^AEX', 'smi': '^SSMI', 'sti': '^STI', 'klci': '^KLSE', 'jkse': '^JKSE', 'taiex': '^TWII', 'shanghai': '000001.SS', 'shanghai composite': '000001.SS', 'tasi': '^TASI.SR', 'bist 100': 'XU100.IS', 'bist': 'XU100.IS', 'merval': '^MERV', 'ipc': '^MXX', 'egx 30': '^CASE30', 'nzx 50': '^NZ50', 'set index': '^SET.BK', 'psei': 'PSEI.PS', 'ftse mib': 'FTSEMIB.MI', 'omx': '^OMX', 'wig20': 'WIG20.WA', 'ta-125': '^TA125.TA', 'euro stoxx 50': '^STOXX50E', 'stoxx 50': '^STOXX50E', 'ise q': '^ISEQ', 'atx': '^ATX', 'bel 20': '^BFX', 'ipsa': '^IPSA' };
+const isYsym = t => /^\^?[A-Za-z0-9&\-]{1,15}\.[A-Za-z]{1,3}$/.test(t.trim()) && !/^[A-Za-z]{1,5}[.\-][A-Za-z]$/.test(t.trim());
+const isUSListing = x => !x.symbol.includes('.') && !x.symbol.startsWith('^') && /nasdaq|nyse|amex|bats|cboe|otc|nyq|nms|ngm|ncm|pcx/i.test((x.exchDisp || '') + ' ' + (x.exch || ''));
 async function runSearch() {
   const box = $('#sres'); if (!box) return;
   const t = sTerm.trim();
   if (!t) {
-    let sv = 'Chicago'; try { sv = localStorage.getItem('chatter_wx') || sv; } catch (e) {}
-    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + SUGG.map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div>';
+    let sv = RG().city; try { sv = localStorage.getItem('chatter_wx') || sv; } catch (e) {}
+    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div>';
     const tk0 = ++searchTok;
     fetchNews('type=videos').then(it => { if (tk0 === searchTok && $('#svids')) { $('#svids').innerHTML = vidsHTML(it); stamp(); } });
     wxHTML(sv).then(x => { if (tk0 === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
@@ -706,8 +837,11 @@ async function runSearch() {
   const clean = t.replace(/^[#$@]/, '').slice(0, 80);
   if (ADULT.test(clean)) { ++searchTok; lastCtx = null; box.innerHTML = '<p class="sample">This search is blocked. Chatter does not allow adult content.</p>'; return; }
   const asset = ASSETS[clean.toLowerCase()];
-  const tick = asset ? asset[0] : isTicker(t) || (sMode === 'stocks' && /^[A-Za-z.\-]{1,6}$/.test(clean)) ? clean.toUpperCase() : '';
-  const tname = asset ? asset[1] : tick;
+  const ysym = asset ? '' : IDXNAMES[clean.toLowerCase()] || (isYsym(clean) || /^[A-Za-z]{1,5}\.[LTVF]$/i.test(clean) ? clean.toUpperCase() : '');
+  const usTick = isTicker(t) || (sMode === 'stocks' && /^[A-Za-z.\-]{1,6}$/.test(clean));
+  const tick = ysym ? '' : asset ? asset[0] : usTick && (CC === 'US' || !RG().sfx.length) ? clean.toUpperCase() : '';
+  const yname = ysym ? (Object.keys(IDXNAMES).find(k => IDXNAMES[k] === ysym && k === clean.toLowerCase()) ? clean.replace(/\b\w/g, c => c.toUpperCase()) : ysym) : '';
+  const tname = asset ? asset[1] : tick || yname;
   const wxOn = sMode === 'weather' || ((sMode === 'all' || sMode === 'news' || sMode === 'videos') && /\b(weather|forecast|temperature|rain|snow|storm|temp)\b/i.test(clean));
   const place = wxPlace(clean);
   const qtxt = sMode === 'weather' ? place + ' weather' : clean;
@@ -716,17 +850,20 @@ async function runSearch() {
   let h = '<div class="upd" id="upd"></div>';
   if (wxOn) h += '<div id="wxslot"><p class="sample">Loading weather…</p></div>';
   if (tick && want('stocks')) h += `<h3>${esc(tname)} live</h3><div class="tvbox sm" id="tv1"></div><div class="tvbox" id="tv2"></div>`;
-  const showDeals = want('deals') && !(tick && sMode === 'all') && !wxOn;
-  const dealsHTML = `<div id="dealsec"${sMode === 'all' ? ' hidden' : ''}><h3>Deals for "${esc(clean)}"</h3><div class="shop"><a target="_blank" rel="noopener" href="https://www.amazon.com/s?k=${encodeURIComponent(clean)}">Search Amazon</a><a target="_blank" rel="noopener" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(clean)}">eBay</a><a target="_blank" rel="noopener" href="https://www.walmart.com/search?q=${encodeURIComponent(clean)}">Walmart</a></div><div id="sdeals"><p class="sample">Loading deals…</p></div></div>`;
+  if (ysym && want('stocks')) h += `<div id="qcard"></div>`;
+  const showDeals = want('deals') && !((tick || ysym) && sMode === 'all') && !wxOn;
+  const dealsHTML = `<div id="dealsec"${sMode === 'all' ? ' hidden' : ''}><h3>Deals for "${esc(clean)}"</h3><div class="shop">${shopLinks(clean)}</div><div id="sdeals"><p class="sample">Loading deals…</p></div></div>`;
   if (showDeals && sMode !== 'all') h += dealsHTML;
   if (want('news')) h += `<h3>News</h3><div id="snews"><p class="sample">Loading news…</p></div>`;
   if (showDeals && sMode === 'all') h += dealsHTML;
   if (want('videos')) h += liveBar() + `<h3>Videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><div id="svp"></div>`;
   if (want('posts')) h += `<h3>Posts</h3><div id="sposts"></div>`;
-  if (!tick && want('stocks') && clean.length >= 2 && clean.length <= 40) h = '<div id="coslot"></div>' + h;
+  if (!tick && !ysym && want('stocks') && clean.length >= 2 && clean.length <= 40) h = '<div id="coslot"></div>' + h;
   box.innerHTML = h;
-  if (!tick && want('stocks') && clean.length >= 2 && clean.length <= 40) companyLookup(clean).then(x => {
+  if (ysym && want('stocks')) quoteCard($('#qcard'), ysym);
+  if (!tick && !ysym && want('stocks') && clean.length >= 2 && clean.length <= 40) companyLookup(clean).then(x => {
     const slot = $('#coslot'); if (!x || !slot || tok !== searchTok) return;
+    if (!isUSListing(x) && x.type !== 'CRYPTOCURRENCY') { slot.innerHTML = '<div id="qcard"></div>'; quoteCard($('#qcard'), x.symbol); return; }
     slot.innerHTML = `<h3>${esc(x.name || x.symbol)} <small style="color:var(--mute);font-weight:400">${esc(x.symbol)} · ${esc(x.exchDisp)}</small></h3><div class="tvbox sm" id="tv1"></div><div class="tvbox" id="tv2"></div>`;
     const sym = tvSym(x);
     tvWidget($('#tv1'), 'symbol-info', { symbol: sym, width: '100%', locale: 'en', colorTheme: tvTheme(), isTransparent: true });
@@ -738,7 +875,7 @@ async function runSearch() {
   }
   const list = (items, empty, ng) => items && items.length ? items.slice(0, 10).map(x => newsCard(x, ng)).join('') : `<p class="sample">${empty} <button class="more" data-act="retrysearch" style="padding:0;min-height:0">Try again</button></p>`;
   if (showDeals) fetchNews('q=' + encodeURIComponent(clean) + '&type=deals').then(it => { if (tok === searchTok && $('#sdeals')) { const d = dealHits(it); if (sMode === 'all' && !d.length) return; $('#sdeals').innerHTML = list(d, 'No deals found for this.', true); $('#dealsec').hidden = false; } });
-  if (want('news')) fetchNews('q=' + encodeURIComponent(tick ? tname + ' stock' : qtxt)).then(it => { if (tok === searchTok && $('#snews')) { $('#snews').innerHTML = list(it, 'No news found.'); stamp(); } });
+  if (want('news')) fetchNews('q=' + encodeURIComponent(tick || ysym ? tname + (ysym && ysym.startsWith('^') ? '' : ' stock') : qtxt)).then(it => { if (tok === searchTok && $('#snews')) { $('#snews').innerHTML = list(it, 'No news found.'); stamp(); } });
   if (wxOn) wxHTML(place).then(x => { if (tok === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
   lastCtx = { tok, clean, qtxt, tick, tname, showDeals, wxOn, place, want: ['news', 'videos'].filter(want) };
   if (want('videos')) {
@@ -756,7 +893,7 @@ async function runSearch() {
   }
 }
 let searchTok = 0;
-const dealHits = it => (it || []).filter(x => /\$\s?\d|\d\s?%|\bfree\b|\boff\b|\bsale\b|\bdeal\b/i.test(x.title || ''));
+const dealHits = it => (it || []).filter(x => /[$₹£€¥৳₦₱₩]\s?\d|\b(rs\.?|inr|aed|sar|rm|r\$|tk|pkr|egp)\s?\d|\d\s?%|\bfree\b|\boff\b|\bsale\b|\bdeals?\b|\boffers?\b|\bdiscount/i.test(x.title || ''));
 const lookCache = {};
 const SFX = { L: 'LSE', T: 'TSE', TO: 'TSX', V: 'TSXV', HK: 'HKEX', NS: 'NSE', BO: 'BSE', DE: 'XETR', F: 'FWB', PA: 'EURONEXT', AS: 'EURONEXT', MI: 'MIL', MC: 'BME', SS: 'SSE', SZ: 'SZSE', KS: 'KRX', KQ: 'KRX', AX: 'ASX', SW: 'SIX', ST: 'OMXSTO', CO: 'OMXCOP', HE: 'OMXHEX', SA: 'BMFBOVESPA', TW: 'TWSE', SI: 'SGX', JK: 'IDX', MX: 'BMV' };
 function tvSym(x) {
@@ -767,7 +904,7 @@ function tvSym(x) {
   return ex ? ex + ':' + base : base;
 }
 async function companyLookup(term) {
-  const k = term.toLowerCase();
+  const k = CC + ':' + term.toLowerCase();
   if (lookCache[k] !== undefined) return lookCache[k];
   let res = null;
   try {
@@ -775,9 +912,11 @@ async function companyLookup(term) {
     const r = await fetch(SUPABASE_URL + '/functions/v1/lookup?q=' + encodeURIComponent(term), { signal: ctl.signal });
     clearTimeout(tm);
     const j = await r.json();
-    const first = k.split(/\s+/)[0];
-    const ok = (j.quotes || []).filter(x => (x.type === 'EQUITY' || x.type === 'ETF' || x.type === 'CRYPTOCURRENCY' || x.type === 'INDEX') && (x.name || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/)[0].startsWith(first.replace(/[^a-z0-9]/g, '')));
-    res = ok.find(x => !x.symbol.includes('.') && x.type === 'EQUITY') || ok.find(x => x.type === 'EQUITY') || ok[0] || null;
+    const first = term.toLowerCase().split(/\s+/)[0];
+    const T = term.toUpperCase().replace(/^\$/, '');
+    const ok = (j.quotes || []).filter(x => (x.type === 'EQUITY' || x.type === 'ETF' || x.type === 'CRYPTOCURRENCY' || x.type === 'INDEX') && (x.symbol.toUpperCase().split('.')[0] === T || (x.name || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/)[0].startsWith(first.replace(/[^a-z0-9]/g, ''))));
+    const loc = x => RG().sfx.some(f => x.symbol.toUpperCase().endsWith('.' + f));
+    res = ok.find(x => loc(x) && x.type === 'EQUITY') || ok.find(x => !x.symbol.includes('.') && x.type === 'EQUITY') || ok.find(x => x.type === 'EQUITY') || ok[0] || null;
   } catch (e) { return null; }
   lookCache[k] = res;
   return res;
@@ -988,6 +1127,11 @@ function showMedia() {
 function clearMedia() { if (pendingMedia && pendingMedia.url) URL.revokeObjectURL(pendingMedia.url); pendingMedia = null; $('#mediaInput').value = ''; showMedia(); }
 $('#attachBtn').addEventListener('click', () => $('#mediaInput').click());
 $('#mediaBox').addEventListener('click', e => { if (e.target.id === 'mediaX') clearMedia(); });
+document.addEventListener('change', e => {
+  const sel = e.target.closest('select[data-rgn]'); if (!sel) return;
+  setRegion(sel.value);
+  if (tab === 'search') { const f = $('#feed'); if (f) { f.innerHTML = searchHTML(); runSearch(); } } else render();
+});
 $('#mediaInput').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
@@ -1086,6 +1230,10 @@ document.addEventListener('click', async e => {
   if (lv) { const lp = $('#liveplay'); if (lp) lp.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(lv.dataset.live)}&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Live TV"></iframe><p class="sample">If the screen stays black, this channel is not live right now. Try another.</p>`; return; }
   const sm = e.target.closest('[data-sm]');
   if (sm) { sMode = sm.dataset.sm; $('#sform') && ($('#sform').parentNode.querySelectorAll('[data-sm]').forEach(x => x.classList.toggle('on', x.dataset.sm === sMode))); sTerm = $('#sq').value; runSearch(); return; }
+  const qr = e.target.closest('[data-qr]');
+  if (qr) { const qc = qr.closest('#qcard'); if (qc) quoteCard(qc, qc.dataset.sym, qr.dataset.qr); return; }
+  const go = e.target.closest('[data-go]');
+  if (go) { sTerm = go.dataset.go; sMode = 'all'; tab = 'search'; render(); window.scrollTo(0, 0); return; }
   const ss = e.target.closest('[data-ss]');
   if (ss) { sTerm = ss.dataset.ss; $('#sq').value = sTerm; runSearch(); return; }
   const tb = e.target.closest('[data-tab]');
@@ -1097,6 +1245,7 @@ document.addEventListener('click', async e => {
   if (act === 'copylink') { copyLink(); return; }
   if (act === 'moreshare') { if (navigator.share) navigator.share({ title: 'Chatter', text: 'Join me on Chatter.', url: APP_URL }).catch(() => {}); return; }
   if (act === 'retrysearch') { runSearch(); return; }
+  if (act === 'retryboard') { localBoard($('#lboard')); return; }
   if (act === 'newpost') { if (!me) { openAuth(true); return; } if (tab === 'search') tab = 'latest'; render(); window.scrollTo(0, 0); const tx = $('#text'); if (tx) tx.focus(); return; }
   if (act === 'signout') { await sb.auth.signOut(); return; }
   if (act === 'tick') { tick = b.dataset.t; tab = 'latest'; render(); window.scrollTo(0, 0); return; }
