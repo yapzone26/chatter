@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chatter</title>
+<meta name="description" content="Chatter. Short posts on news, markets, sports, tech and more.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+
+/* Chatter: open public timeline. Topic tabs, optional trade tickets. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f8,#0b0f14);--card:light-dark(#fff,#131a22);--ink:light-dark(#0f1419,#e7ecf1);
+--mute:light-dark(#5b6670,#8b97a3);--line:light-dark(#e2e6ea,#232d38);--blue:light-dark(#1554d1,#5b8ef5);
+--call:light-dark(#08875a,#2fbf85);--put:light-dark(#cc3333,#f06363);--soft:light-dark(#eef2f7,#1a2330)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr) 300px;gap:24px;padding:0 16px}
+nav.side{position:sticky;top:0;height:100vh;padding:20px 0}
+.logo{font-weight:700;font-size:24px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;margin-bottom:20px}
+.logo svg{width:30px;height:30px}
+.side button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 14px;border-radius:999px;font-size:17px;min-height:44px}
+.side button.on{font-weight:700;background:var(--soft)}
+main{border-inline:1px solid var(--line);background:var(--card);min-height:100vh}
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top h1{font-size:20px;margin:0;padding:14px 16px 4px;display:none}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1 0 auto;background:none;border:0;padding:12px 16px;min-height:48px;color:var(--mute);font-weight:600;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);border-color:var(--blue)}
+.filter{display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}
+.filter input{flex:1;font-size:16px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px;white-space:nowrap;min-height:36px}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.compose{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:16px;flex:none}
+textarea{width:100%;border:0;background:none;resize:none;font-size:19px;min-height:64px;padding:8px 0}
+textarea:focus{outline:none}
+.ticket{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 10px}
+.ticket label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+.ticket input,.ticket select{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%;min-height:42px}
+.ticket .w2{grid-column:span 2}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:42px}
+.seg button{flex:1;border:0;background:var(--bg);font-weight:700}
+.seg button.call.on{background:var(--call);color:#fff}.seg button.put.on{background:var(--put);color:#fff}
+.crow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.crow .sp{flex:1}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;color:var(--blue);min-height:40px}
+.go{background:var(--blue);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:700;min-height:42px}
+.go:disabled{opacity:.45;cursor:default}
+.count{font-size:13px;color:var(--mute)}
+.note{padding:10px 16px;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line)}
+.note:empty{display:none}
+.post{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
+.meta{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:15px}
+.meta b{font-weight:700}.meta span{color:var(--mute)}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 6px;font-size:16px}
+.tag{color:var(--blue);font-weight:600;background:none;border:0;padding:0}
+.card{border:1px solid var(--line);border-left:5px solid var(--call);border-radius:12px;padding:10px 12px;margin:6px 0 8px;background:var(--bg)}
+.card.put{border-left-color:var(--put)}
+.chead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:17px}
+.bias{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;background:var(--call)}
+.put .bias{background:var(--put)}
+.dte{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid currentColor;color:var(--blue)}
+.out{margin-left:auto;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.out.win{background:var(--call);color:#fff}.out.loss{background:var(--put);color:#fff}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.cgrid div{font-size:12px;color:var(--mute)}
+.cgrid b{display:block;font-size:15px;color:var(--ink);white-space:nowrap}
+.conf{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
+.conf i{display:block;height:100%;background:var(--blue)}
+.acts{display:flex;gap:4px;flex-wrap:wrap;margin-left:-8px}
+.acts button{background:none;border:0;color:var(--mute);padding:8px;min-height:40px;border-radius:999px;font-size:14px;display:flex;gap:6px;align-items:center}
+.acts button:hover{background:var(--soft)}
+.acts button.liked{color:var(--put)}
+.acts svg{width:18px;height:18px}
+.thread{grid-column:2;border-left:2px solid var(--line);padding-left:12px;margin-top:4px}
+.thread .post{padding:10px 0;grid-template-columns:32px minmax(0,1fr);border:0}
+.thread .av{width:32px;height:32px;font-size:13px}
+.rbox{display:flex;gap:8px;margin-top:6px}
+.rbox input{flex:1;font-size:16px;padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.topics{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}.topics .chip{min-height:34px;font-size:13px}
+.pill{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--mute);border:0}
+.empty{padding:48px 24px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
+aside{padding:16px 0;position:sticky;top:0;height:100vh;overflow:auto}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+.box h2{font-size:19px;margin:0 0 8px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);gap:8px}
+.row:first-of-type{border-top:0}
+.row button{background:none;border:0;padding:0;font-weight:700;color:var(--blue)}
+.row small{color:var(--mute)}
+.lb{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.lb:first-of-type{border-top:0}
+.lb .av{width:32px;height:32px;font-size:13px}
+.lb .n{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .r{text-align:right;font-size:13px;color:var(--mute)}
+.lb .r b{display:block;color:var(--call);font-size:15px}
+.sample{font-size:12px;color:var(--mute)}
+@media(max-width:1000px){.wrap{grid-template-columns:72px minmax(0,1fr)}aside{display:none}.side button span{display:none}.logo b{display:none}}
+@media(max-width:600px){.wrap{display:block;padding:0}nav.side{display:none}main{border:0}.top h1{display:flex;align-items:center;gap:8px}.top h1 svg{width:24px;height:24px}.ticket{grid-template-columns:repeat(2,minmax(0,1fr))}.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.compose,.post{grid-template-columns:40px minmax(0,1fr)}.av{width:40px;height:40px}}
+@media(prefers-reduced-motion:no-preference){.post.new{animation:in .4s ease-out}@keyframes in{from{background:var(--soft)}}}
+
+[hidden]{display:none!important}
+.who{display:flex;align-items:center;gap:8px;padding:12px 14px;margin-top:16px;border-top:1px solid var(--line);font-size:14px}
+.side .who button{width:auto;flex:none;padding:6px 8px}
+.who .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.join{padding:16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.join p{margin:0;flex:1;min-width:200px;color:var(--mute)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.sheet{background:var(--card);border-radius:18px;padding:22px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:24px}
+.sheet label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-bottom:10px}
+.sheet input[type=email],.sheet input[type=password],.sheet input[type=text]{font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sheet .chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink)}
+.sheet .go{width:100%;margin-top:6px}
+.sheet .msg{font-size:14px;color:var(--put);min-height:20px;margin:6px 0}
+.sheet .msg.ok{color:var(--call)}
+.linkbtn{background:none;border:0;color:var(--blue);font-weight:600;padding:6px 0}
+.rules li{margin-bottom:6px}
+.handle{color:var(--mute);font-weight:400}
+.rep{border-bottom:1px solid var(--line);padding:12px 16px}
+.rep .txt{background:var(--bg);padding:8px 10px;border-radius:10px}
+footer{padding:20px 16px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1554d1"/><path d="M8 10h16v10H14l-6 5z" fill="#fff"/><circle cx="13" cy="15" r="1.6" fill="#1554d1"/><circle cx="17" cy="15" r="1.6" fill="#1554d1"/><circle cx="21" cy="15" r="1.6" fill="#1554d1"/></symbol>
+<symbol id="i-reply" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-like" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-liked" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="currentColor"/></symbol>
+<symbol id="i-del" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+  <nav class="side" aria-label="Main">
+    <div class="logo"><svg><use href="#mark"/></svg><b>Chatter</b></div>
+    <div id="sidetabs"></div>
+    <div class="who" id="who"></div>
+  </nav>
+
+  <main>
+    <div class="top">
+      <h1><svg><use href="#mark"/></svg>Chatter<span style="flex:1"></span><button class="ghost" id="topAuth" style="font-size:14px"></button></h1>
+      <div class="tabs" id="tabs" role="tablist"></div>
+    </div>
+    <div class="filter">
+      <input id="q" type="search" placeholder="Search posts, #tags, $TICKERS" aria-label="Search">
+      <button class="chip" id="clearTick" hidden></button>
+    </div>
+    <div class="note" id="status">Loading feed…</div>
+
+    <div class="join" id="join" hidden>
+      <p>Join Chatter to post, reply and like.</p>
+      <button class="go" data-open="signup">Sign up</button>
+      <button class="ghost" data-open="signin">Log in</button>
+    </div>
+
+    <form class="compose" id="compose" hidden>
+      <div class="av" id="myav">?</div>
+      <div>
+        <textarea id="text" maxlength="280" placeholder="What's happening?" aria-label="Post text"></textarea>
+        <div class="topics" id="topicPick" role="radiogroup" aria-label="Topic"></div>
+        <div class="ticket" id="ticket" hidden>
+          <label>Ticker<input id="t-sym" class="mono" maxlength="5" placeholder="SPY" autocomplete="off"></label>
+          <label>Side<div class="seg"><button type="button" class="call on" data-side="call">Call</button><button type="button" class="put" data-side="put">Put</button></div></label>
+          <label>Strike<input id="t-strike" class="mono" inputmode="decimal" placeholder="600"></label>
+          <label>Expiration<input id="t-exp" type="date"></label>
+          <label>Entry<input id="t-entry" class="mono" inputmode="decimal" placeholder="1.20"></label>
+          <label>Target<input id="t-target" class="mono" inputmode="decimal" placeholder="2.40"></label>
+          <label>Stop<input id="t-stop" class="mono" inputmode="decimal" placeholder="0.60"></label>
+          <label>Confidence 1-10<input id="t-conf" class="mono" type="number" min="1" max="10" value="6"></label>
+        </div>
+        <div class="crow">
+          <button type="button" class="ghost" id="toggleTicket">+ Trade ticket</button>
+          <span class="sp"></span>
+          <span class="count" id="count">280</span>
+          <button class="go" id="postBtn" disabled>Post</button>
+        </div>
+      </div>
+    </form>
+
+    <div id="feed"></div>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · Trade posts are opinions, not financial advice.</footer>
+  </main>
+
+  <aside>
+    <div class="box"><h2>Trending</h2><div id="trend"></div></div>
+    <div class="box"><h2>Top traders</h2><div id="leaders"></div><p class="sample">Win rate on closed trade tickets. Authors mark Win or Loss.</p></div>
+  </aside>
+</div>
+
+<div class="modal" id="authModal" hidden>
+  <form class="sheet" id="authForm">
+    <h2 id="authTitle">Sign up</h2>
+    <label id="userRow">Username<input type="text" id="a-user" maxlength="20" autocomplete="username" placeholder="letters, numbers, _"></label>
+    <label>Email<input type="email" id="a-email" required autocomplete="email"></label>
+    <label>Password<input type="password" id="a-pass" required minlength="8" autocomplete="current-password" placeholder="8+ characters"></label>
+    <label class="chk" id="agreeRow"><input type="checkbox" id="a-agree"> <span>I am 13 or older and agree to the <button type="button" class="linkbtn" data-open="rules">rules</button>.</span></label>
+    <div class="msg" id="authMsg"></div>
+    <button class="go" id="authGo">Create account</button>
+    <p style="text-align:center;margin:12px 0 0"><button type="button" class="linkbtn" id="authSwap">Have an account? Log in</button></p>
+    <p style="text-align:center;margin:4px 0 0"><button type="button" class="linkbtn" data-close>Cancel</button></p>
+  </form>
+</div>
+
+<div class="modal" id="rulesModal" hidden>
+  <div class="sheet rules">
+    <h2>Rules and terms</h2>
+    <ul>
+      <li>You must be 13 or older to join.</li>
+      <li>No spam, scams, pump and dump, or paid promotion without saying so.</li>
+      <li>No harassment, threats, hate, or sharing anyone's private info.</li>
+      <li>No illegal content and nothing sexual.</li>
+      <li>Trade posts are personal opinions. Nothing here is financial advice. Trade at your own risk.</li>
+      <li>You own your posts. By posting you let Chatter show them on the site.</li>
+      <li>Admins remove posts and ban accounts that break these rules.</li>
+      <li>Report bad posts with the flag button.</li>
+    </ul>
+    <button class="go" data-close>Close</button>
+  </div>
+</div>
+
+<script>
+/* ====== PASTE YOUR SUPABASE KEYS HERE ====== */
+const SUPABASE_URL = 'https://wghmibtwrbhkhglgfbdo.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_gs9nAfwToaTJPgz6BI8z9A_wn30Mztk';
+/* =========================================== */
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TOPICS = [['general','General'],['news','News'],['markets','Markets'],['sports','Sports'],['tech','Tech'],['fun','Entertainment']];
+const COLORS = ['#1554d1','#08875a','#cc3333','#7a4fd6','#c2700a','#0f7d91','#b0367c','#3d5a80'];
+let sb = null, me = null, myProfile = null;
+let posts = [], tab = 'latest', tick = '', q = '', side = 'call', topic = 'general';
+let reports = [];
+const openThreads = new Set(), armed = new Set(), seen = new Set();
+let firstLoad = true, signUpMode = true;
+
+const tabsList = () => [['latest','For you'], ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
+const today = () => new Date().toLocaleDateString('en-CA');
+const color = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+const prof = p => p.profiles || {};
+const nameOf = p => prof(p).display_name || prof(p).username || 'Someone';
+const initials = n => String(n).split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+const av = (id, n) => `<div class="av" style="background:${color(id)}">${esc(initials(n))}</div>`;
+const ago = t => { const ts = new Date(t).getTime(), s = (Date.now() - ts) / 1000; if (s < 60) return 'now'; if (s < 3600) return Math.floor(s/60) + 'm'; if (s < 86400) return Math.floor(s/3600) + 'h'; return new Date(ts).toLocaleDateString('en-US', {month:'short', day:'numeric'}); };
+const expLabel = e => { const [y,m,d] = String(e).split('-').map(Number); if (!y) return esc(e); return new Date(y, m-1, d).toLocaleDateString('en-US', {month:'short', day:'numeric'}); };
+const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+const money = v => v == null || !Number.isFinite(Number(v)) ? '—' : '$' + Number(v).toFixed(2);
+const topicName = k => (TOPICS.find(t => t[0] === k) || [k, k])[1];
+const likeIds = p => (p.likes || []).map(l => l.user_id);
+const setStatus = t => { $('#status').textContent = t || ''; };
+
+function richText(t) {
+  return esc(t).replace(/([#$])([A-Za-z][A-Za-z0-9_]{0,29})\b/g, (m, k, s) => { const v = k + (k === '$' ? s.toUpperCase() : s.toLowerCase()); return `<button class="tag" data-act="tick" data-t="${v}">${v}</button>`; });
+}
+function tagsIn(text, sym) {
+  const s = new Set();
+  for (const m of String(text).matchAll(/([#$])([A-Za-z][A-Za-z0-9_]{0,29})\b/g)) s.add(m[1] + (m[1] === '$' ? m[2].toUpperCase() : m[2].toLowerCase()));
+  if (sym) s.add('$' + sym);
+  return [...s].slice(0, 10);
+}
+
+function ticketHTML(tr) {
+  if (!tr || !tr.sym) return '';
+  const put = tr.side === 'put', out = tr.outcome || 'open';
+  const conf = Math.max(1, Math.min(10, Number(tr.conf) || 1));
+  return `<div class="card ${put ? 'put' : ''}">
+    <div class="chead"><span class="mono">${esc(tr.sym)} ${esc(tr.strike)}${put ? 'P' : 'C'}</span>
+      <span class="bias">${put ? 'Bearish' : 'Bullish'}</span>
+      ${tr.exp === today() ? '<span class="dte">0DTE</span>' : `<span class="count">${expLabel(tr.exp)}</span>`}
+      <span class="out ${out === 'win' ? 'win' : out === 'loss' ? 'loss' : ''}">${out === 'win' ? 'Win' : out === 'loss' ? 'Loss' : 'Open'}</span></div>
+    <div class="cgrid mono">
+      <div>Entry<b>${money(tr.entry)}</b></div><div>Target<b>${money(tr.target)}</b></div>
+      <div>Stop<b>${money(tr.stop)}</b></div><div>Conf<b>${conf}/10</b><div class="conf"><i style="width:${conf*10}%"></i></div></div>
+    </div></div>`;
+}
+
+function postHTML(p, isReply) {
+  const likes = likeIds(p), liked = me && likes.includes(me);
+  const replies = posts.filter(r => r.reply_to === p.id);
+  const mine = me && p.user_id === me, admin = myProfile && myProfile.is_admin;
+  const tr = p.trade;
+  let acts = '';
+  if (!isReply) acts += `<button data-act="thread" aria-label="Replies"><svg><use href="#i-reply"/></svg>${replies.length || ''}</button>`;
+  acts += `<button data-act="like" class="${liked ? 'liked' : ''}" aria-label="Like"><svg><use href="${liked ? '#i-liked' : '#i-like'}"/></svg>${likes.length || ''}</button>`;
+  if (mine && tr && tr.sym) {
+    acts += `<button data-act="out" data-o="win">Mark win</button><button data-act="out" data-o="loss">Mark loss</button>`;
+    if (tr.outcome && tr.outcome !== 'open') acts += `<button data-act="out" data-o="open">Reopen</button>`;
+  }
+  if (me && !mine) acts += `<button data-act="report" aria-label="Report"><svg><use href="#i-flag"/></svg>${armed.has('r' + p.id) ? 'Tap again to report' : ''}</button>`;
+  if (mine || admin) acts += `<button data-act="del" aria-label="Delete"><svg><use href="#i-del"/></svg>${armed.has('d' + p.id) ? 'Tap again to delete' : ''}</button>`;
+  let thread = '';
+  if (!isReply && openThreads.has(p.id)) {
+    thread = `<div class="thread">${replies.sort((a,b) => new Date(a.created_at) - new Date(b.created_at)).map(r => postHTML(r, true)).join('')}
+      ${me ? `<form class="rbox" data-act="reply" data-id="${p.id}"><input maxlength="280" placeholder="Reply" aria-label="Reply"><button class="go">Reply</button></form>` : `<button class="linkbtn" data-open="signup">Sign up to reply</button>`}</div>`;
+  }
+  const isNew = !firstLoad && !seen.has(p.id);
+  return `<article class="post ${isNew ? 'new' : ''}" data-id="${p.id}">${av(p.user_id, nameOf(p))}<div>
+    <div class="meta"><b>${esc(nameOf(p))}</b><span class="handle">@${esc(prof(p).username || '')}</span><span>· ${ago(p.created_at)}</span>${!isReply && p.topic && p.topic !== 'general' ? `<button class="pill" data-tab="${esc(p.topic)}">${esc(topicName(p.topic))}</button>` : ''}</div>
+    ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
+    ${ticketHTML(tr)}
+    <div class="acts">${acts}</div></div>${thread}</article>`;
+}
+
+function leadersHTML() {
+  const m = {};
+  for (const p of posts) {
+    const o = p.trade && p.trade.outcome;
+    if (o !== 'win' && o !== 'loss') continue;
+    m[p.user_id] = m[p.user_id] || {w:0, l:0, n:nameOf(p)};
+    m[p.user_id][o === 'win' ? 'w' : 'l']++;
+  }
+  const L = Object.entries(m).map(([id, r]) => ({id, ...r, rate: r.w / (r.w + r.l)})).sort((a,b) => b.rate - a.rate || (b.w + b.l) - (a.w + a.l)).slice(0, 10);
+  if (!L.length) return '<p class="sample">No closed trade tickets yet.</p>';
+  return L.map(r => `<div class="lb">${av(r.id, r.n)}<span class="n">${esc(r.n)}</span><span class="r"><b>${Math.round(r.rate*100)}%</b>${r.w}W ${r.l}L</span></div>`).join('');
+}
+function trendHTML() {
+  const cut = Date.now() - 86400000 * 3, c = {};
+  for (const p of posts) if (new Date(p.created_at).getTime() > cut) for (const t of (p.tags || [])) c[t] = (c[t] || 0) + 1;
+  const top = Object.entries(c).sort((a,b) => b[1] - a[1]).slice(0, 8);
+  if (!top.length) return '<p class="sample">Use #tags or $TICKERS to trend.</p>';
+  return top.map(([t,n]) => `<div class="row"><button data-act="tick" data-t="${esc(t)}">${esc(t)}</button><small>${n} post${n > 1 ? 's' : ''}</small></div>`).join('');
+}
+function reportsHTML() {
+  const by = {};
+  for (const r of reports) { if (!r.posts) continue; (by[r.post_id] = by[r.post_id] || {post: r.posts, n: 0, reasons: new Set()}); by[r.post_id].n++; by[r.post_id].reasons.add(r.reason); }
+  const rows = Object.values(by).sort((a,b) => b.n - a.n);
+  if (!rows.length) return '<div class="empty"><b>No reports</b>Nothing to review.</div>';
+  return rows.map(r => `<div class="rep" data-pid="${r.post.id}" data-uid="${esc(r.post.user_id)}">
+    <div class="meta"><b>${esc(nameOf(r.post))}</b><span class="handle">@${esc(prof(r.post).username || '')}</span><span>· ${r.n} report${r.n > 1 ? 's' : ''}</span></div>
+    <div class="txt">${esc(r.post.text || '(trade ticket)')}</div>
+    <div class="acts"><button data-act="adel">Delete post</button><button data-act="aban">${armed.has('b' + r.post.user_id) ? 'Tap again to ban' : 'Ban user'}</button><button data-act="adismiss">Dismiss</button></div></div>`).join('');
+}
+
+function renderTabs() {
+  const T = tabsList();
+  if (!T.some(t => t[0] === tab)) tab = 'latest';
+  $('#tabs').innerHTML = T.map(([k,l]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+  $('#sidetabs').innerHTML = T.map(([k,l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${l.slice(0,1)}<span>${l.slice(1)}</span></button>`).join('');
+}
+function renderWho() {
+  const w = $('#who');
+  if (me && myProfile) {
+    w.innerHTML = `${av(me, myProfile.display_name || myProfile.username)}<span class="n">@${esc(myProfile.username)}</span><button class="linkbtn" data-act="signout">Log out</button>`;
+    $('#topAuth').textContent = 'Log out'; $('#topAuth').dataset.act = 'signout'; delete $('#topAuth').dataset.open;
+    $('#myav').outerHTML = av(me, myProfile.display_name || myProfile.username).replace('class="av"', 'class="av" id="myav"');
+  } else {
+    w.innerHTML = `<button class="go" data-open="signup">Sign up</button>`;
+    $('#topAuth').textContent = 'Log in'; $('#topAuth').dataset.open = 'signin'; delete $('#topAuth').dataset.act;
+  }
+  $('#compose').hidden = !me || (myProfile && myProfile.banned);
+  $('#join').hidden = !!me;
+}
+
+function render() {
+  renderTabs();
+  $('#trend').innerHTML = trendHTML();
+  $('#leaders').innerHTML = leadersHTML();
+  $('#clearTick').hidden = !tick;
+  $('#clearTick').textContent = tick ? tick + ' ✕' : '';
+  const feed = $('#feed');
+  if (tab === 'admin') { feed.innerHTML = reportsHTML(); return; }
+  if (tab === 'leaders') {
+    feed.innerHTML = `<div class="box" style="margin:16px"><h2>Top traders</h2>${leadersHTML()}</div><div class="box" style="margin:16px"><h2>Trending</h2>${trendHTML()}</div>`;
+    return;
+  }
+  const qq = q.toLowerCase();
+  let list = posts.filter(p => !p.reply_to);
+  if (TOPICS.some(t => t[0] === tab)) list = list.filter(p => p.topic === tab);
+  if (tab === 'mine') list = list.filter(p => p.user_id === me);
+  if (tick) list = list.filter(p => (p.tags || []).includes(tick));
+  if (qq) list = list.filter(p => (p.text || '').toLowerCase().includes(qq) || nameOf(p).toLowerCase().includes(qq) || (prof(p).username || '').includes(qq.replace('@','')) || (p.tags || []).some(t => t.toLowerCase() === qq));
+  feed.innerHTML = list.length ? list.map(p => postHTML(p)).join('')
+    : `<div class="empty"><b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}</div>`;
+  posts.forEach(p => seen.add(p.id));
+}
+
+/* ---------- data ---------- */
+async function load() {
+  const { data, error } = await sb.from('posts')
+    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,profiles(username,display_name),likes(user_id)')
+    .order('created_at', { ascending: false }).limit(400);
+  if (error) { setStatus('Could not load the feed. ' + error.message); return; }
+  posts = data || [];
+  setStatus(myProfile && myProfile.banned ? 'This account is banned.' : '');
+  render();
+  firstLoad = false;
+}
+async function loadReports() {
+  if (!(myProfile && myProfile.is_admin)) { reports = []; return; }
+  const { data } = await sb.from('reports').select('id,post_id,reason,posts(id,user_id,text,profiles(username,display_name))').order('created_at', { ascending: false }).limit(200);
+  reports = data || [];
+}
+let tmr = null;
+const reload = () => { clearTimeout(tmr); tmr = setTimeout(async () => { await loadReports(); await load(); }, 400); };
+
+async function setSession(session) {
+  me = session && session.user ? session.user.id : null;
+  myProfile = null;
+  if (me) {
+    const { data } = await sb.from('profiles').select('username,display_name,is_admin,banned').eq('id', me).maybeSingle();
+    myProfile = data;
+  }
+  renderWho(); validate();
+  await loadReports();
+  render();
+}
+
+function fail(err) {
+  const m = (err && err.message) || 'Something went wrong.';
+  setStatus(m);
+}
+
+/* ---------- composer ---------- */
+const text = $('#text'), postBtn = $('#postBtn');
+const ticketOn = () => !$('#ticket').hidden;
+function validate() {
+  $('#count').textContent = 280 - text.value.length;
+  const okTicket = !ticketOn() || ($('#t-sym').value.trim() && num($('#t-strike').value) != null && $('#t-exp').value && num($('#t-entry').value) != null);
+  postBtn.disabled = !me || !okTicket || (!text.value.trim() && !ticketOn());
+}
+function renderTopics() {
+  $('#topicPick').innerHTML = TOPICS.map(([k,l]) => `<button type="button" role="radio" aria-checked="${k === topic}" class="chip ${k === topic ? 'on' : ''}" data-topic="${k}">${l}</button>`).join('');
+}
+text.addEventListener('input', validate);
+$('#topicPick').addEventListener('click', e => { const b = e.target.closest('[data-topic]'); if (b) { topic = b.dataset.topic; renderTopics(); } });
+$('#ticket').addEventListener('input', e => { if (e.target.id === 't-sym') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); validate(); });
+$('#toggleTicket').addEventListener('click', () => {
+  const t = $('#ticket'); t.hidden = !t.hidden;
+  $('#toggleTicket').textContent = t.hidden ? '+ Trade ticket' : '− Remove ticket';
+  if (!t.hidden) { if (!$('#t-exp').value) $('#t-exp').value = today(); topic = 'markets'; renderTopics(); }
+  validate();
+});
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  side = b.dataset.side;
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+}));
+$('#compose').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (postBtn.disabled) return;
+  let trade = null;
+  if (ticketOn()) trade = { sym: $('#t-sym').value.trim(), side, strike: num($('#t-strike').value), exp: $('#t-exp').value,
+    entry: num($('#t-entry').value), target: num($('#t-target').value), stop: num($('#t-stop').value),
+    conf: Math.max(1, Math.min(10, parseInt($('#t-conf').value) || 5)), outcome: 'open' };
+  postBtn.disabled = true;
+  const { error } = await sb.from('posts').insert({ text: text.value.trim(), topic: trade ? 'markets' : topic, tags: tagsIn(text.value, trade && trade.sym), trade });
+  if (error) fail(error);
+  else {
+    text.value = ''; ['t-sym','t-strike','t-entry','t-target','t-stop'].forEach(id => $('#' + id).value = '');
+    if (ticketOn()) $('#toggleTicket').click();
+    setStatus(''); reload();
+  }
+  validate();
+});
+
+/* ---------- auth ---------- */
+function openAuth(signup) {
+  signUpMode = signup;
+  $('#authTitle').textContent = signup ? 'Create your account' : 'Log in';
+  $('#userRow').hidden = !signup; $('#agreeRow').hidden = !signup;
+  $('#authGo').textContent = signup ? 'Create account' : 'Log in';
+  $('#authSwap').textContent = signup ? 'Have an account? Log in' : 'New here? Sign up';
+  $('#a-pass').autocomplete = signup ? 'new-password' : 'current-password';
+  $('#authMsg').textContent = ''; $('#authMsg').className = 'msg';
+  $('#authModal').hidden = false;
+}
+$('#authSwap').addEventListener('click', () => openAuth(!signUpMode));
+$('#authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#authMsg'), email = $('#a-email').value.trim(), password = $('#a-pass').value;
+  msg.className = 'msg';
+  if (signUpMode) {
+    const username = $('#a-user').value.trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) { msg.textContent = 'Username: 3 to 20 letters, numbers or _.'; return; }
+    if (!$('#a-agree').checked) { msg.textContent = 'Please accept the rules.'; return; }
+    const { data: taken } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
+    if (taken) { msg.textContent = 'That username is taken.'; return; }
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username }, emailRedirectTo: location.origin + location.pathname } });
+    if (error) { msg.textContent = error.message; return; }
+    if (data.session) { $('#authModal').hidden = true; return; }
+    msg.className = 'msg ok'; msg.textContent = 'Check your email and tap the link to confirm. Then log in.';
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { msg.textContent = error.message; return; }
+    $('#authModal').hidden = true;
+  }
+});
+
+/* ---------- clicks ---------- */
+function arm(key) { armed.add(key); render(); setTimeout(() => { if (armed.delete(key)) render(); }, 4000); }
+document.addEventListener('click', async e => {
+  const op = e.target.closest('[data-open]');
+  if (op) { e.preventDefault(); const k = op.dataset.open; if (k === 'rules') $('#rulesModal').hidden = false; else openAuth(k === 'signup'); return; }
+  if (e.target.closest('[data-close]')) { e.target.closest('.modal').hidden = true; return; }
+  if (e.target.classList.contains('modal')) { e.target.hidden = true; return; }
+  const tb = e.target.closest('[data-tab]');
+  if (tb) { tab = tb.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  const b = e.target.closest('[data-act]');
+  if (!b || b.tagName === 'FORM') return;
+  const act = b.dataset.act;
+  if (act === 'signout') { await sb.auth.signOut(); return; }
+  if (act === 'tick') { tick = b.dataset.t; tab = 'latest'; render(); window.scrollTo(0, 0); return; }
+  const rep = b.closest('.rep');
+  if (rep) {
+    const pid = Number(rep.dataset.pid), uid = rep.dataset.uid;
+    let r;
+    if (act === 'adel') r = await sb.from('posts').delete().eq('id', pid);
+    if (act === 'adismiss') r = await sb.from('reports').delete().eq('post_id', pid);
+    if (act === 'aban') { if (!armed.has('b' + uid)) return arm('b' + uid); armed.delete('b' + uid); r = await sb.rpc('admin_ban', { target: uid }); }
+    if (r && r.error) fail(r.error); else reload();
+    return;
+  }
+  const art = b.closest('.post'); const id = art && Number(art.dataset.id);
+  const p = posts.find(x => x.id === id);
+  if (act === 'thread') { openThreads.has(id) ? openThreads.delete(id) : openThreads.add(id); render(); return; }
+  if (!p) return;
+  if (!me) { openAuth(true); return; }
+  let r;
+  if (act === 'like') {
+    const liked = likeIds(p).includes(me);
+    p.likes = liked ? p.likes.filter(l => l.user_id !== me) : [...(p.likes || []), { user_id: me }];
+    render();
+    r = liked ? await sb.from('likes').delete().eq('post_id', id).eq('user_id', me) : await sb.from('likes').insert({ post_id: id });
+  }
+  if (act === 'out') r = await sb.from('posts').update({ trade: { ...p.trade, outcome: b.dataset.o } }).eq('id', id);
+  if (act === 'report') {
+    if (!armed.has('r' + id)) return arm('r' + id);
+    armed.delete('r' + id);
+    r = await sb.from('reports').insert({ post_id: id, reason: 'user report' });
+    if (!r.error) setStatus('Reported. Thanks. An admin will review it.');
+    if (r.error && /duplicate/i.test(r.error.message)) { setStatus('You already reported this post.'); r = null; }
+  }
+  if (act === 'del') {
+    if (!armed.has('d' + id)) return arm('d' + id);
+    armed.delete('d' + id);
+    r = await sb.from('posts').delete().eq('id', id);
+  }
+  if (r && r.error) fail(r.error);
+  reload();
+});
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('form[data-act="reply"]');
+  if (!f) return;
+  e.preventDefault();
+  const inp = f.querySelector('input'), t = inp.value.trim();
+  if (!t || !me) return;
+  inp.value = '';
+  const { error } = await sb.from('posts').insert({ text: t, topic: 'general', tags: tagsIn(t), reply_to: Number(f.dataset.id) });
+  if (error) { inp.value = t; fail(error); } else reload();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.hidden = true); });
+$('#q').addEventListener('input', e => { q = e.target.value.trim(); render(); });
+$('#clearTick').addEventListener('click', () => { tick = ''; render(); });
+setInterval(() => { if (!document.hidden && tab !== 'admin' && tab !== 'leaders') render(); }, 60000);
+
+/* ---------- start ---------- */
+renderTopics(); renderWho(); render();
+if (SUPABASE_URL.startsWith('PASTE') || !window.supabase) {
+  setStatus(window.supabase ? 'Setup needed: paste your Supabase URL and key at the top of the script in index.html.' : 'Could not load Supabase. Check your connection.');
+} else {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => setSession(session).then(load), 0); });
+  sb.channel('feed')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'likes' }, reload)
+    .subscribe();
+  load();
+}
+}
+</script>
+</body>
+</html>
