@@ -129,6 +129,15 @@ aside{padding:16px 0;position:sticky;top:0;height:100vh;overflow:auto}
 .rep{border-bottom:1px solid var(--line);padding:12px 16px}
 .rep .txt{background:var(--bg);padding:8px 10px;border-radius:10px}
 #extras:empty{display:none}
+.pm{display:block;width:100%;max-height:520px;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin:6px 0 8px;background:#000}
+.mprev{position:relative;margin:4px 0 10px;max-width:320px}
+.mprev .pm{max-height:260px;margin:0}
+.mprev .x{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:18px}
+.mstat{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.mstat.bad{color:var(--put)}
+.nsearch{display:flex;gap:8px;margin:2px 0 10px}
+.nsearch input{flex:1;font-size:16px;padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.nsearch button{border:0;background:var(--blue);color:#fff;border-radius:999px;padding:0 16px;font-weight:700;min-height:42px}
 #extras{border-bottom:1px solid var(--line)}
 .tv{min-height:46px;overflow:hidden}
 .tv.big{height:420px}
@@ -161,6 +170,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 <symbol id="i-del" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
@@ -193,6 +203,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
       <div class="av" id="myav">?</div>
       <div>
         <textarea id="text" maxlength="280" placeholder="What's happening?" aria-label="Post text"></textarea>
+        <div id="mediaBox"></div>
         <div class="topics" id="topicPick" role="radiogroup" aria-label="Topic"></div>
         <div class="ticket" id="ticket" hidden>
           <label>Ticker<input id="t-sym" class="mono" maxlength="5" placeholder="SPY" autocomplete="off"></label>
@@ -205,6 +216,8 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
           <label>Confidence 1-10<input id="t-conf" class="mono" type="number" min="1" max="10" value="6"></label>
         </div>
         <div class="crow">
+          <button type="button" class="ghost" id="attachBtn" aria-label="Add photo or video"><svg width="18" height="18" style="vertical-align:-3px"><use href="#i-media"/></svg> Photo/Video</button>
+          <input type="file" id="mediaInput" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
           <button type="button" class="ghost" id="toggleTicket">+ Trade ticket</button>
           <span class="sp"></span>
           <span class="count" id="count">280</span>
@@ -250,6 +263,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
       <li>You own your posts. By posting you let Chatter show them on the site.</li>
       <li>Admins remove posts and ban accounts that break these rules.</li>
       <li>Sexual content, hate words, threats and adult links are blocked automatically.</li>
+      <li>Photos and videos are scanned for nudity before upload. No nudity or sexual content, ever.</li>
       <li>Report bad posts with the flag button. Posts with 3 reports are hidden until an admin reviews them.</li>
       <li>Post authors can see which members viewed their posts. Visitors who are not logged in count as guests.</li>
     </ul>
@@ -265,7 +279,7 @@ const SUPABASE_KEY = 'sb_publishable_gs9nAfwToaTJPgz6BI8z9A_wn30Mztk';
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TOPICS = [['general','General'],['news','News'],['markets','Markets'],['sports','Sports'],['tech','Tech'],['travel','Travel'],['food','Food'],['health','Health'],['deals','Deals'],['fun','Entertainment']];
+const TOPICS = [['general','General'],['news','News'],['markets','Markets'],['sports','Sports'],['tech','Tech'],['travel','Travel'],['food','Food'],['health','Health'],['gym','Gym & Fitness'],['deals','Deals'],['fun','Entertainment']];
 const COLORS = ['#1554d1','#08875a','#cc3333','#7a4fd6','#c2700a','#0f7d91','#b0367c','#3d5a80'];
 let sb = null, me = null, myProfile = null;
 let posts = [], tab = 'latest', tick = '', q = '', side = 'call', topic = 'general';
@@ -343,14 +357,16 @@ function postHTML(p, isReply) {
   return `<article class="post ${isNew ? 'new' : ''}" id="p${p.id}" data-id="${p.id}">${av(p.user_id, nameOf(p))}<div>
     <div class="meta"><b>${esc(nameOf(p))}</b><span class="handle">@${esc(prof(p).username || '')}</span><span>· ${ago(p.created_at)}</span>${p.hidden ? '<span class="pill" style="color:var(--put)">Hidden after reports</span>' : ''}${!isReply && p.topic && p.topic !== 'general' ? `<button class="pill" data-tab="${esc(p.topic)}">${esc(topicName(p.topic))}</button>` : ''}</div>
     ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
+    ${mediaHTML(p.media)}
     ${ticketHTML(tr)}
     <div class="acts">${acts}</div>${openViewers.has(p.id) ? viewersHTML(p) : ''}</div>${thread}</article>`;
 }
 
 /* ---------- live markets + headlines ---------- */
-const HEAD_TOPIC = { latest: 'news', news: 'news', markets: 'markets', sports: 'sports', tech: 'tech', fun: 'fun', travel: 'travel', food: 'food', health: 'health', deals: 'deals' };
-const HEAD_TITLE = { latest: 'Top headlines', news: 'Top news', markets: 'Market news', sports: 'Sports news', tech: 'Tech news', fun: 'Entertainment news', travel: 'Travel tips and news', food: 'Food and recipes', health: 'Health news', deals: 'Hot deals' };
+const HEAD_TOPIC = { latest: 'news', news: 'news', markets: 'markets', sports: 'sports', tech: 'tech', fun: 'fun', travel: 'travel', food: 'food', health: 'health', gym: 'gym', deals: 'deals' };
+const HEAD_TITLE = { latest: 'Top headlines', news: 'Top news', markets: 'Market news', sports: 'Sports news', tech: 'Tech news', fun: 'Entertainment news', travel: 'Travel tips and news', food: 'Food and recipes', health: 'Health news', gym: 'Gym and fitness tips', deals: 'Hot deals' };
 const headCache = {}, headOpen = {};
+let newsQ = '';
 let extrasTab = null;
 const tvTheme = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; };
 function tvWidget(box, name, cfg) {
@@ -395,14 +411,18 @@ function renderExtras() {
       ],
     });
   }
-  const h = document.createElement('div'); h.className = 'heads'; h.id = 'heads'; box.appendChild(h);
-  fillHeads();
+  const wrap = document.createElement('div'); wrap.className = 'heads';
+  wrap.innerHTML = '<form class="nsearch" id="nsearch"><input type="search" id="nq" maxlength="80" placeholder="Look up any news or topic" aria-label="Search news"><button>Search</button></form><div id="heads"></div>';
+  box.appendChild(wrap);
+  newsQ = ''; fillHeads();
   loadHeads(HEAD_TOPIC[key]);
 }
-async function loadHeads(topic) {
-  if (headCache[topic] && Date.now() - headCache[topic].t < 5 * 60 * 1000) { fillHeads(); return; }
+async function loadHeads(topic, q) {
+  const key = q ? 'q:' + q.toLowerCase() : topic;
+  if (headCache[key] && Date.now() - headCache[key].t < 5 * 60 * 1000) { fillHeads(); return; }
+  topic = key;
   try {
-    const r = await fetch(SUPABASE_URL + '/functions/v1/news?topic=' + encodeURIComponent(topic));
+    const r = await fetch(SUPABASE_URL + '/functions/v1/news?' + (q ? 'q=' + encodeURIComponent(q) : 'topic=' + encodeURIComponent(topic)));
     const j = await r.json();
     headCache[topic] = { t: Date.now(), items: Array.isArray(j.items) ? j.items : [] };
   } catch (e) { headCache[topic] = { t: Date.now() - 4 * 60 * 1000, items: (headCache[topic] && headCache[topic].items) || [] }; }
@@ -410,8 +430,8 @@ async function loadHeads(topic) {
 }
 function fillHeads() {
   const h = $('#heads'); if (!h || !extrasTab) return;
-  const topic = HEAD_TOPIC[extrasTab], c = headCache[topic];
-  const title = `<h3>${HEAD_TITLE[extrasTab]} <span class="live">LIVE</span></h3>`;
+  const topic = newsQ ? 'q:' + newsQ.toLowerCase() : HEAD_TOPIC[extrasTab], c = headCache[topic];
+  const title = newsQ ? `<h3>Results for "${esc(newsQ)}" <button class="more" data-act="clearq" style="padding:0;min-height:0">Back to headlines</button></h3>` : `<h3>${HEAD_TITLE[extrasTab]} <span class="live">LIVE</span></h3>`;
   if (!c) { h.innerHTML = title + '<p class="sample">Loading headlines…</p>'; return; }
   if (!c.items.length) { h.innerHTML = title + '<p class="sample">Headlines are not available right now.</p>'; return; }
   const n = headOpen[topic] ? 15 : 5;
@@ -419,6 +439,13 @@ function fillHeads() {
     const link = /^https:\/\//.test(it.link) ? it.link : '#';
     return `<div class="hl"><a href="${esc(link)}" target="_blank" rel="noopener nofollow">${esc(it.title)}</a><small>${esc(it.source)}${it.ts ? ' · ' + ago(it.ts) : ''}</small>${me ? `<button data-act="discuss" data-i="${i}">Discuss</button>` : ''}</div>`;
   }).join('') + (c.items.length > 5 ? `<button class="more" data-act="morehl">${headOpen[topic] ? 'Show less' : 'More headlines'}</button>` : '');
+}
+
+const MEDIA_PREFIX = SUPABASE_URL + '/storage/v1/object/public/media/';
+function mediaHTML(m) {
+  if (!m || typeof m.url !== 'string' || !m.url.startsWith(MEDIA_PREFIX)) return '';
+  if (m.type === 'video') return `<video class="pm" src="${esc(m.url)}" controls playsinline preload="metadata"></video>`;
+  return `<img class="pm" src="${esc(m.url)}" alt="Photo" loading="lazy">`;
 }
 
 function viewersHTML(p) {
@@ -544,7 +571,7 @@ function render() {
 /* ---------- data ---------- */
 async function load() {
   const { data, error } = await sb.from('posts')
-    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,hidden,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
+    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,hidden,media,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
     .order('created_at', { ascending: false }).limit(400);
   if (error) { setStatus('Could not load the feed. ' + error.message); return; }
   posts = data || [];
@@ -564,7 +591,7 @@ async function load() {
 }
 async function loadReports() {
   if (!(myProfile && myProfile.is_admin)) { reports = []; return; }
-  const { data } = await sb.from('reports').select('id,post_id,reason,posts!reports_post_id_fkey(id,user_id,text,profiles!posts_user_id_fkey(username,display_name))').order('created_at', { ascending: false }).limit(200);
+  const { data } = await sb.from('reports').select('id,post_id,reason,posts!reports_post_id_fkey(id,user_id,text,media,profiles!posts_user_id_fkey(username,display_name))').order('created_at', { ascending: false }).limit(200);
   reports = data || [];
 }
 let tmr = null;
@@ -593,7 +620,8 @@ const ticketOn = () => !$('#ticket').hidden;
 function validate() {
   $('#count').textContent = 280 - text.value.length;
   const okTicket = !ticketOn() || ($('#t-sym').value.trim() && num($('#t-strike').value) != null && $('#t-exp').value && num($('#t-entry').value) != null);
-  postBtn.disabled = !me || !okTicket || (!text.value.trim() && !ticketOn());
+  const mediaOk = !pendingMedia || (pendingMedia.ok && !pendingMedia.busy);
+  postBtn.disabled = !me || !okTicket || !mediaOk || (!text.value.trim() && !ticketOn() && !pendingMedia);
 }
 function renderTopics() {
   $('#topicPick').innerHTML = TOPICS.map(([k,l]) => `<button type="button" role="radio" aria-checked="${k === topic}" class="chip ${k === topic ? 'on' : ''}" data-topic="${k}">${l}</button>`).join('');
@@ -619,15 +647,114 @@ $('#compose').addEventListener('submit', async e => {
     entry: num($('#t-entry').value), target: num($('#t-target').value), stop: num($('#t-stop').value),
     conf: Math.max(1, Math.min(10, parseInt($('#t-conf').value) || 5)), outcome: 'open' };
   postBtn.disabled = true;
-  const { error } = await sb.from('posts').insert({ text: text.value.trim(), topic: trade ? 'markets' : topic, tags: tagsIn(text.value, trade && trade.sym), trade });
+  let media = null;
+  if (pendingMedia) {
+    setStatus('Uploading…');
+    try { media = await uploadMedia(); } catch (err) { fail(err); validate(); return; }
+  }
+  const { error } = await sb.from('posts').insert({ text: text.value.trim(), topic: trade ? 'markets' : topic, tags: tagsIn(text.value, trade && trade.sym), trade, media });
+  if (error && media) { try { await sb.storage.from('media').remove([media.path]); } catch (e) {} }
   if (error) fail(error);
   else {
     text.value = ''; ['t-sym','t-strike','t-entry','t-target','t-stop'].forEach(id => $('#' + id).value = '');
     if (ticketOn()) $('#toggleTicket').click();
+    clearMedia();
     setStatus(''); reload();
   }
   validate();
 });
+
+/* ---------- photo / video with nudity scan ---------- */
+let pendingMedia = null; // {blob, type:'image'|'video', ext, contentType, url, ok, busy}
+let nsfwModel = null, nsfwLoading = null;
+function loadScript(src) {
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(sc); });
+}
+async function getModel() {
+  if (nsfwModel) return nsfwModel;
+  if (!nsfwLoading) nsfwLoading = (async () => {
+    if (!window.nsfwjs) await loadScript('https://cdn.jsdelivr.net/npm/nsfwjs@2.4.2/dist/nsfwjs.min.js');
+    nsfwModel = await window.nsfwjs.load('https://cdn.jsdelivr.net/gh/infinitered/nsfwjs@v4.2.1/models/mobilenet_v2/model.json', { size: 224 });
+    return nsfwModel;
+  })().catch(e => { nsfwLoading = null; throw e; });
+  return nsfwLoading;
+}
+async function isUnsafe(el) {
+  const model = await getModel();
+  const preds = await model.classify(el);
+  const pr = Object.fromEntries(preds.map(x => [x.className, x.probability]));
+  return (pr.Porn || 0) > 0.35 || (pr.Hentai || 0) > 0.35 || (pr.Sexy || 0) > 0.6;
+}
+function frameCanvas(src, w, h) {
+  const scale = Math.min(1, 512 / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+function showMedia() {
+  const box = $('#mediaBox');
+  if (!pendingMedia) { box.innerHTML = ''; validate(); return; }
+  const m = pendingMedia;
+  const el = m.type === 'video' ? `<video class="pm" src="${m.url}" muted playsinline controls preload="metadata"></video>` : `<img class="pm" src="${m.url}" alt="">`;
+  const st = m.busy ? '<div class="mstat">Checking for safety…</div>' : m.ok ? '<div class="mstat">Ready to post.</div>' : `<div class="mstat bad">${esc(m.err || 'Blocked.')}</div>`;
+  box.innerHTML = `<div class="mprev">${el}<button type="button" class="x" id="mediaX" aria-label="Remove">×</button></div>${st}`;
+  validate();
+}
+function clearMedia() { if (pendingMedia && pendingMedia.url) URL.revokeObjectURL(pendingMedia.url); pendingMedia = null; $('#mediaInput').value = ''; showMedia(); }
+$('#attachBtn').addEventListener('click', () => $('#mediaInput').click());
+$('#mediaBox').addEventListener('click', e => { if (e.target.id === 'mediaX') clearMedia(); });
+$('#mediaInput').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  clearMedia();
+  const isVideo = f.type.startsWith('video/'), isImage = f.type.startsWith('image/');
+  const url = URL.createObjectURL(f);
+  pendingMedia = { type: isVideo ? 'video' : 'image', url, busy: true, ok: false };
+  showMedia();
+  const fail = msg => { if (pendingMedia && pendingMedia.url === url) { pendingMedia.busy = false; pendingMedia.ok = false; pendingMedia.err = msg; showMedia(); } };
+  try {
+    if (!isVideo && !isImage) return fail('Only photos and videos are allowed.');
+    if (isVideo) {
+      if (f.size > 25 * 1024 * 1024) return fail('Video is too big. Max 25 MB (about 30 to 60 seconds).');
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('timeout')), 15000); });
+      if (!isFinite(v.duration) || v.duration > 60.5) return fail('Video is too long. Max 60 seconds.');
+      const times = [0.1, 0.3, 0.5, 0.7, 0.9].map(x => x * v.duration);
+      for (const t of times) {
+        await new Promise(res => { v.onseeked = res; v.currentTime = t; setTimeout(res, 4000); });
+        if (await isUnsafe(frameCanvas(v, v.videoWidth, v.videoHeight))) return fail('Blocked: this video looks like nudity or sexual content.');
+      }
+      Object.assign(pendingMedia, { blob: f, contentType: f.type, ext: f.type === 'video/webm' ? 'webm' : f.type === 'video/quicktime' ? 'mov' : 'mp4' });
+    } else {
+      if (f.size > 20 * 1024 * 1024) return fail('Photo is too big. Max 20 MB.');
+      const img = new Image(); img.src = url;
+      await img.decode();
+      if (await isUnsafe(frameCanvas(img, img.naturalWidth, img.naturalHeight))) return fail('Blocked: this photo looks like nudity or sexual content.');
+      if (f.type === 'image/gif') Object.assign(pendingMedia, { blob: f, contentType: 'image/gif', ext: 'gif' });
+      else {
+        const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
+        Object.assign(pendingMedia, { blob, contentType: 'image/jpeg', ext: 'jpg' });
+      }
+    }
+    if (pendingMedia && pendingMedia.url === url) { pendingMedia.busy = false; pendingMedia.ok = true; showMedia(); }
+  } catch (err) {
+    fail(/load |nsfwjs|fetch|network/i.test(String(err && err.message)) ? 'Safety check could not load. Check your connection and try again.' : 'Could not read this file. Try another photo or video.');
+  }
+});
+async function uploadMedia() {
+  const m = pendingMedia;
+  const path = `${me}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${m.ext}`;
+  const { error } = await sb.storage.from('media').upload(path, m.blob, { contentType: m.contentType, upsert: false });
+  if (error) throw error;
+  const { data } = sb.storage.from('media').getPublicUrl(path);
+  return { type: m.type, url: data.publicUrl, path };
+}
 
 /* ---------- auth ---------- */
 function openAuth(signup) {
@@ -676,11 +803,12 @@ document.addEventListener('click', async e => {
   const act = b.dataset.act;
   if (act === 'signout') { await sb.auth.signOut(); return; }
   if (act === 'tick') { tick = b.dataset.t; tab = 'latest'; render(); window.scrollTo(0, 0); return; }
-  if (act === 'morehl') { const tp = HEAD_TOPIC[extrasTab]; headOpen[tp] = !headOpen[tp]; fillHeads(); return; }
+  if (act === 'morehl') { const tp = newsQ ? 'q:' + newsQ.toLowerCase() : HEAD_TOPIC[extrasTab]; headOpen[tp] = !headOpen[tp]; fillHeads(); return; }
+  if (act === 'clearq') { newsQ = ''; const i = $('#nq'); if (i) i.value = ''; fillHeads(); return; }
   if (act === 'discuss') {
-    const c = headCache[HEAD_TOPIC[extrasTab]]; const it = c && c.items[Number(b.dataset.i)]; if (!it) return;
+    const c = headCache[newsQ ? 'q:' + newsQ.toLowerCase() : HEAD_TOPIC[extrasTab]]; const it = c && c.items[Number(b.dataset.i)]; if (!it) return;
     const tp = HEAD_TOPIC[extrasTab];
-    topic = tp === 'news' ? 'news' : tp; renderTopics();
+    topic = newsQ ? 'news' : tp; renderTopics();
     const link = /^https:\/\//.test(it.link) ? ' ' + it.link : '';
     text.value = (it.title.slice(0, 280 - link.length - 1) + link).slice(0, 280);
     validate(); window.scrollTo(0, 0); text.focus(); return;
@@ -689,7 +817,12 @@ document.addEventListener('click', async e => {
   if (rep) {
     const pid = Number(rep.dataset.pid), uid = rep.dataset.uid;
     let r;
-    if (act === 'adel') r = await sb.from('posts').delete().eq('id', pid);
+    if (act === 'adel') {
+      const rp = reports.find(x => x.post_id === pid);
+      const mp = rp && rp.posts && rp.posts.media && rp.posts.media.path;
+      if (mp) { try { await sb.storage.from('media').remove([mp]); } catch (e) {} }
+      r = await sb.from('posts').delete().eq('id', pid);
+    }
     if (act === 'adismiss') r = await sb.rpc('admin_restore', { pid });
     if (act === 'aban') { if (!armed.has('b' + uid)) return arm('b' + uid); armed.delete('b' + uid); r = await sb.rpc('admin_ban', { target: uid }); }
     if (r && r.error) fail(r.error); else reload();
@@ -726,12 +859,20 @@ document.addEventListener('click', async e => {
   if (act === 'del') {
     if (!armed.has('d' + id)) return arm('d' + id);
     armed.delete('d' + id);
+    if (p.media && p.media.path) { try { await sb.storage.from('media').remove([p.media.path]); } catch (e) {} }
     r = await sb.from('posts').delete().eq('id', id);
   }
   if (r && r.error) fail(r.error);
   reload();
 });
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'nsearch') {
+    e.preventDefault();
+    const q = ($('#nq').value || '').trim().slice(0, 80);
+    newsQ = q; fillHeads();
+    if (q) loadHeads(null, q);
+    return;
+  }
   const f = e.target.closest('form[data-act="reply"]');
   if (!f) return;
   e.preventDefault();
