@@ -213,6 +213,11 @@ html{overscroll-behavior-y:contain}
 .prof .handle{color:var(--mute)}
 .prof .stats{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:15px;color:var(--mute)}
 .prof .stats b{color:var(--ink)}
+.prof .bio{grid-column:1/-1;font-size:16px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.prof .plink{grid-column:1/-1;font-weight:700;color:var(--blue);overflow-wrap:anywhere}
+.prof .bioedit{grid-column:1/-1;display:grid;gap:8px}
+.prof .bioedit textarea,.prof .bioedit input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.prof .bioedit .hint{color:var(--mute);font-size:14px}
 .prof .row2{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .btnf{border:0;border-radius:999px;padding:9px 20px;font-weight:700;min-height:42px;background:var(--ink);color:var(--card)}
 .btnf.on{background:none;color:var(--ink);border:1px solid var(--line)}
@@ -311,7 +316,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v19 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v20 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -656,12 +661,25 @@ function profileHTML() {
   const btn = isMe ? '' : me ? `<button class="btnf ${fol ? 'on' : ''}" data-act="${fol ? 'unfollow' : 'follow'}" data-u="${esc(pi.id)}">${fol ? 'Following' : 'Follow'}</button>` : `<button class="btnf" data-open="signup">Follow</button>`;
   return `<div class="prof">${av(pi.id, name)}<div><h2>${esc(name)}</h2><div class="handle">@${esc(pi.username || '')}${joined ? ' · Joined ' + esc(joined) : ''}</div>
     <div class="stats"><span><b>${pi.followers}</b> Followers</span><span><b>${pi.following}</b> Following</span><span><b>${posts.filter(x => x.user_id === pi.id && !x.reply_to).length}</b> Posts</span></div></div>
-    <div class="row2">${btn}<button class="more" data-tab="latest">← Back to feed</button></div></div>`;
+    ${bioHTML(pi, isMe)}
+    <div class="row2">${btn}${isMe && !bioEditing ? '<button class="btnf on" data-act="editbio">Edit bio</button>' : ''}<button class="more" data-tab="latest">← Back to feed</button></div></div>`;
+}
+let bioEditing = false, bioDraft = null;
+function safeLink(u) { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; u = u.replace(/^http:\/\//i, 'https://'); return /^https:\/\/[^\s<>"]+\.[^\s<>"]+$/.test(u) && u.length <= 100 ? u : null; }
+function bioHTML(pi, isMe) {
+  if (isMe && bioEditing) return `<div class="bioedit"><label for="bioText"><b>Bio</b> <span class="hint">(up to 160 letters)</span></label><textarea id="bioText" rows="3" maxlength="160" placeholder="Say something about yourself">${esc(bioDraft ? bioDraft.bio : (pi.bio || ''))}</textarea>
+    <label for="bioLink"><b>Link</b> <span class="hint">(your website, optional)</span></label><input id="bioLink" type="url" inputmode="url" maxlength="100" placeholder="example.com" value="${esc(bioDraft ? bioDraft.link : (pi.link || ''))}">
+    <div class="hint" id="bioMsg" role="status"></div><div class="row2"><button class="btnf" data-act="savebio">Save</button><button class="btnf on" data-act="cancelbio">Cancel</button></div></div>`;
+  const lk = pi.link && /^https:\/\//.test(pi.link) ? pi.link : '';
+  let host = ''; try { host = lk ? new URL(lk).host.replace(/^www\./, '') + (new URL(lk).pathname.length > 1 ? new URL(lk).pathname : '') : ''; } catch (e) {}
+  return (pi.bio ? `<div class="bio">${esc(pi.bio)}</div>` : (isMe ? '<div class="bio" style="color:var(--mute)">No bio yet. Tap “Edit bio” to tell people about you.</div>' : '')) +
+    (lk ? `<a class="plink" href="${esc(lk)}" target="_blank" rel="nofollow noopener noreferrer ugc">🔗 ${esc(host || lk)}</a>` : '');
 }
 async function openProfile(uid) {
+  bioEditing = false;
   profileUid = uid; profileInfo = null; tab = 'profile'; render(); window.scrollTo(0, 0);
   const [pr, f1, f2] = await Promise.all([
-    sb.from('profiles').select('id,username,display_name,created_at').eq('id', uid).maybeSingle(),
+    sb.from('profiles').select('id,username,display_name,created_at,bio,link').eq('id', uid).maybeSingle(),
     sb.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', uid),
     sb.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', uid),
   ]);
@@ -1674,7 +1692,7 @@ $('#attachBtn').addEventListener('click', () => {
 });
 $('#mediaBox').addEventListener('click', e => { if (e.target.id === 'mediaX') clearMedia(); });
 document.addEventListener('keydown', e => { if (e.target.id === 'aiin' && e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); aiSend(e.target.value); } });
-document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#fxform')) { fxCalc(); return; } if (e.target.id === 'aiin') { e.target.style.height = 'auto'; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; } if (e.target.closest('.tac') && e.target.tagName === 'INPUT') acInput(e.target); });
+document.addEventListener('input', e => { if (e.target.id === 'bioText' || e.target.id === 'bioLink') { bioDraft = { bio: ($('#bioText') || {}).value || '', link: ($('#bioLink') || {}).value || '' }; return; } if (e.target.closest && e.target.closest('#fxform')) { fxCalc(); return; } if (e.target.id === 'aiin') { e.target.style.height = 'auto'; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; } if (e.target.closest('.tac') && e.target.tagName === 'INPUT') acInput(e.target); });
 document.addEventListener('change', e => {
   if (e.target.closest('#fxform')) { fxCalc(); return; }
   if (e.target.closest('#tripform')) { if (!e.target.closest('.tac')) tripRender(); else setTimeout(() => { if (!document.querySelector('.acl button')) tripRender(); }, 250); return; }
@@ -1837,6 +1855,19 @@ document.addEventListener('click', async e => {
   if (act === 'signout') { await sb.auth.signOut(); return; }
   if (act === 'tick') { tick = b.dataset.t; tab = 'latest'; render(); window.scrollTo(0, 0); return; }
   if (act === 'profile') { if (sb) openProfile(b.dataset.u); return; }
+  if (act === 'editbio') { if (!me || !profileInfo || profileInfo.id !== me) return; bioEditing = true; bioDraft = null; render(); setTimeout(() => { const t = $('#bioText'); if (t) t.focus(); }, 30); return; }
+  if (act === 'cancelbio') { bioEditing = false; bioDraft = null; render(); return; }
+  if (act === 'savebio') {
+    if (!me || !profileInfo || profileInfo.id !== me) return;
+    const bio = ($('#bioText').value || '').trim().slice(0, 160), link = safeLink($('#bioLink').value);
+    if (link === null) { $('#bioMsg').textContent = 'That link does not look right. Try something like example.com'; return; }
+    b.disabled = true; $('#bioMsg').textContent = 'Saving…';
+    const r = await sb.from('profiles').update({ bio: bio || null, link: link || null }).eq('id', me);
+    b.disabled = false;
+    if (r.error) { $('#bioMsg').textContent = 'Could not save. Check your connection and try again.'; return; }
+    if (profileInfo && profileInfo.id === me) { profileInfo.bio = bio || null; profileInfo.link = link || null; }
+    bioEditing = false; bioDraft = null; render(); return;
+  }
   if (act === 'follow' || act === 'unfollow') {
     if (!me) { openAuth(true); return; }
     const uid = b.dataset.u; if (!uid || uid === me) return;

@@ -8,3 +8,4 @@ One line per change, newest last. Read this before changing the app.
 - 2026-12-01: Skeleton loading placeholders: grey shimmering post and headline shapes show while the feed, headlines and search news load, instead of blank space or "Loading…" text (respects reduce-motion; footer v18).
 - 2026-12-01: (Checked, already in place before this log: photos in posts lazy-load, and photos are shrunk to max 1600px JPEG before upload. No change needed.)
 - 2026-12-01: Search history: your last 8 searches show as "Recent searches" chips on the Search tab (saved only on your device, with a Clear button); footer v19.
+- 2026-12-01: Profile bio and link: on your own profile tap "Edit bio" to add a short bio (160 letters) and one website link; others see it on your profile (links open safely in a new tab). Database: added optional profiles.bio and profiles.link columns, users can only edit their own; footer v20.
