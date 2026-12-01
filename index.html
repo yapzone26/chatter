@@ -311,7 +311,7 @@ let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.h
 
 let sb = null, me = null, myProfile = null, following = new Set(), likedSet = new Set();
 let pool = [], feedList = [], view = 'home', topic = ls.get('ch_topic', 'foryou'), feedMode = 'topic', feedLabel = '';
-let muted = true, signUpMode = true, firstLoad = true;
+let muted = true, unmutedAt = 0, signUpMode = true, firstLoad = true;
 const seen = new Set(ls.get('ch_seen', []));
 let aff = ls.get('ch_aff', {}); // interest scores: {'t:food':3, '#cricket':2}
 const viewed = new Set();
@@ -521,7 +521,7 @@ function activate(el) {
   if (!E.music) Music.stop();
   let lastT = t0;
   el.dataset.start = Date.now();
-  if (view === 'home') vEl.play().catch(() => { vEl.muted = true; muted = true; soundBtn(); vEl.play().catch(() => {}); });
+  if (view === 'home') vEl.play().catch(() => { vEl.muted = true; setMuted(true); vEl.play().catch(() => {}); });
   const p = el.querySelector('.prog i');
   vEl.ontimeupdate = () => {
     if (E.trim && vEl.currentTime >= E.trim[1]) { vEl.currentTime = E.trim[0]; lastT = E.trim[0]; if (E.music) Music.play(E.music, E.mvol); return; }
@@ -555,7 +555,7 @@ function moreSlides() {
   feed.insertAdjacentHTML('beforeend', extra.map((v, k) => slideHTML(v, start + k)).join(''));
   feed.querySelectorAll('.slide').forEach((s, k) => { if (k >= start) io.observe(s); });
 }
-function soundBtn() { const b = $('#sound'); b.textContent = muted ? '🔇 Tap for sound' : '🔊'; b.setAttribute('aria-label', muted ? 'Turn sound on' : 'Mute'); b.hidden = view !== 'home'; }
+function soundBtn() { const b = $('#sound'); if (b) b.hidden = true; } // sound is always on (Raihan): no mute button
 function setMuted(m) { muted = m; if (!m) Music.unlock(); Music.setMute(m); if (cur && cur.classList.contains('yt')) ytCmd(cur, m ? 'mute' : 'unMute'); document.querySelectorAll('#feed video').forEach(v => v.muted = m); soundBtn(); }
 
 /* ---------- data ---------- */
@@ -1278,7 +1278,7 @@ document.addEventListener('click', async e => {
     lastTap = now;
     tapT = setTimeout(() => {
       const pl = P(slide);
-      if (muted) { setMuted(false); if (pl.paused) pl.play(); return; }
+      if (muted || Date.now() - unmutedAt < 900) { if (muted) setMuted(false); if (pl.paused) pl.play(); return; }
       if (pl.paused) { pl.play(); slide.querySelector('.paused')?.remove(); } else { pl.pause(); slide.insertAdjacentHTML('beforeend', '<div class="paused" aria-hidden="true">▶</div>'); }
     }, 280);
     return;
@@ -1328,7 +1328,6 @@ document.addEventListener('keydown', e => {
   const feed = $('#feed'), h = feed.clientHeight;
   if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); feed.scrollBy({ top: h, behavior: 'smooth' }); }
   else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); feed.scrollBy({ top: -h, behavior: 'smooth' }); }
-  else if (e.key === 'm') setMuted(!muted);
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (feedMode !== 'topic') return; const i = TOPICS.findIndex(t => t[0] === topic); topic = TOPICS[(i + (e.key === 'ArrowRight' ? 1 : -1) + TOPICS.length) % TOPICS.length][0]; goHome(); }
   else if (e.key === ' ' && cur) { e.preventDefault(); const pl = P(cur); pl.paused ? pl.play() : pl.pause(); }
 });
@@ -1345,6 +1344,9 @@ window.addEventListener('online', () => { netState(); toast('Back online ✓'); 
 netState();
 
 /* ---------- start ---------- */
+/* sound always on: phones only allow sound after the first touch, so the first touch anywhere turns it on for good */
+function soundOn() { if (!muted) return; unmutedAt = Date.now(); setMuted(false); if (cur && view === 'home') P(cur).play(); }
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, soundOn, { capture: true, passive: true }));
 Music.setMute(true); renderTopics(); soundBtn(); $('#feed').innerHTML = emptyHTML();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.supabase) { $('#feed').innerHTML = '<div class="empty"><b>Could not connect</b><p>Check your internet and reload.</p></div>'; }
