@@ -251,6 +251,18 @@ textarea.inp{resize:vertical;min-height:80px}
 
 <div class="modal" id="moreModal" hidden><div class="sheet"><h2 id="moreTitle">Options</h2><div class="opts" id="moreOpts"></div><button class="ghost" style="width:100%;margin-top:10px" data-close>Cancel</button></div></div>
 
+<div class="modal" id="bioModal" hidden>
+  <form class="sheet" id="bioForm"><h2>Edit your bio</h2>
+    <p class="note">Say a little about yourself or what you post. Kind words only. Do not share your address, school or phone number.</p>
+    <label for="bioText" class="note">Bio (up to 160 letters)</label>
+    <textarea id="bioText" class="inp" maxlength="160" rows="3" aria-describedby="bioCount"></textarea>
+    <p class="note" id="bioCount" style="text-align:right;margin:4px 0">0/160</p>
+    <p class="msg" id="bioMsg" role="status"></p>
+    <button class="go" style="width:100%">Save bio</button>
+    <div style="text-align:center"><button type="button" class="linkbtn" data-close>Cancel</button></div>
+  </form>
+</div>
+
 <div class="modal" id="fbModal" hidden>
   <form class="sheet" id="fbForm"><h2>Report a problem</h2>
     <p class="note">Tell us what went wrong, or send a copyright notice (include the video link and who owns it). Do not include passwords.</p>
@@ -700,7 +712,7 @@ async function renderMe(uid) {
   }
   const mine = id === me;
   let p = (pool.find(v => v.user_id === id) || {}).profiles;
-  if (!p) { const { data } = await sb.from('profiles').select('username,display_name,bio').eq('id', id).maybeSingle(); p = data || {}; }
+  if (!p || !('bio' in p)) { const { data } = await sb.from('profiles').select('username,display_name,bio').eq('id', id).maybeSingle(); p = data || p || {}; }
   const vids = mine ? (await sb.from('videos').select(SEL).eq('user_id', me).order('created_at', { ascending: false }).limit(200)).data || [] : pool.filter(v => v.user_id === id && !v.hidden);
   gridLists.prof = vids;
   const likes = vids.reduce((a, v) => a + (v.likes_count || 0), 0);
@@ -708,6 +720,7 @@ async function renderMe(uid) {
   const name = p.display_name || p.username || 'user';
   body.innerHTML = `${!mine ? '<button class="ghost" data-act="back">‹ Back</button>' : ''}<div class="prof">${avHTML(id, name)}<b>${esc(name)}</b><div class="h">@${esc(p.username || '')}</div>${p.bio ? `<p class="note">${esc(p.bio)}</p>` : ''}
     <div class="stats"><div><b>${fmtN(fans || 0)}</b><span>Followers</span></div><div><b>${fmtN(likes)}</b><span>Likes</span></div><div><b>${vids.length}</b><span>Videos</span></div></div>
+    ${mine ? `<button class="linkbtn" data-act="editbio" data-bio="${esc(p.bio || '')}">✏️ ${p.bio ? 'Edit bio' : 'Add a bio'}</button>` : ''}
     <div class="row">${mine ? '<button class="go" data-nav="upload">+ Post a video</button><button class="ghost" data-act="logout">Log out</button>' : me ? `<button class="go" data-act="follow" data-u="${esc(id)}">${following.has(id) ? 'Following ✓' : 'Follow'}</button>` : '<button class="go" data-open="signup">Sign up to follow</button>'}</div></div>
     <h3>${mine ? 'My videos' : 'Videos'}</h3>${gridHTML(vids, 'prof')}
     ${mine ? '<p class="note">To delete one of your videos, open it and tap ⋯ → Delete.</p>' : ''}
@@ -721,7 +734,7 @@ function savedHTML() { const l = savedList(); gridLists.saved = l; return `<h3>�
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.5 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.6 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1241,6 +1254,19 @@ $('#fbForm').addEventListener('submit', async e => {
   if (ok) $('#fbText').value = '';
 });
 
+$('#bioText').addEventListener('input', () => { $('#bioCount').textContent = $('#bioText').value.length + '/160'; });
+$('#bioForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!me) return;
+  const t = $('#bioText').value.replace(/\s+/g, ' ').trim().slice(0, 160), msg = $('#bioMsg'); msg.className = 'msg';
+  if (BAD.test(t)) { msg.textContent = 'Your bio has words that are not allowed. Please change it.'; return; }
+  if (/https?:\/\/|www\.|\b\d[\d\s-]{8,}\d\b/i.test(t)) { msg.textContent = 'Please leave out links and phone numbers.'; return; }
+  msg.textContent = 'Saving…';
+  const { error } = await sb.from('profiles').update({ bio: t || null }).eq('id', me);
+  if (error) { msg.textContent = /Blocked/.test(error.message) ? 'Your bio has words that are not allowed. Please change it.' : 'Could not save. Try again.'; return; }
+  $('#bioModal').hidden = true; toast('Bio saved ✓');
+  renderMe(null);
+});
+
 /* ---------- actions ---------- */
 function needLogin() { if (me) return false; openAuth(true); return true; }
 function heartAt(el, x, y, emo) { const h = document.createElement('div'); h.className = 'heart'; h.textContent = emo || '❤️'; const r = el.getBoundingClientRect(); h.style.left = (x - r.left - 45) + 'px'; h.style.top = (y - r.top - 60) + 'px'; el.appendChild(h); setTimeout(() => h.remove(), 850); }
@@ -1390,6 +1416,7 @@ document.addEventListener('click', async e => {
   if (act === 'more' && v) { moreMenu(v); return; }
   if (act === 'exitlist') { feedMode = 'topic'; goHome(); return; }
   if (act === 'back') { if (feedList.length && feedMode === 'list') { show('home'); } else { show('search'); runSearch($('#sq').value); } return; }
+  if (act === 'editbio') { $('#bioText').value = b.dataset.bio || ''; $('#bioCount').textContent = $('#bioText').value.length + '/160'; $('#bioMsg').textContent = ''; $('#bioModal').hidden = false; $('#bioText').focus(); return; }
   if (act === 'logout') { await sb.auth.signOut(); toast('Logged out.'); return; }
   if (act === 'feedback') { $('#fbMsg').textContent = ''; $('#fbModal').hidden = false; return; }
   if (act === 'clearhist') { ls.set('ch_hist', []); runSearch(''); return; }
