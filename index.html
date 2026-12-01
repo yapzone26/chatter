@@ -125,6 +125,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .sheet label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
 .sheet .opts button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:14px 4px;font-size:16px;font-weight:600}
 .rules li{margin:0 0 9px;line-height:1.4;font-size:15px}
+#offline{position:fixed;left:50%;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);z-index:59;background:#2b2b31;color:#fff;font-weight:700;border:1px solid var(--line);border-radius:12px;padding:10px 16px;width:max-content;max-width:calc(100vw - 32px);text-align:center;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);z-index:60;background:#fff;color:#000;font-weight:700;border-radius:10px;padding:10px 16px;max-width:90vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 /* text on video */
 .ovl{position:absolute;inset:0;z-index:1;pointer-events:none;container-type:inline-size;overflow:hidden}
@@ -267,6 +268,7 @@ textarea.inp{resize:vertical;min-height:80px}
     <p class="note" style="margin-top:12px">You can turn this off on your Me page.</p>
   </div>
 </div>
+<div id="offline" role="status" aria-live="polite" hidden>📡 You are offline. Videos will come back when you reconnect.</div>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -439,7 +441,7 @@ function setMuted(m) { muted = m; if (!m) Music.unlock(); Music.setMute(m); docu
 async function loadPool() {
   if (!sb) return;
   const { data, error } = await sb.from('videos').select(SEL).order('created_at', { ascending: false }).limit(500);
-  if (error) { toast('Could not load videos. Pull down or try again.'); return; }
+  if (error) { toast(navigator.onLine === false ? 'You are offline. Videos will load when you reconnect.' : 'Could not load videos. Pull down or try again.'); return; }
   pool = data || [];
 }
 async function loadMine() {
@@ -549,7 +551,7 @@ async function renderMe(uid) {
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
 }
-const footHTML = () => `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2 · short videos · 13+</p></div>`;
+const footHTML = () => `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.1 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1102,6 +1104,11 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && cur) cur.querySelector('video').pause(); else if (!document.hidden && cur && view === 'home') cur.querySelector('video').play().catch(() => {}); });
 window.addEventListener('pagehide', () => { if (cur) leave(cur); });
+/* offline message */
+function netState() { $('#offline').hidden = navigator.onLine !== false; }
+window.addEventListener('offline', netState);
+window.addEventListener('online', () => { netState(); toast('Back online ✓'); if (sb) { if (!pool.length && view === 'home') refresh(true); else loadPool(); } });
+netState();
 
 /* ---------- start ---------- */
 Music.setMute(true); renderTopics(); soundBtn(); $('#feed').innerHTML = emptyHTML();
