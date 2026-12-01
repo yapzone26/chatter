@@ -169,6 +169,7 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .tlk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0 10px;background:var(--card)}.tlk.compact{margin:8px 0 4px}.tlkh{font-weight:800;font-size:15px;margin-bottom:8px}.tlkg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tlkg a{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;padding:9px 10px;color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;min-height:44px;justify-content:center}.tlkg a span{font-size:12px;font-weight:500;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tlkg a:active{background:var(--soft)}
 .morebox{padding:8px 16px 20px}.moregrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.moregrid button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;min-height:56px;font-size:16px;font-weight:700}
 .fyx{padding:4px 16px 20px;border-top:1px solid var(--line)}.fyx h3{margin:14px 0 6px}
+.newpill{position:fixed;left:50%;top:64px;z-index:44;transform:translateX(-50%);background:#1554d1;color:#fff;border:0;border-radius:999px;padding:9px 18px;font-size:15px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.22);cursor:pointer}.newpill[hidden]{display:none}
 .ptr{position:fixed;left:50%;top:8px;z-index:45;transform:translate(-50%,-70px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.16);pointer-events:none;opacity:0;transition:opacity .15s}.ptr.go{transition:transform .2s,opacity .2s}
 html{overscroll-behavior-y:contain}
 .installbar{position:fixed;left:10px;right:10px;bottom:76px;z-index:40;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.installbar>div{flex:1;display:flex;flex-direction:column}.installbar span{font-size:13px;color:var(--mute)}.installbar .ix{background:none;border:0;font-size:18px;color:var(--mute);min-width:40px;min-height:40px}@media(min-width:601px){.installbar{left:auto;right:20px;bottom:20px;max-width:380px}}
@@ -1974,6 +1975,25 @@ async function pullRefresh() {
   }, { passive: true });
 })();
 
+
+/* "New posts" pill: when someone posts while you are scrolled down, tap to jump to the top */
+let newPillN = 0;
+function newPostPill(ev) {
+  try {
+    const r = ev && ev.new; if (!ev || ev.eventType !== 'INSERT' || !r || r.reply_to || r.hidden || r.user_id === me) return;
+    if (!['latest', 'hot', 'following'].includes(tab) && tab !== r.topic) return;
+    if (window.scrollY < 400) return;
+    let b = $('#newpill');
+    if (!b) {
+      b = document.createElement('button'); b.id = 'newpill'; b.className = 'newpill'; b.type = 'button';
+      b.addEventListener('click', () => { b.hidden = true; newPillN = 0; window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      document.body.appendChild(b);
+    }
+    newPillN++; b.textContent = '↑ ' + newPillN + ' new post' + (newPillN > 1 ? 's' : ''); b.setAttribute('aria-label', b.textContent.slice(2) + ', go to top'); b.hidden = false;
+  } catch (e) {}
+}
+window.addEventListener('scroll', () => { if (window.scrollY < 150) { const b = $('#newpill'); if (b && !b.hidden) { b.hidden = true; newPillN = 0; } } }, { passive: true });
+
 /* ---------- start ---------- */
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 /* Install-app banner (Android/desktop prompt, iPhone instructions) */
@@ -1999,7 +2019,7 @@ if (SUPABASE_URL.startsWith('PASTE') || !window.supabase) {
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => setSession(session).then(load), 0); });
   sb.channel('feed')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, ev => { newPostPill(ev); reload(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'likes' }, reload)
     .subscribe();
   const tabKey = 'v' + Math.random().toString(36).slice(2, 10);
