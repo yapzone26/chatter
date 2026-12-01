@@ -143,6 +143,7 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .poll{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-width:520px}.popt2{border:1px solid var(--blue);color:var(--blue);background:none;border-radius:999px;min-height:42px;font-weight:700;font-size:15px}.pres{position:relative;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:none;border-radius:10px;min-height:42px;padding:0 12px;overflow:hidden;color:var(--ink);font-size:15px;text-align:left}.pres i{position:absolute;left:0;top:0;bottom:0;background:var(--soft);z-index:0}.pres.mine i{background:rgba(21,84,209,.18)}.pres span,.pres b{position:relative;z-index:1}.pres:disabled{opacity:1}
 .tac{position:relative}.acl{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--card);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}.acl:empty{display:none}.acl button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 12px;font-size:14px;color:var(--ink);min-width:0;white-space:normal}.acl button b{color:var(--blue);margin-right:4px}
 .tgrid select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}.tgrid [hidden]{display:none}
+.tlinks a.tfirst{background:var(--blue);color:#fff}
 .tsum{margin-top:12px;font-weight:700;font-size:15px}.tbest{display:block;margin-top:8px;background:var(--blue);color:#fff!important;text-decoration:none;border-radius:14px;padding:14px;text-align:center;font-weight:800;font-size:17px}.tbest small{display:block;font-weight:500;font-size:12px;opacity:.9;margin-top:2px}
 .trend{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.trend button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font-size:14px;min-height:38px}.trend button small{color:var(--mute);margin-left:4px}
 .rgn{position:relative;flex:none;display:inline-flex;align-items:center;border:1px solid var(--blue);color:var(--blue);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;white-space:nowrap}.rgn span:after{content:' ▾'}.rgn select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
@@ -983,7 +984,14 @@ async function resolvePlace(inp) {
 async function tripRender() {
   const f = $('#tripform'); if (!f) return; tripShape();
   const out = $('#triplinks'), K = tripKind;
-  if (!f.to.value.trim()) { out.innerHTML = '<p class="sample" style="margin-top:10px">Type where you want to go.</p>'; return; }
+  if (!f.to.value.trim()) {
+    const G = { flights: [['Google Flights', 'https://www.google.com/travel/flights'], ['Kayak', 'https://www.kayak.com/flights'], ['Skyscanner', 'https://www.skyscanner.com/'], ['Expedia', 'https://www.expedia.com/Flights'], ['Trip.com', 'https://www.trip.com/flights/']],
+      hotels: [['Booking.com', 'https://www.booking.com/'], ['Google Hotels', 'https://www.google.com/travel/hotels'], ['Agoda', 'https://www.agoda.com/'], ['Expedia', 'https://www.expedia.com/Hotels'], ['Hotels.com', 'https://www.hotels.com/'], ['Airbnb', 'https://www.airbnb.com/']],
+      cars: [['Kayak Cars', 'https://www.kayak.com/cars'], ['Expedia Cars', 'https://www.expedia.com/Cars'], ['Discover Cars', 'https://www.discovercars.com/'], ['Rentalcars.com', 'https://www.rentalcars.com/']],
+      bundle: [['Expedia Flight+Hotel', 'https://www.expedia.com/Vacation-Packages'], ['Kayak Packages', 'https://www.kayak.com/packages'], ['Priceline Bundles', 'https://www.priceline.com/packages/']] }[K];
+    out.innerHTML = `<p class="sample" style="margin:12px 0 2px">Pick a site. Type a city in To first and the site opens with your trip filled in.</p><div class="tlinks">${G.map(([nm, u], i) => `<a class="${i ? '' : 'tfirst'}" target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)} ↗</a>`).join('')}</div>`;
+    return;
+  }
   out.innerHTML = '<p class="sample" style="margin-top:10px">Finding the best sites…</p>';
   const fl = K === 'flights' || K === 'bundle';
   const [A, B] = await Promise.all([fl ? resolvePlace(f.from) : null, resolvePlace(f.to)]);
@@ -1009,7 +1017,7 @@ async function tripRender() {
       L.push(['Kayak', `https://www.kayak.com/flights/${a}-${b}/${d1}${ow ? '' : '/' + d2}${cabK}/${n}adults`]);
       L.push(['Expedia', `https://www.expedia.com/Flights-Search?trip=${ow ? 'oneway' : 'roundtrip'}&leg1=${E(`from:${a},to:${b},departure:${mdy(d1)}TANYT`)}${ow ? '' : `&leg2=${E(`from:${b},to:${a},departure:${mdy(d2)}TANYT`)}`}&passengers=${E(`adults:${n}`)}&options=${E('cabinclass:' + cabX)}&mode=search`]);
       L.push(['Trip.com', `https://www.trip.com/flights/${E((A.city || '').toLowerCase().replace(/\s+/g, '-'))}-to-${E((B.city || '').toLowerCase().replace(/\s+/g, '-'))}/airfares-${a.toLowerCase()}-${b.toLowerCase()}/`]);
-    }
+    } else L.push(['Kayak', 'https://www.kayak.com/flights'], ['Skyscanner', 'https://www.skyscanner.com/'], ['Expedia', `https://www.expedia.com/Flights-Search?trip=${ow ? 'oneway' : 'roundtrip'}&leg1=${E(`from:${fromT},to:${toT},departure:${mdy(d1)}TANYT`)}${ow ? '' : `&leg2=${E(`from:${toT},to:${fromT},departure:${mdy(d2)}TANYT`)}`}&passengers=${E(`adults:${n}`)}&mode=search`], ['Trip.com', 'https://www.trip.com/flights/']);
   } else if (K === 'hotels') {
     best = ['Booking.com', `https://www.booking.com/searchresults.html?ss=${E(place)}&checkin=${d1}&checkout=${d2}&group_adults=${n}&no_rooms=${rooms}&group_children=0`];
     L = [['Google Hotels', `https://www.google.com/travel/search?q=${E('hotels in ' + place)}&checkin=${d1}&checkout=${d2}${gl}`],
@@ -1037,8 +1045,8 @@ async function tripRender() {
   const nights = Math.round((new Date(d2) - new Date(d1)) / 864e5);
   const sum = K === 'flights' ? `${a || f.from.value} → ${b || f.to.value} · ${ow ? 'one way' : 'round trip'} · ${n} adult${n > 1 ? 's' : ''}` : `${place} · ${nights} night${nights === 1 ? '' : 's'} · ${n} adult${n > 1 ? 's' : ''}`;
   out.innerHTML = `<div class="tsum">${esc(sum)}</div>
-    <a class="tbest" target="_blank" rel="noopener" href="${esc(best[1])}">Book on ${esc(best[0])} ↗<small>Best overall prices. Opens with your trip filled in.</small></a>
-    ${L.length ? `<p class="sample" style="margin:10px 0 2px">Compare prices</p><div class="tlinks">${L.map(([nm, u]) => `<a target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)}</a>`).join('')}</div>` : ''}
+    <p class="sample" style="margin:10px 0 2px">Pick a site. Each one opens with your trip filled in.</p>
+    <div class="tlinks">${[best, ...L].map(([nm, u], i) => `<a class="${i ? '' : 'tfirst'}" target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)} ↗</a>`).join('')}</div>
     ${loc.length ? `<p class="sample" style="margin:10px 0 2px">Popular in ${esc(RG().n)}</p><div class="tlinks small">${loc.map(([nm, u]) => `<a target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)}</a>`).join('')}</div>` : ''}
     ${note ? `<small class="qn" style="margin-top:8px">${esc(note)}</small>` : ''}`;
 }
