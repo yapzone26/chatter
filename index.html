@@ -188,7 +188,17 @@ textarea.inp{resize:vertical;min-height:80px}
   .page{max-width:760px;margin:0 auto}
   .grid{grid-template-columns:repeat(3,1fr)}
 }
-@media (prefers-reduced-motion:reduce){.heart{animation:none;opacity:0}#feed{scroll-behavior:auto}}
+.skel{padding:5px 5px 4px}
+.sk-card{position:relative;width:100%;height:100%;border-radius:20px;background:var(--card);overflow:hidden}
+.sk-card::before{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%);background-size:220% 100%;animation:shim 1.3s linear infinite}
+@keyframes shim{from{background-position:120% 0}to{background-position:-120% 0}}
+.sk-msg{position:absolute;top:42%;left:0;right:0;text-align:center;font-weight:800;font-size:17px;color:var(--mute);margin:0;padding:0 20px}
+.sk-lines{position:absolute;left:16px;right:16px;bottom:76px;display:flex;flex-direction:column;gap:9px}.sk-lines i,.sk-bar i,.sk-cm i{display:block;height:12px;border-radius:8px;background:var(--soft)}
+.sk-lines i:first-child{height:16px}
+.sk-bar{position:absolute;left:12px;right:12px;bottom:14px;display:flex;justify-content:space-around}.sk-bar i{width:42px;height:42px;border-radius:50%}
+.sk-cm{display:flex;gap:10px;align-items:center;padding:10px 0}.sk-cm .av{width:34px;height:34px;border-radius:50%;flex:0 0 auto}.sk-cm div{flex:1;display:flex;flex-direction:column;gap:7px}
+@media (min-width:700px){.sk-card{width:auto;aspect-ratio:9/16;max-width:calc(100vw - 40px);margin:0 auto}}
+@media (prefers-reduced-motion:reduce){.heart{animation:none;opacity:0}#feed{scroll-behavior:auto}.sk-card::before{animation:none}}
 </style>
 </head>
 <body>
@@ -480,9 +490,11 @@ function slideHTML(v, i) {
     <div class="prog"><i></i></div>
   </div></article>`;
 }
+const skelHTML = msg => `<div class="empty skel" role="status" aria-live="polite" aria-label="${esc(msg)}"><div class="sk-card"><p class="sk-msg">${esc(msg)}</p><div class="sk-lines"><i style="width:35%"></i><i style="width:80%"></i><i style="width:55%"></i></div><div class="sk-bar"><i></i><i></i><i></i><i></i><i></i></div></div></div>`;
+const cmSkel = () => '<div role="status" aria-label="Loading comments">' + [70, 50, 85].map(w => `<div class="sk-cm"><i class="av"></i><div><i style="width:30%"></i><i style="width:${w}%"></i></div></div>`).join('') + '</div>';
 function emptyHTML() {
-  if (!sb) return `<div class="empty"><div class="spin"></div><b>Loading…</b></div>`;
-  if (curTopics().some(tp => ytT[tp] && ytT[tp].busy)) return `<div class="empty"><div class="spin" role="status" aria-label="Loading"></div><b>Finding great videos…</b><p>Getting the best short videos from around the world for you.</p></div>`;
+  if (!sb) return skelHTML('Loading…');
+  if (curTopics().some(tp => ytT[tp] && ytT[tp].busy)) return skelHTML('Finding great videos…');
   if (feedMode === 'following') return `<div class="empty"><b>No videos from people you follow</b><p>${me ? 'Tap the + on someone\'s picture to follow them.' : 'Log in and follow people to see their videos here.'}</p><button class="go" data-nav="home">Watch For You</button></div>`;
   if (feedMode === 'mood') { const md = MOODS.find(m => m[0] === mood) || ['', '', '']; return `<div class="empty"><b>No ${esc(md[1] + ' ' + md[2])} videos yet</b><p>Try another mood, or post the first one!</p><button class="go" data-act="mood">Pick another mood</button><button class="ghost" data-nav="upload">+ Post a video</button></div>`; }
   const tl = (TOPICS.find(t => t[0] === topic) || [0, ''])[1];
@@ -709,7 +721,7 @@ function savedHTML() { const l = savedList(); gridLists.saved = l; return `<h3>�
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.3 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.4 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -998,7 +1010,7 @@ let cmVid = null, cmKindOk = '';
 async function openComments(v) {
   cmVid = v; cmKindOk = '';
   $('#cmTitle').textContent = (v.comments_count || 0) + ' comment' + (v.comments_count === 1 ? '' : 's');
-  $('#cmList').innerHTML = '<p class="note">Loading…</p>'; $('#cmMsg').textContent = '';
+  $('#cmList').innerHTML = cmSkel(); $('#cmMsg').textContent = '';
   $('#cmIn').placeholder = me ? 'Add a kind comment…' : 'Log in to comment';
   $('#cmModal').hidden = false;
   const { data, error } = await sb.from('video_comments').select('id,user_id,text,created_at,hidden,profiles!video_comments_user_id_fkey(username,display_name)').eq('video_id', v.id).order('created_at', { ascending: true }).limit(300);
