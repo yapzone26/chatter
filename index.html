@@ -113,7 +113,8 @@ aside{padding:16px 0;position:sticky;top:0;height:100vh;overflow:auto}
 .sample{font-size:12px;color:var(--mute)}
 @media(max-width:1000px){.wrap{grid-template-columns:72px minmax(0,1fr)}aside{display:none}.side button span{display:none}.logo b{display:none}}
 @media(max-width:600px){.wrap{display:block;padding:0}nav.side{display:none}main{border:0}.top h1{display:flex;align-items:center;gap:8px}.top h1 svg{width:24px;height:24px}.ticket{grid-template-columns:repeat(2,minmax(0,1fr))}.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.compose,.post{grid-template-columns:40px minmax(0,1fr)}.av{width:40px;height:40px}}
-body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=search] #join,body[data-view=search] #status{display:none!important}
+body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=search] #join,body[data-view=search] #status,body[data-view=ai] .filter,body[data-view=ai] #compose,body[data-view=ai] #join,body[data-view=ai] #status{display:none!important}
+.ai{padding:12px 16px 90px}.aihead{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.aihead .aiav{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#1554d1,#7c3aed);color:#fff;display:grid;place-items:center;font-size:20px}.aihead b{display:block;font-size:18px}.aihead small{color:var(--mute)}.aimsgs{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}.am{max-width:88%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}.am.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}.am.a{align-self:flex-start;background:var(--soft);color:var(--ink);border-bottom-left-radius:4px}.am.a code{background:rgba(0,0,0,.07);padding:1px 4px;border-radius:4px}.am.wait{opacity:.7}.aichips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.aichips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 13px;font-size:14px;min-height:40px}.aiform{position:sticky;bottom:72px;display:flex;gap:8px;background:var(--card);padding:8px 0}.aiform textarea{flex:1;font-size:16px;padding:11px 14px;border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink);resize:none;max-height:140px}.aiform button{min-width:64px}
 .sbox{padding:14px 16px 6px}.sbox form{display:flex;gap:8px}.sbox input{flex:1;min-width:0;font-size:17px;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
 .sbox .go{border-radius:999px}.smodes{display:flex;gap:8px;padding:10px 0;overflow-x:auto}.smodes button{flex:none;border:1px solid var(--line);background:none;border-radius:999px;padding:8px 14px;min-height:40px;white-space:nowrap}.smodes button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .sres{padding:0 16px 16px}.sres h3{font-size:17px;margin:14px 0 6px}.tvbox{height:380px;margin:8px 0}.tvbox.sm{height:130px}
@@ -375,7 +376,7 @@ try { viewedSet = new Set(JSON.parse(localStorage.getItem('chatter_viewed') || '
 const viewsOf = p => { const st = Array.isArray(p.post_stats) ? p.post_stats[0] : p.post_stats; return (st && Number(st.views)) || 0; };
 let firstLoad = true, signUpMode = true;
 
-const tabsList = () => [['latest','For you'],['search','Search'],['hot','Hot'],...(me ? [['following','Following']] : []), ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
+const tabsList = () => [['latest','For you'],['ai','✨ Chatter AI'],['search','Search'],['hot','Hot'],...(me ? [['following','Following']] : []), ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
 const today = () => new Date().toLocaleDateString('en-CA');
 const color = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 const prof = p => p.profiles || {};
@@ -1093,6 +1094,44 @@ function acInput(inp) {
     box._items = r;
   }, 180);
 }
+/* ===== Chatter AI ===== */
+let aiMsgs = [], aiBusy = false, aiLeft = null;
+const AI_CHIPS = [['📚 Homework help', 'Help me with my homework. Explain step by step: '], ['📈 Explain a stock', 'Explain how $NVDA is doing today and why'], ['📰 Today\'s news', "What's the top news today? Give me 5 quick points."], ['✈️ Plan a trip', 'Plan a 3-day trip to '], ['✍️ Write a post', 'Write a short, catchy post about '], ['🍳 Easy recipe', 'Give me an easy dinner recipe with chicken and rice']];
+function aiFmt(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/^#{1,3}\s*(.+)$/gm, '<b>$1</b>'); }
+function aiHTML() {
+  const msgs = aiMsgs.map(m => `<div class="am ${m.role === 'user' ? 'u' : 'a'}${m.wait ? ' wait' : ''}">${m.role === 'user' ? esc(m.content) : aiFmt(m.content)}</div>`).join('');
+  return `<div class="ai" id="aibox">
+    <div class="aihead"><div class="aiav">✨</div><div><b>Chatter AI</b><small>Homework, stocks, news, travel, writing. Ask anything.</small></div></div>
+    ${aiMsgs.length ? '' : `<div class="am a">Hi${myProfile && myProfile.display_name ? ' ' + esc(myProfile.display_name.split(' ')[0]) : ''}! I'm Chatter AI. What can I help you with?</div>`}
+    <div class="aimsgs" id="aimsgs">${msgs}</div>
+    ${aiMsgs.length ? '' : `<div class="aichips">${AI_CHIPS.map(([l, q]) => `<button data-aiq="${esc(q)}">${esc(l)}</button>`).join('')}</div>`}
+    ${me ? `<form class="aiform" id="aiform"><textarea id="aiin" rows="1" maxlength="2000" placeholder="Ask Chatter AI…"></textarea><button class="go" ${aiBusy ? 'disabled' : ''}>Send</button></form>
+      <small class="qn">${aiLeft != null ? aiLeft + ' free messages left today. ' : ''}AI can make mistakes. Check important facts. Not financial advice.${aiMsgs.length ? ' <button class="more" data-act="aiclear" style="padding:0;min-height:0">New chat</button>' : ''}</small>`
+      : `<div class="sharebar"><p><b>Log in to use Chatter AI</b><br>It's free.</p><button class="go" data-act="aiLogin">Log in</button></div>`}
+  </div>`;
+}
+function aiScroll() { const el = $('#aimsgs'); if (el && el.lastElementChild) el.lastElementChild.scrollIntoView({ block: 'end' }); }
+async function aiSend(text) {
+  text = String(text || '').trim(); if (!text || aiBusy) return;
+  if (!me) { openAuth(false); return; }
+  aiBusy = true; aiMsgs.push({ role: 'user', content: text }); aiMsgs.push({ role: 'assistant', content: 'Thinking…', wait: true });
+  $('#feed').innerHTML = aiHTML(); aiScroll();
+  let reply = '';
+  try {
+    const ss = (await sb.auth.getSession()).data.session;
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 60000);
+    const r = await fetch(SUPABASE_URL + '/functions/v1/ai', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (ss ? ss.access_token : '') },
+      body: JSON.stringify({ cc: CC, messages: aiMsgs.filter(m => !m.wait && !m.err).slice(-12).map(m => ({ role: m.role, content: m.content })) }) });
+    clearTimeout(tm);
+    const j = await r.json().catch(() => ({}));
+    reply = j.reply || j.error || 'Something went wrong. Try again.';
+    if (j.left != null) aiLeft = j.left;
+    if (!j.reply) aiMsgs[aiMsgs.length - 1].err = true;
+  } catch (e) { reply = 'No connection or it took too long. Try again.'; aiMsgs[aiMsgs.length - 1].err = true; }
+  const last = aiMsgs[aiMsgs.length - 1]; last.content = reply; delete last.wait;
+  aiBusy = false;
+  if (tab === 'ai') { $('#feed').innerHTML = aiHTML(); aiScroll(); const ta = $('#aiin'); if (ta && !matchMedia('(pointer:coarse)').matches) ta.focus(); }
+}
 const isUSListing = x => !x.symbol.includes('.') && !x.symbol.startsWith('^') && /nasdaq|nyse|amex|bats|cboe|otc|nyq|nms|ngm|ncm|pcx/i.test((x.exchDisp || '') + ' ' + (x.exch || ''));
 async function runSearch() {
   const box = $('#sres'); if (!box) return;
@@ -1255,6 +1294,7 @@ function render() {
   document.body.dataset.view = tab;
   document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   if (tab === 'search') { if (!$('#sform')) { feed.innerHTML = searchHTML(); runSearch(); } return; }
+  if (tab === 'ai') { if (!$('#aibox')) { feed.innerHTML = aiHTML(); aiScroll(); } return; }
   if (tab === 'admin') { feed.innerHTML = reportsHTML(); return; }
   if (tab === 'leaders') {
     feed.innerHTML = `<div class="box" style="margin:16px"><h2>Top traders</h2>${leadersHTML()}</div><div class="box" style="margin:16px"><h2>Trending</h2>${trendHTML()}</div>`;
@@ -1411,7 +1451,8 @@ $('#attachBtn').addEventListener('click', () => {
   $('#mediaInput').click();
 });
 $('#mediaBox').addEventListener('click', e => { if (e.target.id === 'mediaX') clearMedia(); });
-document.addEventListener('input', e => { if (e.target.closest('.tac') && e.target.tagName === 'INPUT') acInput(e.target); });
+document.addEventListener('keydown', e => { if (e.target.id === 'aiin' && e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); aiSend(e.target.value); } });
+document.addEventListener('input', e => { if (e.target.id === 'aiin') { e.target.style.height = 'auto'; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; } if (e.target.closest('.tac') && e.target.tagName === 'INPUT') acInput(e.target); });
 document.addEventListener('change', e => {
   if (e.target.closest('#tripform')) { if (!e.target.closest('.tac')) tripRender(); else setTimeout(() => { if (!document.querySelector('.acl button')) tripRender(); }, 250); return; }
   const sel = e.target.closest('select[data-rgn]'); if (!sel) return;
@@ -1522,6 +1563,8 @@ document.addEventListener('click', async e => {
     Object.assign(inp.dataset, { code: x.code, city: x.city || x.name, country: x.country, type: x.type, label: inp.value });
     box.innerHTML = ''; tripRender(); return; }
   if (!e.target.closest('.tac')) document.querySelectorAll('.acl').forEach(x => x.innerHTML = '');
+  const aq = e.target.closest('[data-aiq]');
+  if (aq) { const q = aq.dataset.aiq; if (/[: ]$/.test(q)) { const ta = $('#aiin'); if (ta) { ta.value = q; ta.focus(); } else openAuth(false); } else aiSend(q); return; }
   const tkb = e.target.closest('[data-tk]');
   if (tkb) { tripKind = tkb.dataset.tk; document.querySelectorAll('[data-tk]').forEach(x => x.classList.toggle('on', x === tkb)); tripRender(); return; }
   const qr = e.target.closest('[data-qr]');
@@ -1547,6 +1590,8 @@ document.addEventListener('click', async e => {
     const { error } = await sb.rpc('cast_vote', { pid, pick: c }); if (error) { fail(error); reload(); }
     return;
   }
+  if (act === 'aiLogin') { openAuth(false); return; }
+  if (act === 'aiclear') { aiMsgs = []; $('#feed').innerHTML = aiHTML(); return; }
   if (act === 'feedback') { $('#shareModal').hidden = true; $('#fbMsg').textContent = ''; $('#fbModal').hidden = false; setTimeout(() => $('#fbText').focus(), 50); return; }
   if (act === 'fbsend') {
     const t = $('#fbText').value.trim();
@@ -1665,7 +1710,7 @@ $('#q').addEventListener('input', e => {
     nq.value = term; newsQ = term; fillHeads(); loadHeads(null, term);
   }, 700);
 });
-document.addEventListener('submit', e => { if (e.target.id === 'tripform') { e.preventDefault(); tripRender(); const tl = $('#triplinks'); if (tl) tl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; } if (e.target.id === 'sform') { e.preventDefault(); sTerm = $('#sq').value; runSearch(); $('#sq').blur(); } });
+document.addEventListener('submit', e => { if (e.target.id === 'aiform') { e.preventDefault(); const ta = $('#aiin'); aiSend(ta.value); return; } if (e.target.id === 'tripform') { e.preventDefault(); tripRender(); const tl = $('#triplinks'); if (tl) tl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; } if (e.target.id === 'sform') { e.preventDefault(); sTerm = $('#sq').value; runSearch(); $('#sq').blur(); } });
 $('#clearTick').addEventListener('click', () => { tick = ''; render(); });
 setInterval(() => { if (!document.hidden && tab !== 'admin' && tab !== 'leaders') render(); }, 60000);
 
