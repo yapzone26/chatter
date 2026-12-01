@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Chatter">
 <meta name="description" content="Chatter. Short posts on news, markets, sports, tech and more.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 
@@ -25,7 +25,7 @@
 --call:light-dark(#08875a,#2fbf85);--put:light-dark(#cc3333,#f06363);--soft:light-dark(#eef2f7,#1a2330)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -40,7 +40,7 @@ main{border-inline:1px solid var(--line);background:var(--card);min-height:100vh
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top h1{font-size:20px;margin:0;padding:14px 16px 4px;display:none}
 .tabs{display:flex;overflow-x:auto;scrollbar-width:none}
-.tabs button{flex:1 0 auto;background:none;border:0;padding:12px 16px;min-height:48px;color:var(--mute);font-weight:600;border-bottom:3px solid transparent}
+.tabs button{flex:1 0 auto;background:none;border:0;padding:12px 16px;min-height:48px;color:var(--mute);font-weight:700;border-bottom:3px solid transparent}
 .tabs button.on{color:var(--ink);border-color:var(--blue)}
 .filter{display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}
 .filter input{flex:1;font-size:16px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
@@ -68,7 +68,7 @@ textarea:focus{outline:none}
 .post{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
 .meta{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:15px}
 .meta b{font-weight:700}.meta span{color:var(--mute)}
-.txt{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 6px;font-size:16px}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 8px;font-size:17px;font-weight:600;line-height:1.45}
 .tag{color:var(--blue);font-weight:600;background:none;border:0;padding:0}
 .card{border:1px solid var(--line);border-left:5px solid var(--call);border-radius:12px;padding:10px 12px;margin:6px 0 8px;background:var(--bg)}
 .card.put{border-left-color:var(--put)}
@@ -83,11 +83,12 @@ textarea:focus{outline:none}
 .cgrid b{display:block;font-size:15px;color:var(--ink);white-space:nowrap}
 .conf{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
 .conf i{display:block;height:100%;background:var(--blue)}
-.acts{display:flex;gap:4px;flex-wrap:wrap;margin-left:-8px}
-.acts button{background:none;border:0;color:var(--mute);padding:8px;min-height:40px;border-radius:999px;font-size:14px;display:flex;gap:6px;align-items:center}
+.acts{display:flex;gap:2px;flex-wrap:wrap;margin-left:-10px;justify-content:space-between;max-width:560px}
+.acts button,.acts .vcount{background:none;border:0;color:var(--ink);padding:10px;min-height:46px;min-width:46px;justify-content:center;border-radius:999px;font-size:15px;font-weight:700;display:flex;gap:6px;align-items:center}
 .acts button:hover{background:var(--soft)}
 .acts button.liked{color:var(--put)}
-.acts svg{width:18px;height:18px}
+.acts svg{width:25px;height:25px}
+.acts button[data-act=wa]{color:#1fa855}.acts button[data-act=report],.acts button[data-act=del]{color:var(--mute)}
 .thread{grid-column:2;border-left:2px solid var(--line);padding-left:12px;margin-top:4px}
 .thread .post{padding:10px 0;grid-template-columns:32px minmax(0,1fr);border:0}
 .thread .av{width:32px;height:32px;font-size:13px}
@@ -157,7 +158,7 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .qr{display:flex;gap:6px;margin:4px 0 8px}.qr button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;font-weight:600}.qr button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.qs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:4px}.qn{display:block;font-size:12px}
 .qtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:6px 0 10px}.qt{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:2px;color:var(--ink)}.qt span{font-size:18px;font-weight:700}.qt .qchart{height:40px;margin:4px 0 0}
 .hero{width:100%;height:170px;object-fit:cover;border-radius:14px;background:var(--soft);margin:6px 0}
-@media(max-width:600px){.bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:4px 0 max(4px,env(safe-area-inset-bottom))}.bnav button{flex:1;background:none;border:0;padding:6px 0;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mute);min-height:50px;gap:2px}.bnav button.on{color:var(--blue);font-weight:700}.bnav svg{width:24px;height:24px}main{padding-bottom:70px}}
+@media(max-width:600px){.bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:4px 0 max(4px,env(safe-area-inset-bottom))}.bnav button{flex:1;background:none;border:0;padding:6px 0;display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:600;color:var(--ink);opacity:.75;min-height:54px;gap:2px}.bnav button.on{opacity:1}.bnav button.on{color:var(--blue);font-weight:700}.bnav svg{width:28px;height:28px}main{padding-bottom:70px}}
 @media(prefers-reduced-motion:no-preference){.post.new{animation:in .4s ease-out}@keyframes in{from{background:var(--soft)}}}
 
 [hidden]{display:none!important}
@@ -223,25 +224,25 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 .online i{width:8px;height:8px;border-radius:50%;background:var(--call);display:inline-block}
 .viewers{font-size:13px;color:var(--mute);background:var(--bg);border-radius:10px;padding:8px 10px;margin:4px 0 6px}
 .viewers b{color:var(--ink)}
-.vcount{color:var(--mute);font-size:14px;display:flex;gap:6px;align-items:center;padding:8px}
-.vcount svg{width:18px;height:18px}
+.vcount{color:var(--ink);font-size:15px;font-weight:700;display:flex;gap:6px;align-items:center;padding:10px}
+.vcount svg{width:25px;height:25px}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1554d1"/><path d="M8 10h16v10H14l-6 5z" fill="#fff"/><circle cx="13" cy="15" r="1.6" fill="#1554d1"/><circle cx="17" cy="15" r="1.6" fill="#1554d1"/><circle cx="21" cy="15" r="1.6" fill="#1554d1"/></symbol>
-<symbol id="i-reply" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-<symbol id="i-like" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-reply" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="i-like" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
 <symbol id="i-liked" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="currentColor"/></symbol>
-<symbol id="i-del" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-<symbol id="i-save" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-<symbol id="i-saved" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-<symbol id="i-wa" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 8.6c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c.6 1.2 1.6 2.2 2.8 2.8l.6-.5c.2-.1.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.6.3-1.5.5-2.6 0-1.8-.8-3.6-2.6-4.4-4.4-.5-1.1-.3-2 0-2.6z" fill="currentColor"/></symbol>
-<symbol id="i-tr" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.6 3 2.5 5.4 5 6.6M11 5c-.6 3.2-3 6-6.5 7.4M13 20l4-9 4 9M14.3 17h5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-del" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="i-saved" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.8 8.6c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c.6 1.2 1.6 2.2 2.8 2.8l.6-.5c.2-.1.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.6.3-1.5.5-2.6 0-1.8-.8-3.6-2.6-4.4-4.4-.5-1.1-.3-2 0-2.6z" fill="currentColor"/></symbol>
+<symbol id="i-tr" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.6 3 2.5 5.4 5 6.6M11 5c-.6 3.2-3 6-6.5 7.4M13 20l4-9 4 9M14.3 17h5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
 <div class="wrap">
@@ -298,11 +299,11 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 </div>
 
 <nav class="bnav" id="bnav" aria-label="Quick">
-  <button data-tab="latest" id="bn-latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</button>
-  <button data-tab="search" id="bn-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</button>
-  <button data-act="newpost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Post</button>
-  <button data-tab="markets" id="bn-markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Markets</button>
-  <button data-tab="deals" id="bn-deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 12l9-9h9v9l-9 9z"/><circle cx="16" cy="8" r="1.5"/></svg>Deals</button>
+  <button data-tab="latest" id="bn-latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</button>
+  <button data-tab="search" id="bn-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</button>
+  <button data-act="newpost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Post</button>
+  <button data-tab="markets" id="bn-markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Markets</button>
+  <button data-tab="deals" id="bn-deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 12l9-9h9v9l-9 9z"/><circle cx="16" cy="8" r="1.5"/></svg>Deals</button>
 </nav>
 
 <div class="modal" id="authModal" hidden>
