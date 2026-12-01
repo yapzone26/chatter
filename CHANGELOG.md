@@ -6,3 +6,5 @@ One line per change, newest last. Read this before changing the app.
 - 2026-12-01: Pull-to-refresh on phones: pull down at the top of any tab to reload posts, headlines, scores and rates (also stops the browser's own full-page reload on pull).
 - 2026-12-01: "New posts" pill: when someone posts while you are scrolled down the feed, a blue "↑ 1 new post" button appears at the top; tap it to jump up (hides itself when you reach the top).
 - 2026-12-01: Skeleton loading placeholders: grey shimmering post and headline shapes show while the feed, headlines and search news load, instead of blank space or "Loading…" text (respects reduce-motion; footer v18).
+- 2026-12-01: (Checked, already in place before this log: photos in posts lazy-load, and photos are shrunk to max 1600px JPEG before upload. No change needed.)
+- 2026-12-01: Search history: your last 8 searches show as "Recent searches" chips on the Search tab (saved only on your device, with a Clear button); footer v19.

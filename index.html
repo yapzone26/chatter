@@ -311,7 +311,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v18 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v19 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -1333,6 +1333,10 @@ async function fyLoad() {
 function saveHeads(k) { try { const c = headCache[k]; if (c && c.items.length) localStorage.setItem('chatter_h_' + CC + '_' + k, JSON.stringify({ t: c.t, items: c.items.slice(0, 15) })); } catch (e) {} }
 function loadSavedHeads() { try { for (const k of Object.values(HEAD_TOPIC)) { const v = JSON.parse(localStorage.getItem('chatter_h_' + CC + '_' + k) || 'null'); if (v && Array.isArray(v.items) && v.items.length && !headCache[k]) headCache[k] = { t: 0, items: safeItems(v.items) }; } } catch (e) {} }
 const isUSListing = x => !x.symbol.includes('.') && !x.symbol.startsWith('^') && /nasdaq|nyse|amex|bats|cboe|otc|nyq|nms|ngm|ncm|pcx/i.test((x.exchDisp || '') + ' ' + (x.exch || ''));
+const HIST_KEY = 'chatter_shist';
+const getHist = () => { try { const a = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 8) : []; } catch (e) { return []; } };
+function addHist(t) { try { const a = getHist().filter(x => x.toLowerCase() !== t.toLowerCase()); a.unshift(t.slice(0, 80)); localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(0, 8))); } catch (e) {} }
+function histHTML() { const h = getHist(); return h.length ? `<h3>Recent searches <button class="more" data-act="clearhist" style="float:right;padding:0;min-height:0;font-size:14px">Clear</button></h3><div class="sugg">${h.map(x => `<button data-ss="${esc(x)}" aria-label="Search again: ${esc(x)}">🕘 ${esc(x)}</button>`).join('')}</div>` : ''; }
 async function runSearch() {
   const box = $('#sres'); if (!box) return;
   const t = sTerm.trim();
@@ -1345,7 +1349,7 @@ async function runSearch() {
   }
   if (!t) {
     let sv = RG().city; try { sv = localStorage.getItem('chatter_wx') || sv; } catch (e) {}
-    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Trending in ' + esc(RG().n) + '</h3><div id="strend"><p class="sample">Loading…</p></div><h3>Live scores</h3>' + scoresHTML() + '<h3>Currency and gold</h3>' + moneyCardHTML() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><h3>New trailers</h3><div id="strail"><p class="sample">Loading trailers…</p></div><h3>Funny videos</h3><div id="sfunny"><p class="sample">Loading…</p></div>';
+    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div>' + histHTML() + '<h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Trending in ' + esc(RG().n) + '</h3><div id="strend"><p class="sample">Loading…</p></div><h3>Live scores</h3>' + scoresHTML() + '<h3>Currency and gold</h3>' + moneyCardHTML() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><h3>New trailers</h3><div id="strail"><p class="sample">Loading trailers…</p></div><h3>Funny videos</h3><div id="sfunny"><p class="sample">Loading…</p></div>';
     fillVrow('strail', trailers()); fillVrow('sfunny', vfeed('funny')); fillScores(); fillMoney();
     getTrends().then(it => { const el = $('#strend'); if (el) el.innerHTML = it.length ? '<div class="trend">' + it.slice(0, 12).map(x => `<button data-go="${esc(x.term)}">🔥 ${esc(x.term)}${x.traffic ? `<small>${esc(x.traffic)}</small>` : ''}</button>`).join('') + '</div>' : '<p class="sample">No trends right now.</p>'; });
     const tk0 = ++searchTok;
@@ -1356,6 +1360,7 @@ async function runSearch() {
   }
   const clean = t.replace(/^[#$@]/, '').slice(0, 80);
   if (ADULT.test(clean)) { ++searchTok; lastCtx = null; box.innerHTML = '<p class="sample">This search is blocked. Chatter does not allow adult content.</p>'; return; }
+  addHist(t);
   const asset = ASSETS[clean.toLowerCase()];
   const ysym = asset ? '' : IDXNAMES[clean.toLowerCase()] || (isYsym(clean) || /^[A-Za-z]{1,5}\.[LTVF]$/i.test(clean) ? clean.toUpperCase() : '');
   const usTick = isTicker(t) || (sMode === 'stocks' && /^[A-Za-z.\-]{1,6}$/.test(clean));
@@ -1818,6 +1823,7 @@ document.addEventListener('click', async e => {
   if (act === 'scoreretry') { delete scCache[scoreSport]; fillScores(); return; }
   if (act === 'aiLogin') { openAuth(false); return; }
   if (act === 'aiclear') { aiMsgs = []; $('#feed').innerHTML = aiHTML(); return; }
+  if (act === 'clearhist') { try { localStorage.removeItem(HIST_KEY); } catch (e) {} if (tab === 'search' && !sTerm.trim()) runSearch(); return; }
   if (act === 'feedback') { $('#shareModal').hidden = true; $('#fbMsg').textContent = ''; $('#fbModal').hidden = false; setTimeout(() => $('#fbText').focus(), 50); return; }
   if (act === 'fbsend') {
     const t = $('#fbText').value.trim();
