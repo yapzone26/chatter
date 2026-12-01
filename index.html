@@ -207,6 +207,7 @@ html{overscroll-behavior-y:contain}
 .uname{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
 .uname:hover{text-decoration:underline}
 .pill.fol{color:var(--blue);border:1px solid var(--blue);background:none;cursor:pointer}
+.taghd{margin:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.taghd .tt{flex:1;min-width:0}.taghd h2{font-size:24px;margin:0;word-break:break-word}.taghd small{color:var(--mute);font-size:14px}.taghd .tb{display:flex;gap:8px}.taghd .tb button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;font-size:14px}
 .wtf{margin:12px 16px}.wtf h2{font-size:17px}.wtf .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.wtf .row:first-of-type{border-top:0}.wtf .who{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;font:inherit}.wtf .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wtf .who span{color:var(--mute);font-size:13px}.wtf .pill.fol{font-size:14px;padding:4px 14px}
 .prof{padding:18px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center}
 .prof .av{width:64px;height:64px;font-size:24px}
@@ -317,7 +318,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v21 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v22 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -653,6 +654,12 @@ function mediaHTML(m) {
   return `<img class="pm" src="${esc(m.url)}" alt="Photo" loading="lazy">`;
 }
 
+function tagHeadHTML() {
+  if (!tick) return '';
+  const all = posts.filter(p => (p.tags || []).includes(tick)), cut = Date.now() - 7 * 86400000;
+  const ppl = new Set(all.map(p => p.user_id)).size, wk = all.filter(p => new Date(p.created_at).getTime() > cut).length;
+  return `<section class="box taghd" aria-label="Posts tagged ${esc(tick)}"><div class="tt"><h2>${esc(tick)}</h2><small>${all.length} post${all.length === 1 ? '' : 's'} · ${ppl} ${ppl === 1 ? 'person' : 'people'}${wk ? ' · ' + wk + ' this week' : ''}</small></div><div class="tb"><button type="button" data-act="tagshare" aria-label="Share the ${esc(tick)} page">Share</button><button type="button" data-act="tagclose" aria-label="Close tag page">✕ Close</button></div></section>`;
+}
 function suggestHTML() {
   if (!me || !posts.length) return '';
   const cut = Date.now() - 30 * 86400000, sc = {};
@@ -1560,7 +1567,7 @@ function render() {
   }
   if (tick) list = list.filter(p => (p.tags || []).includes(tick));
   if (qq) list = list.filter(p => (p.text || '').toLowerCase().includes(qq) || nameOf(p).toLowerCase().includes(qq) || (prof(p).username || '').includes(qq.replace('@','')) || (p.tags || []).some(t => t.toLowerCase() === qq));
-  const head = tab === 'profile' ? profileHTML() : tab === 'following' && !qq && !tick ? suggestHTML() : '';
+  const head = tab === 'profile' ? profileHTML() : tick ? tagHeadHTML() : tab === 'following' && !qq ? suggestHTML() : '';
   const emptyMsg = tab === 'saved' ? '<b>Nothing saved yet</b>Tap the bookmark on any post to save it here.' : tab === 'following' ? '<b>Your Following feed is empty</b>Tap Follow next to anyone\'s name to see their posts here.'
     : tab === 'profile' ? '<b>No posts yet</b>' : q ? `<b>No posts about "${esc(q)}" yet</b>See the news results above, or be the first to post about it.` : `<b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}`;
   feed.innerHTML = head + (list.length ? list.map(p => postHTML(p)).join('') : !postsReady ? SKEL(tab === 'latest' ? 2 : 4) : (tab === 'latest' && !qq ? '' : `<div class="empty">${emptyMsg}</div>`)) + (tab === 'latest' && !qq ? '<div id="fyx" class="fyx">' + fyHTML() + '</div>' : '');
@@ -1580,7 +1587,8 @@ async function load() {
   setStatus(myProfile && myProfile.banned ? 'This account is banned.' : '');
   render();
   if (firstLoad) {
-    const m = /^#p(\d+)$/.exec(location.hash);
+    const m = /^#p(\d+)$/.exec(location.hash), tg = /^#tag=([#$][A-Za-z][A-Za-z0-9_]{0,29})$/.exec((() => { try { return decodeURIComponent(location.hash); } catch (e) { return ''; } })());
+    if (tg) { tick = tg[1][0] + (tg[1][0] === '$' ? tg[1].slice(1).toUpperCase() : tg[1].slice(1).toLowerCase()); tab = 'latest'; render(); }
     if (m) {
       const pid = Number(m[1]), tgt = posts.find(x => x.id === pid);
       const root = tgt && tgt.reply_to ? tgt.reply_to : pid;
@@ -1836,6 +1844,13 @@ document.addEventListener('click', async e => {
   const act = b.dataset.act;
   if (act === 'shareapp') { shareApp(); return; }
   if (act === 'copylink') { copyLink(); return; }
+  if (act === 'tagclose') { tick = ''; render(); return; }
+  if (act === 'tagshare') {
+    const url = location.origin + location.pathname + '#tag=' + encodeURIComponent(tick), msg = tick + ' on Chatter';
+    try { if (navigator.share) { await navigator.share({ title: 'Chatter', text: msg, url }); return; } } catch (e) { return; }
+    try { await navigator.clipboard.writeText(url); setStatus('Link copied. Paste it anywhere to share.'); } catch (e) { setStatus('Share this link: ' + url); }
+    return;
+  }
   if (act === 'moreshare') { if (navigator.share) navigator.share({ title: 'Chatter', text: 'Join me on Chatter.', url: APP_URL }).catch(() => {}); return; }
   if (act === 'retrysearch') { runSearch(); return; }
   if (act === 'vote') {
