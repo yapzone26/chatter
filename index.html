@@ -165,6 +165,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .snds,.moods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .snds button,.moods button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;min-height:70px}
 .snds button b,.moods button b{font-size:24px}.snds button.on,.moods button.on{background:#fff;color:#000}
+.chal{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg)}.chal b{font-size:15px}.chal p{margin:6px 0 10px;font-size:14px;line-height:1.4}.chal button{width:100%}
 .moods{grid-template-columns:repeat(2,1fr)}
 .sheet .opts .moods button{display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid var(--line);border-radius:14px;padding:12px 6px;background:var(--bg)}.sheet .opts .moods button.on{background:var(--sun);color:#0b1020}
 .rng{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;margin:8px 0}.rng input{flex:1;accent-color:var(--red)}
@@ -1033,10 +1034,13 @@ const trUrl = t => 'https://translate.google.com/?sl=auto&tl=' + encodeURICompon
 /* ---------- mood picker: pick how you feel, get matching videos ---------- */
 const MOODS = [['laugh', '😂', 'Laugh', ['funny', 'animals', 'dance']], ['relax', '😌', 'Relax', ['travel', 'music', 'life', 'animals']], ['learn', '🧠', 'Learn something', ['learn', 'news', 'cars']], ['faith', '🙏', 'Faith & peace', ['faith']], ['hungry', '😋', 'Hungry', ['food']], ['hype', '💪', 'Hype me up', ['sports', 'gaming', 'dance', 'music']], ['feel', '💕', 'In my feelings', ['love', 'sad']], ['news', '🌍', 'What is happening', ['news', 'politics', 'weather', 'stocks']], ['money', '💰', 'Money & stocks', ['stocks']]];
 let mood = null;
+const CHALLENGES = [['💌', 'Send a kind message to someone you have not talked to in a while.', 'acts of kindness'], ['😊', 'Say thank you to someone who helps you every day.', 'gratitude'], ['🌳', 'Go outside for 10 minutes and notice 3 beautiful things.', 'nature walk'], ['💧', 'Drink a glass of water and take 5 slow, deep breaths.', 'breathing exercise'], ['🍲', 'Share food or a snack with someone today.', 'sharing food'], ['📞', 'Call a parent, grandparent or old friend just to say hi.', 'grandparents love'], ['🧹', 'Tidy one small space: your desk, bag or phone screen.', 'satisfying cleaning'], ['🐦', 'Put out water or crumbs for birds or a stray animal.', 'animal rescue'], ['📖', 'Learn one new thing and teach it to someone.', 'fun facts'], ['🌟', 'Give someone an honest compliment.', 'wholesome moments'], ['🤲', 'Help someone without being asked.', 'helping strangers'], ['🎨', 'Make something small: a drawing, a meal or a note.', 'easy drawing'], ['🚶', 'Take a 15-minute walk without your phone.', 'peaceful walk'], ['🙏', 'Write down 3 things you are thankful for today.', 'gratitude']];
+const todayChallenge = () => { const d = new Date(), n = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5); return CHALLENGES[n % CHALLENGES.length]; };
+const challengeHTML = () => { const [i, t, q] = todayChallenge(); return `<div class="chal"><b>${i} Today's kind challenge</b><p>${esc(t)}</p><button type="button" class="ghost" data-chal="${esc(q)}">Watch videos for ideas</button></div>`; };
 function moodSheet(greet) {
   const h = new Date().getHours(), hi = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   $('#moreTitle').textContent = greet ? hi + '! How do you feel today?' : 'How do you feel right now?';
-  $('#moreOpts').innerHTML = `<div class="moods">${MOODS.map(([k, i, l]) => `<button data-mood="${k}" class="${mood === k && feedMode === 'mood' ? 'on' : ''}"><b>${i}</b>${l}</button>`).join('')}<button data-mood="" style="grid-column:1/-1;min-height:52px"><b>🌈</b>Show me a bit of everything</button></div>`;
+  $('#moreOpts').innerHTML = `<div class="moods">${MOODS.map(([k, i, l]) => `<button data-mood="${k}" class="${mood === k && feedMode === 'mood' ? 'on' : ''}"><b>${i}</b>${l}</button>`).join('')}<button data-mood="" style="grid-column:1/-1;min-height:52px"><b>🌈</b>Show me a bit of everything</button></div>` + challengeHTML();
   $('#moreModal').hidden = false;
 }
 
@@ -1262,6 +1266,8 @@ document.addEventListener('click', async e => {
   const rx = t.closest('[data-rx]');
   if (rx) { const sl = rx.closest('.slide'), rv = sl && vidOf(sl); rx.closest('.rxpick').remove(); if (rv) { const emo = rxOf(rv) === rx.dataset.rx ? null : rx.dataset.rx; if (emo) { const r = sl.getBoundingClientRect(); heartAt(sl, r.left + r.width / 2, r.top + r.height / 2, emo); } setReact(rv, emo); } return; }
   const sh = t.closest('[data-sh]'); if (sh) { doShare(sh.dataset.sh); return; }
+  const chb = t.closest('[data-chal]');
+  if (chb) { $('#moreModal').hidden = true; show('search'); $('#sq').value = chb.dataset.chal; runSearch(chb.dataset.chal); return; }
   const md = t.closest('[data-mood]');
   if (md && !md.dataset.mood) { feedMode = 'topic'; topic = 'foryou'; $('#moreModal').hidden = true; goHome(); return; }
   if (md) { mood = md.dataset.mood; feedMode = 'mood'; $('#moreModal').hidden = true; goHome(); const m = MOODS.find(x => x[0] === mood); toast(m[1] + ' ' + m[2]); return; }
