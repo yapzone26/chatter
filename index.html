@@ -141,6 +141,10 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .tlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tlinks a{flex:1 1 45%;text-align:center;border:1px solid var(--blue);color:var(--blue);border-radius:12px;padding:12px 8px;font-weight:700;text-decoration:none}.tlinks.small a{flex:0 1 auto;font-weight:600;padding:8px 12px;border-color:var(--line);color:var(--ink)}
 .pollbox{display:flex;flex-direction:column;gap:8px;margin:8px 0}.pollbox input,.pollbox select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}.pdays{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
 .poll{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-width:520px}.popt2{border:1px solid var(--blue);color:var(--blue);background:none;border-radius:999px;min-height:42px;font-weight:700;font-size:15px}.pres{position:relative;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:none;border-radius:10px;min-height:42px;padding:0 12px;overflow:hidden;color:var(--ink);font-size:15px;text-align:left}.pres i{position:absolute;left:0;top:0;bottom:0;background:var(--soft);z-index:0}.pres.mine i{background:rgba(21,84,209,.18)}.pres span,.pres b{position:relative;z-index:1}.pres:disabled{opacity:1}
+.tac{position:relative}.acl{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--card);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}.acl:empty{display:none}.acl button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 12px;font-size:14px;color:var(--ink);min-width:0;white-space:normal}.acl button b{color:var(--blue);margin-right:4px}
+.tgrid select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}.tgrid [hidden]{display:none}
+.tsum{margin-top:12px;font-weight:700;font-size:15px}.tbest{display:block;margin-top:8px;background:var(--blue);color:#fff!important;text-decoration:none;border-radius:14px;padding:14px;text-align:center;font-weight:800;font-size:17px}.tbest small{display:block;font-weight:500;font-size:12px;opacity:.9;margin-top:2px}
+.trend{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.trend button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font-size:14px;min-height:38px}.trend button small{color:var(--mute);margin-left:4px}
 .rgn{position:relative;flex:none;display:inline-flex;align-items:center;border:1px solid var(--blue);color:var(--blue);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;white-space:nowrap}.rgn span:after{content:' ▾'}.rgn select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
 .qc{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.qh b{display:block;font-size:17px}.qh small,.qn,.qp small{color:var(--mute)}.qp{margin:6px 0}.qv{font-size:28px;font-weight:700}.qchart{display:block;width:100%;height:150px;margin:6px 0}
 .qr{display:flex;gap:6px;margin:4px 0 8px}.qr button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;font-weight:600}.qr button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.qs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:4px}.qn{display:block;font-size:12px}
@@ -260,17 +264,10 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
         <textarea id="text" maxlength="280" placeholder="What's happening?" aria-label="Post text"></textarea>
         <div id="mediaBox"></div>
         <div class="topics" id="topicPick" role="radiogroup" aria-label="Topic"></div>
-        <div class="pollbox" id="pollbox" hidden>
-          <input class="popt" maxlength="40" placeholder="Choice 1" autocomplete="off">
-          <input class="popt" maxlength="40" placeholder="Choice 2" autocomplete="off">
-          <input class="popt" maxlength="40" placeholder="Choice 3 (optional)" autocomplete="off">
-          <input class="popt" maxlength="40" placeholder="Choice 4 (optional)" autocomplete="off">
-          <label class="pdays">Poll runs for <select id="pdays"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option></select></label>
-        </div>
         <div class="crow">
           <button type="button" class="ghost" id="attachBtn" aria-label="Add photo or video"><svg width="18" height="18" style="vertical-align:-3px"><use href="#i-media"/></svg> Photo/Video</button>
           <input type="file" id="mediaInput" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
-          <button type="button" class="ghost" id="togglePoll">📊 Poll</button>
+          
           <span class="sp"></span>
           <span class="count" id="count">280</span>
           <button class="go" id="postBtn" disabled>Post</button>
@@ -540,6 +537,11 @@ async function vfeed(set) {
     clearTimeout(tm);
     const items = safeItems(j.items || []); if (items.length) vfCache[set] = { t: Date.now(), items }; return items;
   } catch (e) { return (c && c.items) || []; }
+}
+const trCache = {};
+async function getTrends() {
+  const c = trCache[CC]; if (c && Date.now() - c.t < 10 * 60 * 1000) return c.items;
+  try { const j = await (await fetch(SUPABASE_URL + '/functions/v1/trends?cc=' + CC)).json(); const items = (j.items || []).filter(x => x && x.term); trCache[CC] = { t: Date.now(), items }; return items; } catch (e) { return []; }
 }
 const DESI = ['IN', 'BD', 'PK', 'NP', 'LK'];
 async function trailers() { const [a, b] = await Promise.all([vfeed('trailers'), DESI.includes(CC) ? vfeed('desi') : []]); return [...b.slice(0, 6), ...a].slice(0, 20); }
@@ -909,13 +911,28 @@ const TRAVEL_LOCAL = {
   CA: [['Flight Centre', 'https://www.flightcentre.ca/'], ['Air Canada Vacations', 'https://vacations.aircanada.com/']],
   US: [['Southwest', 'https://www.southwest.com/'], ['Costco Travel', 'https://www.costcotravel.com/'], ['Priceline', 'https://www.priceline.com/']],
 };
+/* ===== Travel v2: real city/airport lookup, correct codes, one-tap booking links ===== */
 const TRAVEL_RX = /\b(hotels?|motels?|resorts?|flights?|air ?fares?|airline tickets?|plane tickets?|fly(?:ing)? to|car rentals?|rent(?:al)? a car|rental cars?|vacations?|holidays? (?:to|in)|travel packages?|vacation packages?|trip to|tour packages?|cruises?|airbnb)\b/i;
-const iso = d => d.toISOString().slice(0, 10);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 const mdy = s => { const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
 const titleCase = s => s.replace(/\b\w/g, c => c.toUpperCase());
+const acCache = {};
+async function placeLookup(term) {
+  term = term.trim(); if (term.length < 2) return [];
+  const k = term.toLowerCase(); if (acCache[k]) return acCache[k];
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch(SUPABASE_URL + '/functions/v1/travelac?term=' + encodeURIComponent(term), { signal: ctl.signal }); clearTimeout(tm);
+    let a = await r.json(); if (!Array.isArray(a)) a = [];
+    const st = x => (x.city || x.name).toLowerCase().startsWith(k) ? 0 : x.name.toLowerCase().startsWith(k) ? 1 : x.code.toLowerCase() === k ? 0 : 2;
+    a.sort((x, y) => st(x) - st(y) || (x.type === 'city' ? -1 : 1));
+    acCache[k] = a; return a;
+  } catch (e) { return []; }
+}
+const placeLabel = x => x.type === 'airport' ? `${x.name} (${x.code}), ${x.city}, ${x.country}` : `${x.name}, ${x.country} (${x.code} all airports)`;
 function parseTrip(q) {
-  let s = ' ' + q.toLowerCase().replace(/[^\p{L}\p{N}\s,.'-]/gu, ' ') + ' ';
+  const s = ' ' + q.toLowerCase().replace(/[^\p{L}\p{N}\s,.'-]/gu, ' ') + ' ';
   let from = '', to = '';
   const fm = s.match(/\bfrom\s+(.+?)(?=\s+(?:to|on|for|in)\b|$)/); if (fm) from = fm[1].trim();
   const tm = s.match(/\b(?:to|in|at|near)\s+(.+?)(?=\s+(?:from|on|for)\b|$)/); if (tm) to = tm[1].trim();
@@ -928,58 +945,116 @@ function tripCard(q) {
   const p = parseTrip(q || '');
   if (/hotel|motel|resort|airbnb|stay/i.test(q || '')) tripKind = 'hotels';
   else if (/car|rent/i.test(q || '')) tripKind = 'cars';
-  else if (/package|vacation|holiday|tour|cruise/i.test(q || '')) tripKind = 'packages';
+  else if (/package|vacation|holiday|tour|bundle/i.test(q || '')) tripKind = 'bundle';
   else if (/flight|fly|air|ticket/i.test(q || '')) tripKind = 'flights';
-  const K = [['flights', '✈️ Flights'], ['hotels', '🏨 Hotels'], ['cars', '🚗 Cars'], ['packages', '🧳 Packages']];
-  return `<form class="trip" id="tripform">
+  const K = [['flights', '✈️ Flights'], ['hotels', '🏨 Hotels'], ['cars', '🚗 Cars'], ['bundle', '🧳 Bundle']];
+  return `<form class="trip" id="tripform" autocomplete="off">
     <div class="ttabs">${K.map(([k, l]) => `<button type="button" data-tk="${k}" class="${k === tripKind ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="tgrid">
-      <label class="tfrom">From<input name="from" value="${esc(p.from || RG().city)}" autocomplete="off"></label>
-      <label>To / City<input name="to" value="${esc(p.to)}" placeholder="Dubai, Paris, Dhaka…" autocomplete="off"></label>
-      <label>Start<input type="date" name="d1" value="${addDays(14)}"></label>
-      <label>End<input type="date" name="d2" value="${addDays(21)}"></label>
-      <label>People<input type="number" name="n" min="1" max="9" value="2"></label>
+      <label class="tfrom tac">From<input name="from" value="${esc(p.from || RG().city)}" placeholder="City or airport"><div class="acl"></div></label>
+      <label class="tac"><span class="tolbl">To</span><input name="to" value="${esc(p.to)}" placeholder="City or airport"><div class="acl"></div></label>
+      <label>Start<input type="date" name="d1" value="${addDays(14)}" min="${addDays(0)}"></label>
+      <label class="tend">End<input type="date" name="d2" value="${addDays(21)}" min="${addDays(0)}"></label>
+      <label>Adults<select name="n">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<option${i === 2 ? ' selected' : ''}>${i}</option>`).join('')}</select></label>
+      <label class="tway">Trip<select name="way"><option value="rt">Round trip</option><option value="ow">One way</option></select></label>
+      <label class="tcab">Class<select name="cab"><option value="e">Economy</option><option value="p">Premium economy</option><option value="b">Business</option><option value="f">First</option></select></label>
+      <label class="trooms">Rooms<select name="rooms">${[1, 2, 3, 4].map(i => `<option>${i}</option>`).join('')}</select></label>
     </div>
-    <button class="go" style="width:100%">Find ${tripKind === 'cars' ? 'cars' : tripKind}</button>
+    <button class="go" style="width:100%">Search</button>
     <div id="triplinks"></div>
-    <small class="qn">Prices open on each site. Compare 2 or 3 before you book.</small>
   </form>`;
 }
-function tripLinks(f) {
-  const from = f.from.value.trim(), to = f.to.value.trim(), d1 = f.d1.value || addDays(14), d2 = f.d2.value || addDays(21), n = Math.max(1, Math.min(9, Number(f.n.value) || 1));
-  if (!to) return '<p class="sample">Type a city or country you want to go to.</p>';
-  const E = encodeURIComponent, a = IATA[from.toLowerCase()], b = IATA[to.toLowerCase()], yymmdd = s => s.slice(2).replace(/-/g, '');
-  const gl = '&gl=' + CC.toLowerCase();
-  let L = [];
-  if (tripKind === 'flights') {
-    L = [['Google Flights', `https://www.google.com/travel/flights?q=${E(`Flights from ${from} to ${to} on ${d1} through ${d2}`)}${gl}`],
-      ['Expedia', `https://www.expedia.com/Flights-Search?trip=roundtrip&leg1=${E(`from:${from},to:${to},departure:${mdy(d1)}TANYT`)}&leg2=${E(`from:${to},to:${from},departure:${mdy(d2)}TANYT`)}&passengers=${E(`adults:${n}`)}&mode=search`]];
-    if (a && b) L.push(['Skyscanner', `https://www.skyscanner.com/transport/flights/${a.toLowerCase()}/${b.toLowerCase()}/${yymmdd(d1)}/${yymmdd(d2)}/?adults=${n}`], ['Kayak', `https://www.kayak.com/flights/${a}-${b}/${d1}/${d2}/${n}adults`]);
-    else L.push(['Skyscanner', 'https://www.skyscanner.com/'], ['Kayak', `https://www.kayak.com/flights`]);
-  } else if (tripKind === 'hotels') {
-    L = [['Booking.com', `https://www.booking.com/searchresults.html?ss=${E(to)}&checkin=${d1}&checkout=${d2}&group_adults=${n}&no_rooms=1`],
-      ['Google Hotels', `https://www.google.com/travel/search?q=${E('hotels in ' + to)}${gl}`],
-      ['Expedia', `https://www.expedia.com/Hotel-Search?destination=${E(to)}&startDate=${d1}&endDate=${d2}&adults=${n}`],
-      ['Agoda', `https://www.agoda.com/search?textToSearch=${E(to)}&checkIn=${d1}&checkOut=${d2}&adults=${n}&rooms=1`],
-      ['Airbnb', `https://www.airbnb.com/s/${E(to)}/homes?checkin=${d1}&checkout=${d2}&adults=${n}`],
-      ['Hotels.com', `https://www.hotels.com/Hotel-Search?destination=${E(to)}&startDate=${d1}&endDate=${d2}&adults=${n}`]];
-  } else if (tripKind === 'cars') {
-    L = [['Kayak Cars', `https://www.kayak.com/cars/${E(to)}/${d1}/${d2}`],
-      ['Expedia Cars', `https://www.expedia.com/carsearch?locn=${E(to)}&date1=${E(mdy(d1))}&date2=${E(mdy(d2))}`],
+function tripShape() {
+  const f = $('#tripform'); if (!f) return;
+  const k = tripKind, fl = k === 'flights' || k === 'bundle';
+  f.querySelector('.tfrom').hidden = !fl;
+  f.querySelector('.tway').hidden = k !== 'flights';
+  f.querySelector('.tcab').hidden = !fl;
+  f.querySelector('.trooms').hidden = !(k === 'hotels' || k === 'bundle');
+  f.querySelector('.tolbl').textContent = k === 'hotels' ? 'City or hotel area' : k === 'cars' ? 'Pick-up city or airport' : 'To';
+  f.querySelector('.tend').hidden = k === 'flights' && f.way.value === 'ow';
+}
+async function resolvePlace(inp) {
+  const v = inp.value.trim(); if (!v) return null;
+  if (inp.dataset.code && inp.dataset.label === v) return { code: inp.dataset.code, city: inp.dataset.city, country: inp.dataset.country, type: inp.dataset.type };
+  if (/^[A-Za-z]{3}$/.test(v)) { const r = (await placeLookup(v)).find(x => x.code === v.toUpperCase()); if (r) return r; }
+  const r = (await placeLookup(v))[0];
+  return r || { code: '', city: v, country: '', type: 'text' };
+}
+async function tripRender() {
+  const f = $('#tripform'); if (!f) return; tripShape();
+  const out = $('#triplinks'), K = tripKind;
+  if (!f.to.value.trim()) { out.innerHTML = '<p class="sample" style="margin-top:10px">Type where you want to go.</p>'; return; }
+  out.innerHTML = '<p class="sample" style="margin-top:10px">Finding the best sites…</p>';
+  const fl = K === 'flights' || K === 'bundle';
+  const [A, B] = await Promise.all([fl ? resolvePlace(f.from) : null, resolvePlace(f.to)]);
+  if (!$('#tripform') || f !== $('#tripform')) return;
+  const ow = K === 'flights' && f.way.value === 'ow';
+  let d1 = f.d1.value || addDays(14), d2 = f.d2.value || addDays(21);
+  if (!ow && d2 <= d1) { const d = new Date(d1); d.setDate(d.getDate() + 1); d2 = iso(d); f.d2.value = d2; }
+  const n = Number(f.n.value) || 1, rooms = Number(f.rooms.value) || 1, cab = f.cab.value;
+  const E = encodeURIComponent, gl = '&gl=' + CC.toLowerCase();
+  const place = B.country ? `${B.city || B.name}, ${B.country}` : B.city;
+  const a = A && A.code, b = B.code, yymmdd = s => s.slice(2).replace(/-/g, '');
+  const cabG = { e: '', p: ' premium economy', b: ' business class', f: ' first class' }[cab];
+  const cabK = { e: '', p: '/premium', b: '/business', f: '/first' }[cab];
+  const cabS = { e: 'economy', p: 'premiumeconomy', b: 'business', f: 'first' }[cab];
+  const cabX = { e: 'economy', p: 'premium', b: 'business', f: 'first' }[cab];
+  let best = null, L = [], note = '';
+  if (K === 'flights') {
+    if (!a || !b) note = `Pick ${!a ? 'From' : 'To'} from the list for exact airport codes.`;
+    const fromT = a || f.from.value.trim(), toT = b || f.to.value.trim();
+    best = ['Google Flights', `https://www.google.com/travel/flights?q=${E(`Flights from ${fromT} to ${toT} on ${d1}${ow ? ' one way' : ' through ' + d2}${cabG} ${n} adults`)}${gl}`];
+    if (a && b) {
+      L.push(['Skyscanner', `https://www.skyscanner.com/transport/flights/${a.toLowerCase()}/${b.toLowerCase()}/${yymmdd(d1)}/${ow ? '' : yymmdd(d2) + '/'}?adultsv2=${n}&cabinclass=${cabS}`]);
+      L.push(['Kayak', `https://www.kayak.com/flights/${a}-${b}/${d1}${ow ? '' : '/' + d2}${cabK}/${n}adults`]);
+      L.push(['Expedia', `https://www.expedia.com/Flights-Search?trip=${ow ? 'oneway' : 'roundtrip'}&leg1=${E(`from:${a},to:${b},departure:${mdy(d1)}TANYT`)}${ow ? '' : `&leg2=${E(`from:${b},to:${a},departure:${mdy(d2)}TANYT`)}`}&passengers=${E(`adults:${n}`)}&options=${E('cabinclass:' + cabX)}&mode=search`]);
+      L.push(['Trip.com', `https://www.trip.com/flights/${E((A.city || '').toLowerCase().replace(/\s+/g, '-'))}-to-${E((B.city || '').toLowerCase().replace(/\s+/g, '-'))}/airfares-${a.toLowerCase()}-${b.toLowerCase()}/`]);
+    }
+  } else if (K === 'hotels') {
+    best = ['Booking.com', `https://www.booking.com/searchresults.html?ss=${E(place)}&checkin=${d1}&checkout=${d2}&group_adults=${n}&no_rooms=${rooms}&group_children=0`];
+    L = [['Google Hotels', `https://www.google.com/travel/search?q=${E('hotels in ' + place)}&checkin=${d1}&checkout=${d2}${gl}`],
+      ['Agoda', `https://www.agoda.com/search?textToSearch=${E(place)}&checkIn=${d1}&checkOut=${d2}&adults=${n}&rooms=${rooms}`],
+      ['Expedia', `https://www.expedia.com/Hotel-Search?destination=${E(place)}&startDate=${d1}&endDate=${d2}&adults=${n}&rooms=${rooms}`],
+      ['Hotels.com', `https://www.hotels.com/Hotel-Search?destination=${E(place)}&startDate=${d1}&endDate=${d2}&adults=${n}`],
+      ['Airbnb', `https://www.airbnb.com/s/${E(place)}/homes?checkin=${d1}&checkout=${d2}&adults=${n}`]];
+  } else if (K === 'cars') {
+    const loc = B.type === 'airport' ? b : (B.city || f.to.value.trim());
+    best = ['Kayak Cars', `https://www.kayak.com/cars/${E(loc)}/${d1}-h12/${d2}-h12`];
+    L = [['Expedia Cars', `https://www.expedia.com/carsearch?locn=${E(b ? b + ' airport' : place)}&date1=${E(mdy(d1))}&date2=${E(mdy(d2))}&time1=1200PM&time2=1200PM`],
+      ['Discover Cars', `https://www.discovercars.com/search?location=${E(place)}`],
       ['Rentalcars.com', 'https://www.rentalcars.com/'],
-      ['Google', `https://www.google.com/search?q=${E('car rental ' + to)}${gl}`]];
-    if (CC === 'US') L.push(['Turo', `https://turo.com/us/en/search?location=${E(to)}`]);
+      ['Google', `https://www.google.com/search?q=${E('car rental ' + place)}${gl}`]];
+    if (CC === 'US') L.push(['Turo', `https://turo.com/us/en/search?location=${E(place)}`]);
   } else {
-    L = [['Expedia Packages', 'https://www.expedia.com/Vacation-Packages'],
-      ['Booking.com', `https://www.booking.com/searchresults.html?ss=${E(to)}&checkin=${d1}&checkout=${d2}&group_adults=${n}`],
-      ['Google', `https://www.google.com/search?q=${E(`vacation packages ${to} from ${from}`)}${gl}`],
-      ['Tripadvisor', `https://www.tripadvisor.com/Search?q=${E(to)}`]];
+    const fromT = a || f.from.value.trim(), toT = b || f.to.value.trim();
+    best = ['Expedia Flight+Hotel', `https://www.expedia.com/Vacation-Packages?packageType=fh&origin=${E(fromT)}&destination=${E(toT)}&fromDate=${E(mdy(d1))}&toDate=${E(mdy(d2))}&adults=${n}&rooms=${rooms}`];
+    L = [['Kayak Packages', a && b ? `https://www.kayak.com/packages/${a}-${b}/${d1}/${d2}/${n}adults` : 'https://www.kayak.com/packages'],
+      ['Priceline Bundles', 'https://www.priceline.com/packages/'],
+      ['Google Flights', `https://www.google.com/travel/flights?q=${E(`Flights from ${fromT} to ${toT} on ${d1} through ${d2}`)}${gl}`],
+      ['Booking.com hotels', `https://www.booking.com/searchresults.html?ss=${E(place)}&checkin=${d1}&checkout=${d2}&group_adults=${n}&no_rooms=${rooms}`]];
   }
   const loc = TRAVEL_LOCAL[CC] || [];
-  return `<div class="tlinks">${L.map(([nm, u]) => `<a target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)} ↗</a>`).join('')}</div>` +
-    (loc.length ? `<p class="sample" style="margin:8px 0 4px">Popular in ${esc(RG().n)}</p><div class="tlinks small">${loc.map(([nm, u]) => `<a target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)}</a>`).join('')}</div>` : '');
+  const nights = Math.round((new Date(d2) - new Date(d1)) / 864e5);
+  const sum = K === 'flights' ? `${a || f.from.value} → ${b || f.to.value} · ${ow ? 'one way' : 'round trip'} · ${n} adult${n > 1 ? 's' : ''}` : `${place} · ${nights} night${nights === 1 ? '' : 's'} · ${n} adult${n > 1 ? 's' : ''}`;
+  out.innerHTML = `<div class="tsum">${esc(sum)}</div>
+    <a class="tbest" target="_blank" rel="noopener" href="${esc(best[1])}">Book on ${esc(best[0])} ↗<small>Best overall prices. Opens with your trip filled in.</small></a>
+    ${L.length ? `<p class="sample" style="margin:10px 0 2px">Compare prices</p><div class="tlinks">${L.map(([nm, u]) => `<a target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)}</a>`).join('')}</div>` : ''}
+    ${loc.length ? `<p class="sample" style="margin:10px 0 2px">Popular in ${esc(RG().n)}</p><div class="tlinks small">${loc.map(([nm, u]) => `<a target="_blank" rel="noopener" href="${esc(u)}">${esc(nm)}</a>`).join('')}</div>` : ''}
+    ${note ? `<small class="qn" style="margin-top:8px">${esc(note)}</small>` : ''}`;
 }
-function tripRender() { const f = $('#tripform'); if (!f) return; $('#triplinks').innerHTML = tripLinks(f); const g = f.querySelector('.go'); if (g) g.textContent = 'Find ' + tripKind; }
+let acT = null;
+function acInput(inp) {
+  const box = inp.parentElement.querySelector('.acl'); delete inp.dataset.code;
+  clearTimeout(acT);
+  if (inp.value.trim().length < 2) { box.innerHTML = ''; return; }
+  acT = setTimeout(async () => {
+    const r = await placeLookup(inp.value);
+    if (document.activeElement !== inp) return;
+    box.innerHTML = r.slice(0, 6).map((x, i) => `<button type="button" data-ac="${i}"><b>${esc(x.code)}</b> ${esc(placeLabel(x))}</button>`).join('');
+    box._items = r;
+  }, 180);
+}
 const isUSListing = x => !x.symbol.includes('.') && !x.symbol.startsWith('^') && /nasdaq|nyse|amex|bats|cboe|otc|nyq|nms|ngm|ncm|pcx/i.test((x.exchDisp || '') + ' ' + (x.exch || ''));
 async function runSearch() {
   const box = $('#sres'); if (!box) return;
@@ -993,8 +1068,9 @@ async function runSearch() {
   }
   if (!t) {
     let sv = RG().city; try { sv = localStorage.getItem('chatter_wx') || sv; } catch (e) {}
-    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><h3>New trailers</h3><div id="strail"><p class="sample">Loading trailers…</p></div><h3>Funny videos</h3><div id="sfunny"><p class="sample">Loading…</p></div>';
+    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Trending in ' + esc(RG().n) + '</h3><div id="strend"><p class="sample">Loading…</p></div><h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><h3>New trailers</h3><div id="strail"><p class="sample">Loading trailers…</p></div><h3>Funny videos</h3><div id="sfunny"><p class="sample">Loading…</p></div>';
     fillVrow('strail', trailers()); fillVrow('sfunny', vfeed('funny'));
+    getTrends().then(it => { const el = $('#strend'); if (el) el.innerHTML = it.length ? '<div class="trend">' + it.slice(0, 12).map(x => `<button data-go="${esc(x.term)}">🔥 ${esc(x.term)}${x.traffic ? `<small>${esc(x.traffic)}</small>` : ''}</button>`).join('') + '</div>' : '<p class="sample">No trends right now.</p>'; });
     const tk0 = ++searchTok;
     fetchNews('type=videos').then(it => { if (tk0 === searchTok && $('#svids')) { $('#svids').innerHTML = vidsHTML(it); stamp(); } });
     wxHTML(sv).then(x => { if (tk0 === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
@@ -1216,7 +1292,7 @@ function fail(err) {
 
 /* ---------- composer ---------- */
 const text = $('#text'), postBtn = $('#postBtn');
-const pollOn = () => !$('#pollbox').hidden;
+const pollOn = () => false;
 const pollOpts = () => [...document.querySelectorAll('.popt')].map(x => x.value.trim()).filter(Boolean);
 function validate() {
   $('#count').textContent = 280 - text.value.length;
@@ -1229,17 +1305,11 @@ function renderTopics() {
 }
 text.addEventListener('input', validate);
 $('#topicPick').addEventListener('click', e => { const b = e.target.closest('[data-topic]'); if (b) { topic = b.dataset.topic; renderTopics(); } });
-$('#pollbox').addEventListener('input', validate);
-$('#togglePoll').addEventListener('click', () => {
-  const t = $('#pollbox'); t.hidden = !t.hidden;
-  $('#togglePoll').textContent = t.hidden ? '📊 Poll' : '✕ Remove poll';
-  if (!t.hidden) { if (!text.value.trim()) text.placeholder = 'Ask a question…'; setTimeout(() => document.querySelector('.popt').focus(), 30); } else text.placeholder = "What's happening?";
-  validate();
-});
+
 $('#compose').addEventListener('submit', async e => {
   e.preventDefault();
   if (postBtn.disabled) return;
-  const poll = pollOn() ? { options: pollOpts().slice(0, 4), days: Number($('#pdays').value) || 1 } : null;
+  const poll = null;
   postBtn.disabled = true;
   let media = null;
   if (pendingMedia) {
@@ -1252,7 +1322,7 @@ $('#compose').addEventListener('submit', async e => {
   if (error) fail(error);
   else {
     text.value = ''; document.querySelectorAll('.popt').forEach(x => x.value = '');
-    if (pollOn()) $('#togglePoll').click();
+
     clearMedia();
     setStatus(''); reload();
   }
@@ -1303,8 +1373,9 @@ $('#attachBtn').addEventListener('click', () => {
   $('#mediaInput').click();
 });
 $('#mediaBox').addEventListener('click', e => { if (e.target.id === 'mediaX') clearMedia(); });
+document.addEventListener('input', e => { if (e.target.closest('.tac') && e.target.tagName === 'INPUT') acInput(e.target); });
 document.addEventListener('change', e => {
-  if (e.target.closest('#tripform')) { tripRender(); return; }
+  if (e.target.closest('#tripform')) { if (!e.target.closest('.tac')) tripRender(); else setTimeout(() => { if (!document.querySelector('.acl button')) tripRender(); }, 250); return; }
   const sel = e.target.closest('select[data-rgn]'); if (!sel) return;
   setRegion(sel.value);
   if (tab === 'search') { const f = $('#feed'); if (f) { f.innerHTML = searchHTML(); runSearch(); } } else render();
@@ -1407,12 +1478,18 @@ document.addEventListener('click', async e => {
   if (lv) { const lp = $('#liveplay'); if (lp) lp.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(lv.dataset.live)}&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Live TV"></iframe><p class="sample">If the screen stays black, this channel is not live right now. Try another.</p>`; return; }
   const sm = e.target.closest('[data-sm]');
   if (sm) { sMode = sm.dataset.sm; $('#sform') && ($('#sform').parentNode.querySelectorAll('[data-sm]').forEach(x => x.classList.toggle('on', x.dataset.sm === sMode))); sTerm = $('#sq').value; runSearch(); return; }
+  const acb = e.target.closest('[data-ac]');
+  if (acb) { const box = acb.parentElement, inp = box.parentElement.querySelector('input'), x = box._items[Number(acb.dataset.ac)];
+    inp.value = x.type === 'airport' ? `${x.name} (${x.code})` : `${x.name}, ${x.country}`;
+    Object.assign(inp.dataset, { code: x.code, city: x.city || x.name, country: x.country, type: x.type, label: inp.value });
+    box.innerHTML = ''; tripRender(); return; }
+  if (!e.target.closest('.tac')) document.querySelectorAll('.acl').forEach(x => x.innerHTML = '');
   const tkb = e.target.closest('[data-tk]');
   if (tkb) { tripKind = tkb.dataset.tk; document.querySelectorAll('[data-tk]').forEach(x => x.classList.toggle('on', x === tkb)); tripRender(); return; }
   const qr = e.target.closest('[data-qr]');
   if (qr) { const qc = qr.closest('#qcard'); if (qc) quoteCard(qc, qc.dataset.sym, qr.dataset.qr); return; }
   const go = e.target.closest('[data-go]');
-  if (go) { sTerm = go.dataset.go; sMode = 'all'; tab = 'search'; render(); window.scrollTo(0, 0); return; }
+  if (go) { sTerm = go.dataset.go; sMode = 'all'; if (tab === 'search' && $('#sq')) { $('#sq').value = sTerm; document.querySelectorAll('[data-sm]').forEach(x => x.classList.toggle('on', x.dataset.sm === 'all')); runSearch(); } else { tab = 'search'; render(); } window.scrollTo(0, 0); return; }
   const ss = e.target.closest('[data-ss]');
   if (ss) { sTerm = ss.dataset.ss; $('#sq').value = sTerm; runSearch(); return; }
   const tb = e.target.closest('[data-tab]');
