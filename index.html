@@ -147,9 +147,10 @@ textarea.inp{resize:vertical;min-height:80px}
 /* text on video */
 .ovl{position:absolute;inset:0;z-index:1;pointer-events:none;container-type:inline-size;overflow:hidden}
 .otx{position:absolute;transform:translate(-50%,-50%);font-weight:800;text-align:center;max-width:90%;white-space:pre-wrap;word-break:break-word;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.65)}
-.otx.s1{font-size:5cqw}.otx.s2{font-size:7.5cqw}.otx.s3{font-size:11cqw}
+.otx.s1{font-size:5cqw}.otx.s2{font-size:7.5cqw}.otx.s3{font-size:11cqw}.otx.s4{font-size:17cqw;text-shadow:0 3px 8px rgba(0,0,0,.45)}
 .otx.b-dark{background:rgba(0,0,0,.6);padding:.12em .4em;border-radius:.25em;text-shadow:none}
 .otx.b-light{background:rgba(255,255,255,.92);padding:.12em .4em;border-radius:.25em;text-shadow:none}
+.stk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0}.stk button{font-size:26px;line-height:1;padding:8px 0;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}.stk button:active{transform:scale(.9)}
 .ovl.edit{pointer-events:auto}.ovl.edit .otx{cursor:grab;touch-action:none;outline:1px dashed rgba(255,255,255,.5);outline-offset:3px}
 .snd{display:inline-flex;align-items:center;gap:4px;font-weight:700}
 /* editor */
@@ -885,7 +886,7 @@ const TXT_BG = ['none', 'dark', 'light'];
 function cleanEdits(e) {
   if (!e || typeof e !== 'object') return {};
   const o = {};
-  if (Array.isArray(e.texts)) o.texts = e.texts.slice(0, 5).map(t => ({ t: String(t.t || '').slice(0, 80), x: Math.max(5, Math.min(95, +t.x || 50)), y: Math.max(5, Math.min(95, +t.y || 50)), s: [1, 2, 3].includes(+t.s) ? +t.s : 2, c: TXT_COLORS.includes(t.c) ? t.c : '#ffffff', b: TXT_BG.includes(t.b) ? t.b : 'none' })).filter(t => t.t.trim());
+  if (Array.isArray(e.texts)) o.texts = e.texts.slice(0, 8).map(t => ({ t: String(t.t || '').slice(0, 80), x: Math.max(5, Math.min(95, +t.x || 50)), y: Math.max(5, Math.min(95, +t.y || 50)), s: [1, 2, 3, 4].includes(+t.s) ? +t.s : 2, c: TXT_COLORS.includes(t.c) ? t.c : '#ffffff', b: TXT_BG.includes(t.b) ? t.b : 'none' })).filter(t => t.t.trim());
   if (SOUNDS.some(s => s[0] === e.music)) { o.music = e.music; o.mvol = Math.max(0, Math.min(1, e.mvol == null ? 0.8 : +e.mvol)); }
   if (e.vvol != null) o.vvol = Math.max(0, Math.min(1, +e.vvol));
   if (FILTERS.some(f => f[0] === e.filter) && e.filter !== 'none') o.filter = e.filter;
@@ -900,19 +901,22 @@ function ovlHTML(e, edit) {
 }
 
 /* ---------- editor ---------- */
+const STICKERS = ['😀', '😂', '🥰', '😍', '😎', '🤩', '🥳', '😢', '🙏', '❤️', '💛', '👍', '👏', '🔥', '✨', '🌟', '🎉', '🎂', '🌸', '🌙', '☀️', '🌧️', '⚽', '🏏', '🍛', '🍔', '🐱', '🐶'];
 let ed = null, edTab = 'text', edTxt = { c: '#ffffff', b: 'none', s: 2 };
 function newEdits() { return { texts: [], music: null, mvol: 0.8, vvol: 1, filter: 'none', trim: null, speed: 1 }; }
 function edPrevHTML() {
   return `<div class="edprev" id="edPrev"><video id="edVid" src="${up.url}" muted playsinline loop autoplay></video>${ovlHTML(ed, true)}<button type="button" class="edplay" data-act="edsound" aria-label="Preview with sound">🔊 Preview with sound</button></div>
-  <div class="edtools" role="tablist">${[['text', 'Aa', 'Text'], ['music', '♪', 'Music'], ['filter', '🎨', 'Filter'], ['trim', '✂️', 'Trim'], ['speed', '⏩', 'Speed'], ['vol', '🔊', 'Volume']].map(([k, i, l]) => `<button type="button" role="tab" aria-selected="${edTab === k}" class="${edTab === k ? 'on' : ''}" data-edtab="${k}"><b>${i}</b>${l}</button>`).join('')}</div>
+  <div class="edtools" role="tablist">${[['text', 'Aa', 'Text'], ['sticker', '😀', 'Stickers'], ['music', '♪', 'Music'], ['filter', '🎨', 'Filter'], ['trim', '✂️', 'Trim'], ['speed', '⏩', 'Speed'], ['vol', '🔊', 'Volume']].map(([k, i, l]) => `<button type="button" role="tab" aria-selected="${edTab === k}" class="${edTab === k ? 'on' : ''}" data-edtab="${k}"><b>${i}</b>${l}</button>`).join('')}</div>
   <div class="edpanel" id="edPanel">${edPanelHTML()}</div>`;
 }
 function edPanelHTML() {
   const d = up.dur || 10, tr = ed.trim || [0, d];
+  if (edTab === 'sticker') return `<p class="note">Tap a sticker to put it on your video, then drag it anywhere.</p><div class="stk">${STICKERS.map(e => `<button type="button" data-stk="${e}" aria-label="Add sticker ${e}">${e}</button>`).join('')}</div>
+    ${ed.texts.length ? `<div class="chips">${ed.texts.map((t, i) => `<button type="button" data-deltxt="${i}" aria-label="Remove ${esc(t.t)}">✕ ${esc(t.t.slice(0, 20))}</button>`).join('')}</div>` : ''}`;
   if (edTab === 'text') return `<div class="edrow"><input id="edTxtIn" class="inp" maxlength="80" placeholder="Type words to show on your video"><button type="button" class="go" data-act="edaddtxt">Add</button></div>
     <div class="edrow">${TXT_COLORS.map(c => `<button type="button" class="sw${edTxt.c === c ? ' on' : ''}" style="background:${c}" data-txtc="${c}" aria-label="Text color ${c}"></button>`).join('')}</div>
     <div class="chips"><button type="button" data-txtb="none" class="${edTxt.b === 'none' ? 'on' : ''}">Plain</button><button type="button" data-txtb="dark" class="${edTxt.b === 'dark' ? 'on' : ''}">Dark box</button><button type="button" data-txtb="light" class="${edTxt.b === 'light' ? 'on' : ''}">Light box</button><button type="button" data-txts="1" class="${edTxt.s === 1 ? 'on' : ''}">Small</button><button type="button" data-txts="2" class="${edTxt.s === 2 ? 'on' : ''}">Medium</button><button type="button" data-txts="3" class="${edTxt.s === 3 ? 'on' : ''}">Big</button></div>
-    ${ed.texts.length ? `<p class="note">Drag words on the video to move them.</p><div class="chips">${ed.texts.map((t, i) => `<button type="button" data-deltxt="${i}" aria-label="Remove text ${esc(t.t)}">✕ ${esc(t.t.slice(0, 20))}</button>`).join('')}</div>` : '<p class="note">Up to 5 texts. Drag them anywhere on the video.</p>'}`;
+    ${ed.texts.length ? `<p class="note">Drag words on the video to move them.</p><div class="chips">${ed.texts.map((t, i) => `<button type="button" data-deltxt="${i}" aria-label="Remove text ${esc(t.t)}">✕ ${esc(t.t.slice(0, 20))}</button>`).join('')}</div>` : '<p class="note">Up to 8 texts and stickers. Drag them anywhere on the video.</p>'}`;
   if (edTab === 'music') return `<p class="note">Original music made by Chatter. Free to use, no copyright problems.</p><div class="snds">${[['', '🔇', 'No music']].concat(SOUNDS).map(([k, i, l]) => `<button type="button" data-snd="${k}" class="${(ed.music || '') === k ? 'on' : ''}"><b>${i}</b>${l}</button>`).join('')}</div>`;
   if (edTab === 'filter') return `<div class="chips">${FILTERS.map(([k, l]) => `<button type="button" data-flt="${k}" class="${ed.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   if (edTab === 'trim') return `<p class="note">Keep only the best part. Showing <b id="trimLbl">${tr[0].toFixed(1)}s – ${tr[1].toFixed(1)}s</b> (${(tr[1] - tr[0]).toFixed(1)} sec)</p>
@@ -960,8 +964,12 @@ function edClick(t) {
   if (t.closest('[data-act=edaddtxt]')) {
     const inp = $('#edTxtIn'), s = inp.value.trim(); if (!s) { inp.focus(); return true; }
     if (BAD.test(s)) { toast('Those words are not allowed.'); return true; }
-    if (ed.texts.length >= 5) { toast('Up to 5 texts.'); return true; }
+    if (ed.texts.length >= 8) { toast('Up to 8 texts and stickers.'); return true; }
     ed.texts.push({ t: s, x: 50, y: 30 + ed.texts.length * 12, s: edTxt.s, c: edTxt.c, b: edTxt.b }); inp.value = ''; edRefresh(); return true;
+  }
+  const sk = t.closest('[data-stk]'); if (sk) {
+    if (ed.texts.length >= 8) { toast('Up to 8 texts and stickers.'); return true; }
+    const n = ed.texts.length; ed.texts.push({ t: sk.dataset.stk, x: [30, 70, 50, 25, 75, 40, 60, 50][n % 8], y: [25, 25, 50, 65, 65, 80, 80, 40][n % 8], s: 4, c: '#ffffff', b: 'none' }); edRefresh(); return true;
   }
   const c = t.closest('[data-txtc]'); if (c) { edTxt.c = c.dataset.txtc; const last = ed.texts[ed.texts.length - 1]; if (last) last.c = edTxt.c; edRefresh(); return true; }
   const bg = t.closest('[data-txtb]'); if (bg) { edTxt.b = bg.dataset.txtb; const last = ed.texts[ed.texts.length - 1]; if (last) last.b = edTxt.b; edRefresh(); return true; }
