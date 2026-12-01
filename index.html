@@ -13,7 +13,18 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chatter">
-<meta name="description" content="Chatter. Short posts on news, markets, sports, tech and more.">
+<meta name="description" content="Chatter: news, live scores, stocks, gold and currency rates, travel deals and posts from people near you. Free.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Chatter">
+<meta property="og:title" content="Chatter: news, scores, markets and more">
+<meta property="og:description" content="Live news, cricket and sports scores, stocks, gold and currency rates, travel deals. Join free and post.">
+<meta property="og:url" content="https://yapzone26.github.io/chatter/">
+<meta property="og:image" content="https://yapzone26.github.io/chatter/icon-512.png">
+<meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Chatter: news, scores, markets and more">
+<meta name="twitter:description" content="Live news, sports scores, stocks, gold and currency rates, travel deals. Join free.">
+<meta name="twitter:image" content="https://yapzone26.github.io/chatter/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -156,6 +167,9 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .sc{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;color:var(--ink);text-decoration:none}.sc.live{border-color:var(--put)}.scl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:4px;gap:8px}.scl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.livetag{color:#fff;background:var(--put);border-radius:4px;padding:0 6px;font-size:11px}.sct{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:2px 0}.sct b{font-variant-numeric:tabular-nums;text-align:right}.sct.win{font-weight:800}.scs{font-size:13px;color:var(--mute);margin-top:4px}
 .top h1 .ghost{white-space:nowrap;flex:none}@media(max-width:430px){.sx{display:none}.top h1 .ghost{padding:8px 12px}}
 .tlk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0 10px;background:var(--card)}.tlk.compact{margin:8px 0 4px}.tlkh{font-weight:800;font-size:15px;margin-bottom:8px}.tlkg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tlkg a{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;padding:9px 10px;color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;min-height:44px;justify-content:center}.tlkg a span{font-size:12px;font-weight:500;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tlkg a:active{background:var(--soft)}
+.morebox{padding:8px 16px 20px}.moregrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.moregrid button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;min-height:56px;font-size:16px;font-weight:700}
+.fyx{padding:4px 16px 20px;border-top:1px solid var(--line)}.fyx h3{margin:14px 0 6px}
+.installbar{position:fixed;left:10px;right:10px;bottom:76px;z-index:40;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.installbar>div{flex:1;display:flex;flex-direction:column}.installbar span{font-size:13px;color:var(--mute)}.installbar .ix{background:none;border:0;font-size:18px;color:var(--mute);min-width:40px;min-height:40px}@media(min-width:601px){.installbar{left:auto;right:20px;bottom:20px;max-width:380px}}
 .rgn{position:relative;flex:none;display:inline-flex;align-items:center;border:1px solid var(--blue);color:var(--blue);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;white-space:nowrap}.rgn span:after{content:' ▾'}.rgn select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
 .qc{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.qh b{display:block;font-size:17px}.qh small,.qn,.qp small{color:var(--mute)}.qp{margin:6px 0}.qv{font-size:28px;font-weight:700}.qchart{display:block;width:100%;height:150px;margin:6px 0}
 .qr{display:flex;gap:6px;margin:4px 0 8px}.qr button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;font-weight:600}.qr button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.qs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:4px}.qn{display:block;font-size:12px}
@@ -298,7 +312,6 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
   <aside>
     <div class="box"><h2>Trending</h2><div id="trend"></div></div>
-    <div class="box"><h2>Top traders</h2><div id="leaders"></div><p class="sample">Win rate on closed trade tickets. Authors mark Win or Loss.</p></div>
   </aside>
 </div>
 
@@ -391,7 +404,7 @@ const viewsOf = p => { const st = Array.isArray(p.post_stats) ? p.post_stats[0] 
 let firstLoad = true, signUpMode = true;
 
 const AI_ON = false; // Chatter AI is hidden until the owner adds the ANTHROPIC_API_KEY secret
-const tabsList = () => [['latest','For you'],...(AI_ON ? [['ai','✨ Chatter AI']] : []),['search','Search'],['hot','Hot'],...(me ? [['following','Following']] : []), ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['saved','🔖 Saved'], ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
+const tabsList = () => [['latest','For you'],...(AI_ON ? [['ai','✨ Chatter AI']] : []),['search','Search'],['hot','Hot'],...(me ? [['following','Following']] : []), ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['saved','🔖 Saved'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
 const today = () => new Date().toLocaleDateString('en-CA');
 const color = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 const prof = p => p.profiles || {};
@@ -459,10 +472,6 @@ function postHTML(p, isReply) {
   acts += `<button data-act="like" class="${liked ? 'liked' : ''}${justLiked === p.id ? ' pop' : ''}" aria-label="Like"><svg><use href="${liked ? '#i-liked' : '#i-like'}"/></svg>${likes.length || ''}</button>`;
   const vc = viewsOf(p);
   acts += (mine || admin) ? `<button data-act="viewers" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</button>` : `<span class="vcount" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</span>`;
-  if (mine && tr && tr.sym) {
-    acts += `<button data-act="out" data-o="win">Mark win</button><button data-act="out" data-o="loss">Mark loss</button>`;
-    if (tr.outcome && tr.outcome !== 'open') acts += `<button data-act="out" data-o="open">Reopen</button>`;
-  }
   if (me && !mine) acts += `<button data-act="report" aria-label="Report"><svg><use href="#i-flag"/></svg>${armed.has('r' + p.id) ? 'Tap again to report' : ''}</button>`;
   if (mine || admin) acts += `<button data-act="del" aria-label="Delete"><svg><use href="#i-del"/></svg>${armed.has('d' + p.id) ? 'Tap again to delete' : ''}</button>`;
   let thread = '';
@@ -476,8 +485,8 @@ function postHTML(p, isReply) {
     ${p.text ? `<div class="txt">${richText(p.text)}</div>` : ''}
     ${mediaHTML(p.media)}
     ${p.media ? '' : ytCard(p.text)}
-    ${pollHTML(p)}
-    ${ticketHTML(tr)}
+
+
     <div class="acts">${acts}</div>${openViewers.has(p.id) ? viewersHTML(p) : ''}</div>${thread}</article>`;
 }
 
@@ -608,7 +617,7 @@ async function loadHeads(topic, q) {
   if (!hit) fillHeads();
   const items = await fetchNews(q ? 'q=' + encodeURIComponent(q) : 'topic=' + encodeURIComponent(topic));
   headLoading[key] = false;
-  if (items) headCache[key] = { t: Date.now(), items };
+  if (items) { headCache[key] = { t: Date.now(), items }; if (!q) saveHeads(key); }
   else headCache[key] = { t: 0, items: (hit && hit.items) || [], failed: true };
   fillHeads();
 }
@@ -741,10 +750,12 @@ function reportsHTML() {
     <div class="acts"><button data-act="adel">Delete post</button><button data-act="aban">${armed.has('b' + r.post.user_id) ? 'Tap again to ban' : 'Ban user'}</button><button data-act="adismiss">Keep post</button></div></div>`).join('');
 }
 
+const MAIN_TABS = ['latest', 'ai', 'search', 'hot', 'following', 'news', 'markets', 'sports', 'travel'];
 function renderTabs() {
   const T = tabsList();
-  if (tab !== 'profile' && !T.some(t => t[0] === tab)) tab = 'latest';
-  $('#tabs').innerHTML = T.map(([k,l]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+  if (tab !== 'profile' && tab !== 'more' && !T.some(t => t[0] === tab)) tab = 'latest';
+  const row = T.filter(t => MAIN_TABS.includes(t[0]) || t[0] === tab).concat([['more', 'More ▾']]);
+  $('#tabs').innerHTML = row.map(([k,l]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
   $('#sidetabs').innerHTML = T.map(([k,l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${l.slice(0,1)}<span>${l.slice(1)}</span></button>`).join('');
 }
 const APP_URL = 'https://yapzone26.github.io/chatter/';
@@ -856,6 +867,7 @@ function setRegion(c) {
   for (const k in headCache) delete headCache[k];
   for (const k in lookCache) delete lookCache[k];
   extrasTab = null;
+  loadSavedHeads();
 }
 const regionPicker = () => `<label class="rgn"><span>${RG().f} ${esc(RG().n)}</span><select data-rgn aria-label="Your country">${Object.entries(REGIONS).sort((a, b) => a[1].n.localeCompare(b[1].n)).map(([k, r]) => `<option value="${k}"${k === CC ? ' selected' : ''}>${r.f} ${esc(r.n)}</option>`).join('')}</select></label>`;
 const shopLinks = q => [...RG().shops, ['Google Shopping', 'https://www.google.com/search?tbm=shop&gl=' + CC.toLowerCase() + '&q={q}']].map(([n, u]) => `<a target="_blank" rel="noopener" href="${esc(u.replace('{q}', encodeURIComponent(q)))}">${esc(n)}</a>`).join('');
@@ -1289,6 +1301,30 @@ function topicLinksHTML(k, compact) {
   const L = topicLinks(k); if (!L.length) return '';
   return `<div class="tlk${compact ? ' compact' : ''}"><div class="tlkh">Useful sites: ${esc(TOPIC_NAME(k))}</div><div class="tlkg">${L.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}<span>${esc(new URL(u).hostname.replace(/^www\./, ''))}</span></a>`).join('')}</div></div>`;
 }
+/* For You: news, scores and trailers so the feed is never empty */
+let fyBusy = false;
+function fyHTML() {
+  const n = headCache['news'], sp = scoreSport, sc = scCache[sp], vt = vfCache['trailers'];
+  let h = '<h3>Around the world</h3>';
+  h += n && n.items.length ? n.items.slice(0, 6).map(x => newsCard(x, true)).join('') + '<button class="more" data-tab="news">More news ›</button>' : '<p class="sample">Loading headlines…</p>';
+  if (sc && sc.items && sc.items.length) {
+    const top = sc.items.slice(0, 3);
+    h += '<h3>Scores</h3>' + top.map(x => `<a class="sc ${x.state === 'in' ? 'live' : ''}" ${x.link ? `href="${esc(x.link)}" target="_blank" rel="noopener"` : ''}><div class="scl"><span>${esc(x.league || '')}</span>${x.state === 'in' ? '<b class="livetag">LIVE</b>' : ''}</div>${x.teams.map(t => `<div class="sct${t.winner ? ' win' : ''}"><span>${esc(t.name)}</span><b>${esc(t.score)}</b></div>`).join('')}<div class="scs">${esc(x.state === 'pre' ? new Date(x.date).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : x.status)}</div></a>`).join('') + '<button class="more" data-tab="sports">All scores ›</button>';
+  }
+  if (vt && vt.items && vt.items.length) h += '<h3>New trailers</h3>' + vidsHTML(vt.items);
+  return h;
+}
+async function fyLoad() {
+  if (fyBusy) return; const n = headCache['news'];
+  const need = !n || !n.items.length || Date.now() - n.t > 5 * 60 * 1000 || !scCache[scoreSport] || !vfCache['trailers'];
+  if (!need) return; fyBusy = true;
+  await Promise.all([(!n || !n.items.length || Date.now() - n.t > 5 * 60 * 1000) ? fetchNews('topic=news').then(it => { if (it) { headCache['news'] = { t: Date.now(), items: it }; saveHeads('news'); } }) : 0, getScores(scoreSport), vfeed('trailers')]);
+  fyBusy = false;
+  const el = $('#fyx'); if (el) el.innerHTML = fyHTML();
+}
+/* Remember headlines on the phone so tabs open instantly next time */
+function saveHeads(k) { try { const c = headCache[k]; if (c && c.items.length) localStorage.setItem('chatter_h_' + CC + '_' + k, JSON.stringify({ t: c.t, items: c.items.slice(0, 15) })); } catch (e) {} }
+function loadSavedHeads() { try { for (const k of Object.values(HEAD_TOPIC)) { const v = JSON.parse(localStorage.getItem('chatter_h_' + CC + '_' + k) || 'null'); if (v && Array.isArray(v.items) && v.items.length && !headCache[k]) headCache[k] = { t: 0, items: safeItems(v.items) }; } } catch (e) {} }
 const isUSListing = x => !x.symbol.includes('.') && !x.symbol.startsWith('^') && /nasdaq|nyse|amex|bats|cboe|otc|nyq|nms|ngm|ncm|pcx/i.test((x.exchDisp || '') + ' ' + (x.exch || ''));
 async function runSearch() {
   const box = $('#sres'); if (!box) return;
@@ -1450,7 +1486,6 @@ function render() {
   renderTabs();
   renderExtras();
   $('#trend').innerHTML = trendHTML();
-  $('#leaders').innerHTML = leadersHTML();
   $('#clearTick').hidden = !tick;
   $('#clearTick').textContent = tick ? tick + ' ✕' : '';
   const feed = $('#feed');
@@ -1459,6 +1494,11 @@ function render() {
   if (tab === 'search') { if (!$('#sform')) { feed.innerHTML = searchHTML(); runSearch(); } return; }
   if (tab === 'ai') { if (!$('#aibox')) { feed.innerHTML = aiHTML(); aiScroll(); } return; }
   if (tab === 'admin') { feed.innerHTML = reportsHTML(); return; }
+  if (tab === 'more') {
+    const extra = tabsList().filter(t => !MAIN_TABS.includes(t[0]));
+    feed.innerHTML = `<div class="morebox"><h3>More</h3><div class="moregrid">${extra.map(([k, l]) => `<button data-tab="${k}">${esc(l)}</button>`).join('')}</div></div>`;
+    return;
+  }
   if (tab === 'leaders') {
     feed.innerHTML = `<div class="box" style="margin:16px"><h2>Top traders</h2>${leadersHTML()}</div><div class="box" style="margin:16px"><h2>Trending</h2>${trendHTML()}</div>`;
     return;
@@ -1480,7 +1520,8 @@ function render() {
   const head = tab === 'profile' ? profileHTML() : '';
   const emptyMsg = tab === 'saved' ? '<b>Nothing saved yet</b>Tap the bookmark on any post to save it here.' : tab === 'following' ? '<b>Your Following feed is empty</b>Tap Follow next to anyone\'s name to see their posts here.'
     : tab === 'profile' ? '<b>No posts yet</b>' : q ? `<b>No posts about "${esc(q)}" yet</b>See the news results above, or be the first to post about it.` : `<b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}`;
-  feed.innerHTML = head + (list.length ? list.map(p => postHTML(p)).join('') : `<div class="empty">${emptyMsg}</div>`);
+  feed.innerHTML = head + (list.length ? list.map(p => postHTML(p)).join('') : (tab === 'latest' && !qq ? '' : `<div class="empty">${emptyMsg}</div>`)) + (tab === 'latest' && !qq ? '<div id="fyx" class="fyx">' + fyHTML() + '</div>' : '');
+  if (tab === 'latest' && !qq) fyLoad();
   posts.forEach(p => seen.add(p.id));
   watchViews();
 }
@@ -1488,7 +1529,7 @@ function render() {
 /* ---------- data ---------- */
 async function load() {
   const { data, error } = await sb.from('posts')
-    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,hidden,media,poll,poll_votes!poll_votes_post_id_fkey(user_id,choice),profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
+    .select('id,user_id,text,topic,tags,trade,reply_to,created_at,hidden,media,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
     .order('created_at', { ascending: false }).limit(400);
   if (error) { setStatus('Could not load the feed. ' + error.message); return; }
   posts = data || [];
@@ -1609,6 +1650,7 @@ function showMedia() {
   validate();
 }
 function clearMedia() { if (pendingMedia && pendingMedia.url) URL.revokeObjectURL(pendingMedia.url); pendingMedia = null; $('#mediaInput').value = ''; showMedia(); }
+loadSavedHeads();
 themeIcon(); try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeIcon); } catch (e) {}
 setInterval(() => { if (document.hidden) return; if ($('#scorelist')) { delete scCache[scoreSport]; fillScores(); } }, 60000);
 setInterval(() => { if (document.hidden || !$('#moneycard') || document.activeElement && document.activeElement.closest && document.activeElement.closest('#fxform')) return; moneyT = 0; fillMoney(); }, 300000);
@@ -1761,6 +1803,8 @@ document.addEventListener('click', async e => {
     return;
   }
   if (act === 'theme') { const next = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = next; try { localStorage.setItem('chatter_theme', next); } catch (er) {} themeIcon(); extrasTab = null; render(); setStatus(next === 'dark' ? 'Dark mode on.' : 'Light mode on.'); return; }
+  if (act === 'install') { const b2 = $('#installbar'); if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (er) {} installEvt = null; } if (b2) b2.remove(); return; }
+  if (act === 'installno') { try { localStorage.setItem('chatter_install_no', String(Date.now() + 7 * 864e5)); } catch (er) {} const b2 = $('#installbar'); if (b2) b2.remove(); return; }
   if (act === 'fxswap') { const f = $('#fxform'); if (f) { const a = f.from.value; f.from.value = f.to.value; f.to.value = a; fxCalc(); } return; }
   if (act === 'moneyretry') { moneyT = 0; fillMoney(); return; }
   if (act === 'scoreretry') { delete scCache[scoreSport]; fillScores(); return; }
@@ -1894,6 +1938,22 @@ setInterval(() => { if (!document.hidden && tab !== 'admin' && tab !== 'leaders'
 
 /* ---------- start ---------- */
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+/* Install-app banner (Android/desktop prompt, iPhone instructions) */
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);
+function showInstall() {
+  if (isStandalone()) return;
+  try { if (Number(localStorage.getItem('chatter_install_no') || 0) > Date.now()) return; } catch (e) {}
+  if (!installEvt && !isIOS()) return;
+  let bar = $('#installbar'); if (bar) return;
+  bar = document.createElement('div'); bar.id = 'installbar'; bar.className = 'installbar';
+  bar.innerHTML = `<div><b>Get the Chatter app</b><span>${installEvt ? 'Free. Opens fast from your home screen.' : 'Tap the Share button, then "Add to Home Screen".'}</span></div>${installEvt ? '<button class="go" data-act="install">Install</button>' : ''}<button class="ix" data-act="installno" aria-label="Not now">✕</button>`;
+  document.body.appendChild(bar);
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; setTimeout(showInstall, 4000); });
+window.addEventListener('appinstalled', () => { const b = $('#installbar'); if (b) b.remove(); installEvt = null; });
+if (isIOS()) setTimeout(showInstall, 6000);
 renderTopics(); renderWho(); render();
 if (SUPABASE_URL.startsWith('PASTE') || !window.supabase) {
   setStatus(window.supabase ? 'Setup needed: paste your Supabase URL and key at the top of the script in index.html.' : 'Could not load Supabase. Check your connection.');
