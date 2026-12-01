@@ -9,3 +9,4 @@ One line per change, newest last. Read this before changing the app.
 - 2026-12-01: (Checked, already in place before this log: photos in posts lazy-load, and photos are shrunk to max 1600px JPEG before upload. No change needed.)
 - 2026-12-01: Search history: your last 8 searches show as "Recent searches" chips on the Search tab (saved only on your device, with a Clear button); footer v19.
 - 2026-12-01: Profile bio and link: on your own profile tap "Edit bio" to add a short bio (160 letters) and one website link; others see it on your profile (links open safely in a new tab). Database: added optional profiles.bio and profiles.link columns, users can only edit their own; footer v20.
+- 2026-12-01: Follow suggestions: the Following tab now shows a "Who to follow" box with up to 5 people who posted most (and got the most likes) in the last 30 days that you do not follow yet, each with a one-tap Follow button; no database change; footer v21.

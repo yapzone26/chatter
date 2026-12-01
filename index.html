@@ -207,6 +207,7 @@ html{overscroll-behavior-y:contain}
 .uname{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
 .uname:hover{text-decoration:underline}
 .pill.fol{color:var(--blue);border:1px solid var(--blue);background:none;cursor:pointer}
+.wtf{margin:12px 16px}.wtf h2{font-size:17px}.wtf .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.wtf .row:first-of-type{border-top:0}.wtf .who{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;font:inherit}.wtf .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wtf .who span{color:var(--mute);font-size:13px}.wtf .pill.fol{font-size:14px;padding:4px 14px}
 .prof{padding:18px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center}
 .prof .av{width:64px;height:64px;font-size:24px}
 .prof h2{margin:0;font-size:22px;line-height:1.2}
@@ -316,7 +317,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v20 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v21 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -652,6 +653,18 @@ function mediaHTML(m) {
   return `<img class="pm" src="${esc(m.url)}" alt="Photo" loading="lazy">`;
 }
 
+function suggestHTML() {
+  if (!me || !posts.length) return '';
+  const cut = Date.now() - 30 * 86400000, sc = {};
+  posts.forEach(p => {
+    if (!p.user_id || p.user_id === me || following.has(p.user_id) || new Date(p.created_at).getTime() < cut) return;
+    const o = sc[p.user_id] || (sc[p.user_id] = { p, n: 0, s: 0 });
+    o.n++; o.s += 1 + likeIds(p).length;
+  });
+  const top = Object.values(sc).sort((a, b) => b.s - a.s).slice(0, 5);
+  if (!top.length) return '';
+  return `<section class="box wtf" aria-label="Who to follow"><h2>Who to follow</h2>${top.map(o => `<div class="row"><button class="who" data-act="profile" data-u="${esc(o.p.user_id)}"><b>${esc(nameOf(o.p))}</b><span>@${esc(prof(o.p).username || '')} · ${o.n} post${o.n === 1 ? '' : 's'} this month</span></button><button class="pill fol" data-act="follow" data-u="${esc(o.p.user_id)}" aria-label="Follow ${esc(nameOf(o.p))}">Follow</button></div>`).join('')}</section>`;
+}
 function profileHTML() {
   const pi = profileInfo;
   if (!pi) return '<div class="prof"><div class="av" style="background:var(--line)"></div><div>Loading profile…</div></div>';
@@ -1547,7 +1560,7 @@ function render() {
   }
   if (tick) list = list.filter(p => (p.tags || []).includes(tick));
   if (qq) list = list.filter(p => (p.text || '').toLowerCase().includes(qq) || nameOf(p).toLowerCase().includes(qq) || (prof(p).username || '').includes(qq.replace('@','')) || (p.tags || []).some(t => t.toLowerCase() === qq));
-  const head = tab === 'profile' ? profileHTML() : '';
+  const head = tab === 'profile' ? profileHTML() : tab === 'following' && !qq && !tick ? suggestHTML() : '';
   const emptyMsg = tab === 'saved' ? '<b>Nothing saved yet</b>Tap the bookmark on any post to save it here.' : tab === 'following' ? '<b>Your Following feed is empty</b>Tap Follow next to anyone\'s name to see their posts here.'
     : tab === 'profile' ? '<b>No posts yet</b>' : q ? `<b>No posts about "${esc(q)}" yet</b>See the news results above, or be the first to post about it.` : `<b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}`;
   feed.innerHTML = head + (list.length ? list.map(p => postHTML(p)).join('') : !postsReady ? SKEL(tab === 'latest' ? 2 : 4) : (tab === 'latest' && !qq ? '' : `<div class="empty">${emptyMsg}</div>`)) + (tab === 'latest' && !qq ? '<div id="fyx" class="fyx">' + fyHTML() + '</div>' : '');
