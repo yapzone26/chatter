@@ -126,6 +126,39 @@ textarea.inp{resize:vertical;min-height:80px}
 .sheet .opts button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:14px 4px;font-size:16px;font-weight:600}
 .rules li{margin:0 0 9px;line-height:1.4;font-size:15px}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);z-index:60;background:#fff;color:#000;font-weight:700;border-radius:10px;padding:10px 16px;max-width:90vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+/* text on video */
+.ovl{position:absolute;inset:0;z-index:1;pointer-events:none;container-type:inline-size;overflow:hidden}
+.otx{position:absolute;transform:translate(-50%,-50%);font-weight:800;text-align:center;max-width:90%;white-space:pre-wrap;word-break:break-word;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.65)}
+.otx.s1{font-size:5cqw}.otx.s2{font-size:7.5cqw}.otx.s3{font-size:11cqw}
+.otx.b-dark{background:rgba(0,0,0,.6);padding:.12em .4em;border-radius:.25em;text-shadow:none}
+.otx.b-light{background:rgba(255,255,255,.92);padding:.12em .4em;border-radius:.25em;text-shadow:none}
+.ovl.edit{pointer-events:auto}.ovl.edit .otx{cursor:grab;touch-action:none;outline:1px dashed rgba(255,255,255,.5);outline-offset:3px}
+.snd{display:inline-flex;align-items:center;gap:4px;font-weight:700}
+/* editor */
+.edprev{position:relative;width:min(100%,300px);aspect-ratio:9/16;margin:0 auto 10px;border-radius:14px;overflow:hidden;background:#111}
+.edprev video{width:100%;height:100%;object-fit:cover;display:block}
+.edplay{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;border:0;border-radius:999px;background:rgba(0,0,0,.6);padding:8px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+.edtools{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px 0}
+.edtools button{flex:1 0 auto;min-width:62px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700}
+.edtools button b{font-size:19px}.edtools button.on{background:#fff;color:#000}
+.edpanel{background:var(--card);border-radius:12px;padding:12px;margin-bottom:6px}
+.edrow{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.edrow .inp{flex:1;min-width:0}.edrow .go{padding:10px 16px}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--line)}.sw.on{border:3px solid var(--red)}
+.snds,.moods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.snds button,.moods button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;min-height:70px}
+.snds button b,.moods button b{font-size:24px}.snds button.on,.moods button.on{background:#fff;color:#000}
+.moods{grid-template-columns:repeat(2,1fr)}
+.rng{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;margin:8px 0}.rng input{flex:1;accent-color:var(--red)}
+/* comments */
+.cmsheet{display:flex;flex-direction:column;height:72dvh;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#cmList{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.cm{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.cm .av{width:36px;height:36px;font-size:15px;flex:none;border-width:1px}
+.cmb{flex:1;min-width:0}.cmb small{color:var(--mute)}.cmb p{margin:3px 0 4px;font-size:15px;line-height:1.35;word-wrap:break-word}
+.cma button{border:0;background:none;color:var(--mute);font-size:13px;font-weight:700;padding:2px 10px 2px 0}
+#cmForm{display:flex;gap:8px;margin-top:8px}#cmForm .inp{flex:1}
+.msg.kind{color:#ffd60a}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:700}.switch input{width:22px;height:22px}
+.moodchip{background:linear-gradient(90deg,#fe2c55,#7c3aed)!important;color:#fff!important;border-radius:999px;border:0!important;padding:6px 12px!important}
 @media (min-width:700px){
   #feed .slide{padding:12px 0;background:#000}
   .frame{width:auto;height:100%;aspect-ratio:9/16;max-width:calc(100vw - 180px);border-radius:16px;overflow:visible;background:#141418}
@@ -220,6 +253,20 @@ textarea.inp{resize:vertical;min-height:80px}
   </div>
 </div>
 
+<div class="modal" id="cmModal" hidden>
+  <div class="sheet cmsheet" role="dialog" aria-labelledby="cmTitle"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="cmTitle" style="margin:0">Comments</h2><button class="linkbtn" data-close aria-label="Close comments">✕</button></div>
+    <div id="cmList"></div>
+    <p class="msg" id="cmMsg" role="status" style="margin:4px 0;min-height:0"></p>
+    <form id="cmForm" autocomplete="off"><input id="cmIn" class="inp" maxlength="300" placeholder="Add a kind comment…" aria-label="Write a comment"><button class="go" id="cmGo">Post</button></form>
+  </div>
+</div>
+<div class="modal" id="breakModal" hidden>
+  <div class="sheet" style="text-align:center"><div style="font-size:54px">🌿</div><h2>Time for a little break?</h2>
+    <p class="note" style="font-size:15px">You have been watching for 25 minutes. Stretch, drink some water, or say hi to someone you love. Chatter will be here when you come back.</p>
+    <div class="row" style="margin-top:14px"><button class="go" data-act="breaktake">Take a break</button><button class="ghost" data-act="breakskip">Keep watching</button></div>
+    <p class="note" style="margin-top:12px">You can turn this off on your Me page.</p>
+  </div>
+</div>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -229,7 +276,7 @@ const APP_URL = 'https://yapzone26.github.io/chatter/';
 const MAX_SEC = 180, MAX_MB = 50;
 const TOPICS = [['foryou','For You'],['funny','Funny'],['sad','Sad'],['love','Love'],['faith','Faith'],['politics','Politics'],['news','News'],['food','Food'],['sports','Sports'],['music','Music'],['dance','Dance'],['animals','Animals'],['travel','Travel'],['learn','Learn'],['gaming','Gaming'],['beauty','Beauty'],['cars','Cars'],['life','Daily life'],['other','Other']];
 const POST_TOPICS = TOPICS.filter(t => t[0] !== 'foryou');
-const SEL = 'id,user_id,path,poster,caption,topic,tags,duration,created_at,views,likes_count,hidden,profiles!videos_user_id_fkey(username,display_name)';
+const SEL = 'id,user_id,path,poster,caption,topic,tags,duration,created_at,views,likes_count,comments_count,edits,hidden,profiles!videos_user_id_fkey(username,display_name)';
 const BAD = /\b(porn\w*|xxx|nsfw|nude\w*|naked|sex|sexy|sexual|erotic\w*|onlyfans|hentai|fetish|milf|blowjob|handjob|boob\w*|nipple\w*|topless|strip\s?tease|stripper|escort|camgirl|lingerie|18\+|uncensored|orgasm|masturbat\w*|nudist|xvideos|xnxx|pornhub|playboy|lewd|hookup|incest|bdsm|cum|dick|pussy|anal|rape|kill yourself|kys)\b/i;
 
 const $ = s => document.querySelector(s);
@@ -281,7 +328,8 @@ function markSeen(id) { seen.add(id); ls.set('ch_seen', [...seen].slice(-800)); 
 
 /* ---------- topics bar ---------- */
 function renderTopics() {
-  $('#topics').innerHTML = TOPICS.map(([k, l]) => `<button data-topic="${k}" class="${feedMode === 'topic' && k === topic ? 'on' : ''}" aria-pressed="${feedMode === 'topic' && k === topic}">${l}</button>`).join('');
+  const md = MOODS.find(m => m[0] === mood);
+  $('#topics').innerHTML = `<button data-act="mood" class="moodchip${feedMode === 'mood' ? ' on' : ''}" aria-label="Pick videos by mood">${feedMode === 'mood' && md ? md[1] + ' ' + md[2] : '✨ Mood'}</button>` + TOPICS.map(([k, l]) => `<button data-topic="${k}" class="${feedMode === 'topic' && k === topic ? 'on' : ''}" aria-pressed="${feedMode === 'topic' && k === topic}">${l}</button>`).join('');
   const on = $('#topics .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 
@@ -290,26 +338,28 @@ function buildList() {
   let list = pool.filter(v => !v.hidden);
   if (feedMode === 'following') list = list.filter(v => following.has(v.user_id));
   else if (feedMode === 'list') return feedList;
+  else if (feedMode === 'mood') { const md = MOODS.find(m => m[0] === mood); if (md) list = list.filter(v => md[3].includes(v.topic)); }
   else if (topic !== 'foryou') list = list.filter(v => v.topic === topic);
   if (feedMode === 'following') return list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   return list.map(v => [score(v), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
 }
 function slideHTML(v, i) {
-  const liked = likedSet.has(v.id), mine = v.user_id === me, fol = following.has(v.user_id);
+  const liked = likedSet.has(v.id), mine = v.user_id === me, fol = following.has(v.user_id), e = cleanEdits(v.edits), fc = filterCss(e.filter);
   return `<article class="slide" data-id="${v.id}" data-i="${i}" aria-label="Video by ${esc(nameOf(v))}"><div class="frame">
     <div class="bgwrap"><div class="bg" ${v.poster ? `style="background-image:url('${esc(pubUrl(v.poster))}')"` : ''}></div></div>
-    <video playsinline loop muted preload="${i < 2 ? 'auto' : 'none'}" ${v.poster ? `poster="${esc(pubUrl(v.poster))}"` : ''} data-src="${esc(pubUrl(v.path))}"></video>
+    <video playsinline loop muted preload="${i < 2 ? 'auto' : 'none'}" ${v.poster ? `poster="${esc(pubUrl(v.poster))}"` : ''} data-src="${esc(pubUrl(v.path))}"${fc ? ` style="filter:${fc}"` : ''}></video>${ovlHTML(e)}
     <div class="tapzone" data-act="tap"></div>
     <div class="rail">
       <button class="avbtn" data-act="profile" data-u="${esc(v.user_id)}" aria-label="Open ${esc(nameOf(v))}'s profile">${avHTML(v.user_id, nameOf(v))}${!mine && !fol ? '<span class="plus" data-act="follow" data-u="' + esc(v.user_id) + '" aria-label="Follow">+</span>' : ''}</button>
       <button data-act="like" class="${liked ? 'liked' : ''}" aria-pressed="${liked}" aria-label="Like"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg></span><span class="lc">${fmtN(v.likes_count)}</span></button>
+      <button data-act="comments" aria-label="Comments"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg></span><span class="cc">${fmtN(v.comments_count || 0)}</span></button>
       <button data-act="share" aria-label="Share"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M14 4l7 7-7 7v-4c-6 0-9 2-11 6 0-7 3-12 11-12z"/></svg></span>Share</button>
       <button data-act="more" aria-label="More options and report"><span class="ic"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></button>
     </div>
     <div class="info">
       <button class="who" data-act="profile" data-u="${esc(v.user_id)}">@${esc(prof(v).username || 'user')}</button>
       ${v.caption ? `<p class="cap" data-act="cap">${capHTML(v.caption)}</p>` : ''}
-      <div class="meta"><button class="tchip" data-topic="${esc(v.topic)}">${esc((TOPICS.find(t => t[0] === v.topic) || [0, v.topic])[1])}</button><span>${fmtN(v.views)} views · ${ago(v.created_at)}</span>${v.hidden ? '<span style="color:var(--red)">Hidden (under review)</span>' : ''}</div>
+      <div class="meta"><button class="tchip" data-topic="${esc(v.topic)}">${esc((TOPICS.find(t => t[0] === v.topic) || [0, v.topic])[1])}</button><span>${fmtN(v.views)} views · ${ago(v.created_at)}</span>${e.music ? `<span class="snd">♪ ${esc(soundName(e.music))}</span>` : ''}${v.hidden ? '<span style="color:var(--red)">Hidden (under review)</span>' : ''}</div>
     </div>
     <div class="prog"><i></i></div>
   </div></article>`;
@@ -317,6 +367,7 @@ function slideHTML(v, i) {
 function emptyHTML() {
   if (!sb) return `<div class="empty"><b>Loading…</b></div>`;
   if (feedMode === 'following') return `<div class="empty"><b>No videos from people you follow</b><p>${me ? 'Tap the + on someone\'s picture to follow them.' : 'Log in and follow people to see their videos here.'}</p><button class="go" data-nav="home">Watch For You</button></div>`;
+  if (feedMode === 'mood') { const md = MOODS.find(m => m[0] === mood) || ['', '', '']; return `<div class="empty"><b>No ${esc(md[1] + ' ' + md[2])} videos yet</b><p>Try another mood, or post the first one!</p><button class="go" data-act="mood">Pick another mood</button><button class="ghost" data-nav="upload">+ Post a video</button></div>`; }
   const tl = (TOPICS.find(t => t[0] === topic) || [0, ''])[1];
   return `<div class="empty"><b>${topic === 'foryou' || feedMode !== 'topic' ? 'No videos yet' : 'No ' + esc(tl) + ' videos yet'}</b><p>Be the first! Post a short video you made: funny, food, sports, faith, anything.</p><button class="go" data-nav="upload">+ Post a video</button>${topic !== 'foryou' && feedMode === 'topic' ? '<button class="ghost" data-topic="foryou">See all videos</button>' : ''}</div>`;
 }
@@ -349,16 +400,25 @@ function activate(el) {
   cur = el;
   const vEl = el.querySelector('video');
   load(el); load(el.nextElementSibling); load(el.nextElementSibling && el.nextElementSibling.nextElementSibling);
-  vEl.muted = muted; vEl.currentTime = 0;
+  const ev = vidOf(el), E = cleanEdits(ev && ev.edits), t0 = E.trim ? E.trim[0] : 0;
+  vEl.muted = muted; vEl.currentTime = t0; vEl.playbackRate = E.speed || 1; vEl.volume = E.vvol == null ? 1 : E.vvol;
+  vEl.onplay = () => { if (E.music && cur === el) Music.play(E.music, E.mvol); };
+  vEl.onpause = () => { if (cur === el) Music.stop(); };
+  if (!E.music) Music.stop();
+  let lastT = t0;
   el.dataset.start = Date.now();
   if (view === 'home') vEl.play().catch(() => { vEl.muted = true; muted = true; soundBtn(); vEl.play().catch(() => {}); });
   const p = el.querySelector('.prog i');
-  vEl.ontimeupdate = () => { if (vEl.duration) p.style.width = (vEl.currentTime / vEl.duration * 100) + '%'; const v = vidOf(el); if (v && !viewed.has(v.id) && vEl.currentTime > 2) { viewed.add(v.id); if (sb) sb.rpc('video_view', { vid: v.id }).then(() => {}, () => {}); } };
+  vEl.ontimeupdate = () => {
+    if (E.trim && vEl.currentTime >= E.trim[1]) { vEl.currentTime = E.trim[0]; lastT = E.trim[0]; if (E.music) Music.play(E.music, E.mvol); return; }
+    if (vEl.currentTime < lastT - 0.5 && E.music) Music.play(E.music, E.mvol);
+    lastT = vEl.currentTime;
+    if (vEl.duration) p.style.width = (vEl.currentTime / vEl.duration * 100) + '%'; const v = vidOf(el); if (v && !viewed.has(v.id) && vEl.currentTime > 2) { viewed.add(v.id); if (sb) sb.rpc('video_view', { vid: v.id }).then(() => {}, () => {}); } };
   const v = vidOf(el); if (v) history.replaceState(null, '', '#v' + v.id);
   if (!el.nextElementSibling && feedMode !== 'list') moreSlides();
 }
 function leave(el) {
-  const vEl = el.querySelector('video'), v = vidOf(el); vEl.pause();
+  const vEl = el.querySelector('video'), v = vidOf(el); vEl.onpause = null; vEl.pause(); Music.stop();
   if (!v) return;
   const t = (Date.now() - Number(el.dataset.start || Date.now())) / 1000, d = vEl.duration || v.duration || 10;
   if (t > Math.min(d * 0.8, 20)) bump(v, 1); else if (t < 1.5) bump(v, -0.3);
@@ -373,7 +433,7 @@ function moreSlides() {
   feed.querySelectorAll('.slide').forEach((s, k) => { if (k >= start) io.observe(s); });
 }
 function soundBtn() { const b = $('#sound'); b.textContent = muted ? '🔇 Tap for sound' : '🔊'; b.setAttribute('aria-label', muted ? 'Turn sound on' : 'Mute'); b.hidden = view !== 'home'; }
-function setMuted(m) { muted = m; document.querySelectorAll('#feed video').forEach(v => v.muted = m); soundBtn(); }
+function setMuted(m) { muted = m; if (!m) Music.unlock(); Music.setMute(m); document.querySelectorAll('#feed video').forEach(v => v.muted = m); soundBtn(); }
 
 /* ---------- data ---------- */
 async function loadPool() {
@@ -413,6 +473,7 @@ function show(v) {
   $('#topbar').hidden = v !== 'home';
   const onNav = v === 'home' && feedMode === 'following' ? 'following' : v;
   document.querySelectorAll('#bnav [data-nav]').forEach(b => { b.classList.toggle('on', b.dataset.nav === onNav); if (b.dataset.nav === onNav) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  Music.stop();
   if (v !== 'home') document.querySelectorAll('#feed video').forEach(x => x.pause());
   else if (cur) { const vEl = cur.querySelector('video'); vEl.play().catch(() => {}); }
   soundBtn();
@@ -484,6 +545,7 @@ async function renderMe(uid) {
     <h3>${mine ? 'My videos' : 'Videos'}</h3>${gridHTML(vids, 'prof')}
     ${mine ? '<p class="note">To delete one of your videos, open it and tap ⋯ → Delete.</p>' : ''}
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
+    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label>` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
 }
@@ -521,7 +583,7 @@ function renderUpload() {
   if (!me) { b.innerHTML = `<p class="note">Log in to post videos. You must be 13 or older.</p><div class="row" style="justify-content:flex-start;margin-top:12px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div>`; return; }
   if (myProfile && myProfile.banned) { b.innerHTML = '<p class="msg">This account is banned and cannot post.</p>'; return; }
   const st = !up ? '' : up.busy ? '<p class="note">Checking your video for safety…</p>' : up.ok ? `<p class="msg ok">Ready to post (${Math.round(up.dur)} sec${up.q ? ' · ' + (up.q >= 1080 ? 'Full HD ✓' : up.q >= 720 ? 'HD ✓' : up.q + 'p') : ''}).</p>${up.q && up.q < 720 ? '<p class="note">Tip: this video is low quality. Record in HD (1080p) and hold the phone upright for the clearest, full-screen video.</p>' : ''}` : `<p class="msg">${esc(up.err)}</p>`;
-  b.innerHTML = `${up ? `<div class="prevbox"><video src="${up.url}" muted playsinline loop autoplay></video></div>` : `<button class="pick" data-act="pick">📹 Choose a video<small>Hold your phone upright and record in HD for a clear, full-screen video · up to ${MAX_SEC / 60} minutes · max ${MAX_MB} MB</small></button>`}
+  b.innerHTML = `${up && up.ok && ed ? `<h3 style="margin-top:0">✨ Edit your video</h3>` + edPrevHTML() : up ? `<div class="prevbox"><video src="${up.url}" muted playsinline loop autoplay></video></div>` : `<button class="pick" data-act="pick">📹 Choose a video<small>Hold your phone upright and record in HD for a clear, full-screen video · up to ${MAX_SEC / 60} minutes · max ${MAX_MB} MB</small></button>`}
     ${st}${up ? '<div class="row" style="justify-content:flex-start"><button class="ghost" data-act="pick">Choose another</button></div>' : ''}
     <label for="cap" style="display:block;font-weight:700;margin:16px 0 6px">Caption</label>
     <textarea id="cap" class="inp" maxlength="300" placeholder="Say something. Add #tags so people can find it">${esc(($('#cap') || {}).value || '')}</textarea>
@@ -531,11 +593,12 @@ function renderUpload() {
     <p class="msg" id="upMsg" role="alert"></p>
     <button class="go" style="width:100%" id="upGo" data-act="post">Post</button>
     <input type="file" id="upFile" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>`;
+  if (up && up.ok && ed) { edApply(); const v = $('#edVid'); if (v) v.ontimeupdate = edTimeCheck; }
 }
 async function pickFile(f) {
   if (up && up.url) URL.revokeObjectURL(up.url);
   const url = URL.createObjectURL(f);
-  up = { file: f, url, busy: true, ok: false };
+  up = { file: f, url, busy: true, ok: false }; ed = newEdits(); edTab = 'text'; Music.stop();
   renderUpload();
   const fail = m => { if (up && up.url === url) { up.busy = false; up.ok = false; up.err = m; renderUpload(); } };
   try {
@@ -585,11 +648,11 @@ async function postVideo() {
     await xhrUpload(base + '.' + ext, up.file, up.file.type, p => bar.firstElementChild.style.width = Math.round(p * 95) + '%');
     let poster = null;
     if (up.poster) { try { await xhrUpload(base + '.jpg', up.poster, 'image/jpeg'); poster = base + '.jpg'; } catch (e) {} }
-    const { data, error } = await sb.from('videos').insert({ path: base + '.' + ext, poster, caption: cap, topic: upTopic, tags: tagsIn(cap), duration: Math.round(up.dur * 10) / 10 }).select(SEL).single();
+    const { data, error } = await sb.from('videos').insert({ path: base + '.' + ext, poster, caption: cap, topic: upTopic, tags: tagsIn(cap), duration: Math.round(up.dur * 10) / 10, edits: Object.keys(cleanEdits(ed)).length ? cleanEdits(ed) : null }).select(SEL).single();
     if (error) { try { await sb.storage.from('videos').remove([base + '.' + ext, base + '.jpg']); } catch (e) {} throw error; }
     bar.firstElementChild.style.width = '100%';
     if (up.url) URL.revokeObjectURL(up.url);
-    up = null; upTopic = ''; $('#cap').value = '';
+    up = null; ed = null; upTopic = ''; $('#cap').value = ''; Music.stop();
     pool.unshift(data);
     toast('Posted! 🎉');
     openList([data, ...buildList().filter(x => x.id !== data.id)], data.id, 'Your video');
@@ -597,6 +660,236 @@ async function postVideo() {
     msg.textContent = e.message || 'Could not post. Try again.'; btn.disabled = false; btn.textContent = 'Post';
   }
 }
+
+/* ---------- Chatter Sounds: original music made inside the app (no copyright, free) ---------- */
+const SOUNDS = [['happy','😄','Happy Day'],['chill','🌙','Chill Lo-fi'],['sad','🌧️','Soft Piano'],['epic','🔥','Epic'],['funny','🤪','Bouncy Fun'],['desi','🪘','Desi Beat'],['party','🎉','Party'],['drums','🥁','Drums Only (daf)']];
+const soundName = id => { const s = SOUNDS.find(x => x[0] === id); return s ? s[1] + ' ' + s[2] : ''; };
+const Music = (() => {
+  let ctx = null, out = null, timer = null, cur = null, next = 0, bar = 0, vol = 0.8, mute = false;
+  const N = n => 440 * Math.pow(2, (n - 69) / 12);
+  function ac() {
+    if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+  let nb = null;
+  function noise() { if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = ctx.createBufferSource(); s.buffer = nb; return s; }
+  function env(g, t, a, p, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+  function tone(type, f, t, d, p, f2) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); env(g, t, 0.005, p, d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05); }
+  function soft(type, f, t, d, p, ft) { const o = ctx.createOscillator(), g = ctx.createGain(), q = ctx.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = ft; o.type = type; o.frequency.value = f; env(g, t, 0.06, p, d); o.connect(q); q.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.1); }
+  function nz(t, d, p, ty, ff) { const s = noise(), g = ctx.createGain(), q = ctx.createBiquadFilter(); q.type = ty; q.frequency.value = ff; env(g, t, 0.002, p, d); s.connect(q); q.connect(g); g.connect(out); s.start(t); s.stop(t + d + 0.05); }
+  const kick = (t, p = 0.9) => tone('sine', 150, t, 0.25, p, 45), snare = (t, p = 0.3) => nz(t, 0.15, p, 'bandpass', 1800), hat = (t, p = 0.1) => nz(t, 0.04, p, 'highpass', 7000);
+  const clap = t => { nz(t, 0.08, 0.28, 'bandpass', 1200); nz(t + 0.02, 0.12, 0.22, 'bandpass', 1300); };
+  const tom = (t, f = 110, p = 0.6) => tone('sine', f, t, 0.4, p, f * 0.5);
+  const pluck = (n, t, p = 0.16, d = 0.25) => tone('triangle', N(n), t, d, p), sq = (n, t, p = 0.07, d = 0.14) => tone('square', N(n), t, d, p), bass = (n, t, d = 0.3, p = 0.32) => tone('triangle', N(n), t, d, p);
+  const piano = (n, t, p = 0.2, d = 1.5) => { tone('sine', N(n), t, d, p); tone('sine', N(n) * 2, t, d * 0.5, p * 0.22); };
+  const pad = (ns, t, d, p = 0.045, ft = 900) => ns.forEach(n => soft('sawtooth', N(n), t, d, p, ft));
+  const C = [60, 64, 67], G = [55, 59, 62], Am = [57, 60, 64], F = [53, 57, 60], Dm = [50, 53, 57], Bb = [46, 50, 53], Em = [52, 55, 59];
+  const T = {
+    happy: { bpm: 118, bar(t, b, e) { const ch = [C, G, Am, F][b % 4]; for (let i = 0; i < 8; i++) { if (i % 2 === 0) kick(t + i * e); else hat(t + i * e); pluck(ch[i % 3] + 12, t + i * e); } snare(t + 2 * e); snare(t + 6 * e); [0, 3, 4, 7].forEach(i => bass(ch[0] - 12, t + i * e, 0.2)); } },
+    chill: { bpm: 78, bar(t, b, e) { const ch = [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [57, 60, 64, 67]][b % 4]; pad(ch, t, 8 * e, 0.03, 700); kick(t, 0.6); kick(t + 5 * e, 0.5); snare(t + 2 * e, 0.15); snare(t + 6 * e, 0.15); for (let i = 0; i < 8; i++) hat(t + i * e + (i % 2 ? e * 0.12 : 0), 0.05); piano(ch[3] + 12, t + 3 * e, 0.1); piano(ch[2] + 12, t + 6 * e, 0.08); bass(ch[0] - 12, t, 1.2, 0.25); } },
+    sad: { bpm: 70, bar(t, b, e) { const ch = [Am, F, C, G][b % 4]; [0, 1, 2, 1, 0, 1, 2, 1].forEach((k, i) => piano(ch[k] + 12, t + i * e, 0.13, 1.2)); piano(ch[0] - 12, t, 0.18, 3); if (b % 2) piano(ch[2] + 24, t + 4 * e, 0.07, 1.5); } },
+    epic: { bpm: 88, bar(t, b, e) { const ch = [Dm, Bb, C, Dm][b % 4]; pad(ch.concat(ch.map(n => n + 12)), t, 8 * e, 0.035, 1600); [0, 3, 6].forEach(i => tom(t + i * e, 95)); tom(t + 7 * e, 140, 0.4); kick(t); kick(t + 4 * e); bass(ch[0] - 24, t, 8 * e * 0.9, 0.35); snare(t + 4 * e, 0.25); } },
+    funny: { bpm: 140, bar(t, b, e) { const r = [60, 67, 65, 67][b % 4], mel = [72, 76, 79, 76, 74, 72, 69, 67]; for (let i = 0; i < 8; i++) { bass(i % 2 ? r - 5 : r - 12, t + i * e, 0.09, 0.3); if (i !== 3 && i !== 7) sq(mel[(i + b) % 8], t + i * e, 0.05, 0.08); } kick(t, 0.6); snare(t + 4 * e, 0.2); if (b % 2) tone('sine', 300, t + 6 * e, 0.35, 0.18, 900); } },
+    desi: { bpm: 100, bar(t, b, e) { const sc = [60, 61, 64, 65, 67, 68, 71, 72], pat = [0, 2, 3, 4, 3, 2, 1, 0]; pad([48, 55], t, 8 * e, 0.025, 600); [0, 3, 6].forEach(i => tom(t + i * e, 100, 0.55)); [2, 5, 7].forEach(i => nz(t + i * e, 0.06, 0.3, 'bandpass', 2600)); for (let i = 0; i < 8; i += (b % 2 ? 1 : 2)) pluck(sc[pat[(i + b) % 8]] + 12, t + i * e, 0.12, 0.3); } },
+    party: { bpm: 124, bar(t, b, e) { const ch = [Am, F, C, G][b % 4]; for (let i = 0; i < 8; i++) { if (i % 2 === 0) kick(t + i * e); else { hat(t + i * e, 0.14); ch.forEach(n => sq(n + 12, t + i * e, 0.035, 0.1)); bass(ch[0] - 12, t + i * e, 0.15, 0.3); } } clap(t + 2 * e); clap(t + 6 * e); } },
+    drums: { bpm: 96, bar(t, b, e) { [0, 3, 4].forEach(i => tone('sine', 90, t + i * e, 0.3, 0.7, 60)); [2, 5, 6, 7].forEach(i => nz(t + i * e, 0.07, i === 7 ? 0.2 : 0.32, 'bandpass', 2500)); if (b % 4 === 3) [6.5, 7.5].forEach(i => nz(t + i * e, 0.05, 0.2, 'bandpass', 2800)); } }
+  };
+  function tick() {
+    if (!cur || !ctx) return;
+    const tr = T[cur], e = 60 / tr.bpm / 2;
+    while (next < ctx.currentTime + 0.4) { try { tr.bar(next, bar, e); } catch (er) {} next += 8 * e; bar++; }
+  }
+  function stop() {
+    clearInterval(timer); timer = null; cur = null;
+    if (out && ctx) { const o = out; try { o.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } catch (e) {} setTimeout(() => { try { o.disconnect(); } catch (e) {} }, 400); out = null; }
+  }
+  function play(id, v) {
+    stop();
+    if (!id || !T[id] || !ac()) return;
+    vol = v == null ? 0.8 : v;
+    out = ctx.createGain(); out.gain.value = mute ? 0 : vol * 0.8; out.connect(ctx.destination);
+    cur = id; next = ctx.currentTime + 0.06; bar = 0; tick(); timer = setInterval(tick, 120);
+  }
+  return {
+    play, stop, unlock() { ac(); },
+    setMute(m) { mute = m; if (out && ctx) out.gain.setTargetAtTime(m ? 0 : vol * 0.8, ctx.currentTime, 0.03); },
+    setVol(v) { vol = v; if (out && ctx && !mute) out.gain.setTargetAtTime(vol * 0.8, ctx.currentTime, 0.03); },
+    get playing() { return cur; }
+  };
+})();
+
+/* ---------- text, filters and other edits (saved as settings, applied while playing, so the video keeps full quality) ---------- */
+const FILTERS = [['none', 'Original', ''], ['bright', 'Bright', 'brightness(1.15) contrast(1.05)'], ['vivid', 'Vivid', 'saturate(1.6) contrast(1.1)'], ['warm', 'Warm', 'sepia(.25) saturate(1.3) hue-rotate(-10deg)'], ['cool', 'Cool', 'saturate(1.1) hue-rotate(15deg) brightness(1.05)'], ['vintage', 'Vintage', 'sepia(.5) contrast(.9) brightness(1.05)'], ['bw', 'Black & white', 'grayscale(1) contrast(1.1)'], ['dream', 'Dreamy', 'brightness(1.1) saturate(1.2) blur(.4px)']];
+const filterCss = k => (FILTERS.find(f => f[0] === k) || FILTERS[0])[2];
+const TXT_COLORS = ['#ffffff', '#ffd60a', '#fe2c55', '#25f4ee', '#2ecc71', '#000000'];
+const TXT_BG = ['none', 'dark', 'light'];
+function cleanEdits(e) {
+  if (!e || typeof e !== 'object') return {};
+  const o = {};
+  if (Array.isArray(e.texts)) o.texts = e.texts.slice(0, 5).map(t => ({ t: String(t.t || '').slice(0, 80), x: Math.max(5, Math.min(95, +t.x || 50)), y: Math.max(5, Math.min(95, +t.y || 50)), s: [1, 2, 3].includes(+t.s) ? +t.s : 2, c: TXT_COLORS.includes(t.c) ? t.c : '#ffffff', b: TXT_BG.includes(t.b) ? t.b : 'none' })).filter(t => t.t.trim());
+  if (SOUNDS.some(s => s[0] === e.music)) { o.music = e.music; o.mvol = Math.max(0, Math.min(1, e.mvol == null ? 0.8 : +e.mvol)); }
+  if (e.vvol != null) o.vvol = Math.max(0, Math.min(1, +e.vvol));
+  if (FILTERS.some(f => f[0] === e.filter) && e.filter !== 'none') o.filter = e.filter;
+  if (Array.isArray(e.trim) && e.trim.length === 2 && +e.trim[1] > +e.trim[0]) o.trim = [Math.max(0, +e.trim[0]), +e.trim[1]];
+  if ([0.5, 1.5, 2].includes(+e.speed)) o.speed = +e.speed;
+  return o;
+}
+function ovlHTML(e, edit) {
+  e = cleanEdits(e);
+  if (!e.texts || !e.texts.length) return edit ? '<div class="ovl edit"></div>' : '';
+  return `<div class="ovl${edit ? ' edit' : ''}">${e.texts.map((t, i) => `<span class="otx s${t.s} b-${t.b}" data-ti="${i}" style="left:${t.x}%;top:${t.y}%;color:${t.c}">${esc(t.t)}</span>`).join('')}</div>`;
+}
+
+/* ---------- editor ---------- */
+let ed = null, edTab = 'text', edTxt = { c: '#ffffff', b: 'none', s: 2 };
+function newEdits() { return { texts: [], music: null, mvol: 0.8, vvol: 1, filter: 'none', trim: null, speed: 1 }; }
+function edPrevHTML() {
+  return `<div class="edprev" id="edPrev"><video id="edVid" src="${up.url}" muted playsinline loop autoplay></video>${ovlHTML(ed, true)}<button type="button" class="edplay" data-act="edsound" aria-label="Preview with sound">🔊 Preview with sound</button></div>
+  <div class="edtools" role="tablist">${[['text', 'Aa', 'Text'], ['music', '♪', 'Music'], ['filter', '🎨', 'Filter'], ['trim', '✂️', 'Trim'], ['speed', '⏩', 'Speed'], ['vol', '🔊', 'Volume']].map(([k, i, l]) => `<button type="button" role="tab" aria-selected="${edTab === k}" class="${edTab === k ? 'on' : ''}" data-edtab="${k}"><b>${i}</b>${l}</button>`).join('')}</div>
+  <div class="edpanel" id="edPanel">${edPanelHTML()}</div>`;
+}
+function edPanelHTML() {
+  const d = up.dur || 10, tr = ed.trim || [0, d];
+  if (edTab === 'text') return `<div class="edrow"><input id="edTxtIn" class="inp" maxlength="80" placeholder="Type words to show on your video"><button type="button" class="go" data-act="edaddtxt">Add</button></div>
+    <div class="edrow">${TXT_COLORS.map(c => `<button type="button" class="sw${edTxt.c === c ? ' on' : ''}" style="background:${c}" data-txtc="${c}" aria-label="Text color ${c}"></button>`).join('')}</div>
+    <div class="chips"><button type="button" data-txtb="none" class="${edTxt.b === 'none' ? 'on' : ''}">Plain</button><button type="button" data-txtb="dark" class="${edTxt.b === 'dark' ? 'on' : ''}">Dark box</button><button type="button" data-txtb="light" class="${edTxt.b === 'light' ? 'on' : ''}">Light box</button><button type="button" data-txts="1" class="${edTxt.s === 1 ? 'on' : ''}">Small</button><button type="button" data-txts="2" class="${edTxt.s === 2 ? 'on' : ''}">Medium</button><button type="button" data-txts="3" class="${edTxt.s === 3 ? 'on' : ''}">Big</button></div>
+    ${ed.texts.length ? `<p class="note">Drag words on the video to move them.</p><div class="chips">${ed.texts.map((t, i) => `<button type="button" data-deltxt="${i}" aria-label="Remove text ${esc(t.t)}">✕ ${esc(t.t.slice(0, 20))}</button>`).join('')}</div>` : '<p class="note">Up to 5 texts. Drag them anywhere on the video.</p>'}`;
+  if (edTab === 'music') return `<p class="note">Original music made by Chatter. Free to use, no copyright problems.</p><div class="snds">${[['', '🔇', 'No music']].concat(SOUNDS).map(([k, i, l]) => `<button type="button" data-snd="${k}" class="${(ed.music || '') === k ? 'on' : ''}"><b>${i}</b>${l}</button>`).join('')}</div>`;
+  if (edTab === 'filter') return `<div class="chips">${FILTERS.map(([k, l]) => `<button type="button" data-flt="${k}" class="${ed.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  if (edTab === 'trim') return `<p class="note">Keep only the best part. Showing <b id="trimLbl">${tr[0].toFixed(1)}s – ${tr[1].toFixed(1)}s</b> (${(tr[1] - tr[0]).toFixed(1)} sec)</p>
+    <label class="rng">Start<input type="range" id="trimA" min="0" max="${d.toFixed(1)}" step="0.1" value="${tr[0]}"></label><label class="rng">End<input type="range" id="trimB" min="0" max="${d.toFixed(1)}" step="0.1" value="${tr[1]}"></label>`;
+  if (edTab === 'speed') return `<div class="chips">${[0.5, 1, 1.5, 2].map(s => `<button type="button" data-spd="${s}" class="${ed.speed === s ? 'on' : ''}">${s === 1 ? 'Normal' : s + 'x'}</button>`).join('')}</div>`;
+  return `<label class="rng">Video sound<input type="range" id="vvol" min="0" max="1" step="0.05" value="${ed.vvol}"></label><label class="rng">Music<input type="range" id="mvol" min="0" max="1" step="0.05" value="${ed.mvol}" ${ed.music ? '' : 'disabled'}></label>${ed.music ? '' : '<p class="note">Pick music first to change its volume.</p>'}`;
+}
+function edApply() {
+  const v = $('#edVid'); if (!v) return;
+  v.style.filter = filterCss(ed.filter); v.playbackRate = ed.speed; v.volume = ed.vvol;
+  const o = $('#edPrev .ovl'); if (o) o.outerHTML = ovlHTML(ed, true);
+}
+function edRefresh() { const p = $('#edPanel'); if (p) p.innerHTML = edPanelHTML(); document.querySelectorAll('[data-edtab]').forEach(b => { b.classList.toggle('on', b.dataset.edtab === edTab); b.setAttribute('aria-selected', b.dataset.edtab === edTab); }); edApply(); }
+function edTimeCheck() {
+  const v = $('#edVid'); if (!v || !ed) return;
+  const tr = ed.trim; if (tr && (v.currentTime >= tr[1] || v.currentTime < tr[0] - 0.3)) { v.currentTime = tr[0]; if (ed.music && !v.muted) Music.play(ed.music, ed.mvol); }
+}
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest('#edPrev .otx'); if (!t) return;
+  e.preventDefault(); drag = { i: +t.dataset.ti, el: t }; t.setPointerCapture && t.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const r = $('#edPrev').getBoundingClientRect();
+  const x = Math.max(5, Math.min(95, (e.clientX - r.left) / r.width * 100)), y = Math.max(5, Math.min(95, (e.clientY - r.top) / r.height * 100));
+  const tx = ed.texts[drag.i]; if (!tx) return; tx.x = Math.round(x * 10) / 10; tx.y = Math.round(y * 10) / 10;
+  drag.el.style.left = tx.x + '%'; drag.el.style.top = tx.y + '%';
+});
+document.addEventListener('pointerup', () => { drag = null; });
+document.addEventListener('input', e => {
+  const id = e.target.id; if (!ed) return;
+  if (id === 'trimA' || id === 'trimB') {
+    let a = +$('#trimA').value, b = +$('#trimB').value;
+    if (b - a < 1) { if (id === 'trimA') a = Math.max(0, b - 1); else b = Math.min(up.dur, a + 1); $('#trimA').value = a; $('#trimB').value = b; }
+    ed.trim = a <= 0.05 && b >= up.dur - 0.05 ? null : [a, b];
+    $('#trimLbl').textContent = a.toFixed(1) + 's – ' + b.toFixed(1) + 's';
+    const v = $('#edVid'); if (v) v.currentTime = id === 'trimA' ? a : Math.max(a, b - 1);
+  }
+  if (id === 'vvol') { ed.vvol = +e.target.value; edApply(); }
+  if (id === 'mvol') { ed.mvol = +e.target.value; Music.setVol(ed.mvol); }
+});
+function edClick(t) {
+  const tb = t.closest('[data-edtab]'); if (tb) { edTab = tb.dataset.edtab; edRefresh(); return true; }
+  if (t.closest('[data-act=edaddtxt]')) {
+    const inp = $('#edTxtIn'), s = inp.value.trim(); if (!s) { inp.focus(); return true; }
+    if (BAD.test(s)) { toast('Those words are not allowed.'); return true; }
+    if (ed.texts.length >= 5) { toast('Up to 5 texts.'); return true; }
+    ed.texts.push({ t: s, x: 50, y: 30 + ed.texts.length * 12, s: edTxt.s, c: edTxt.c, b: edTxt.b }); inp.value = ''; edRefresh(); return true;
+  }
+  const c = t.closest('[data-txtc]'); if (c) { edTxt.c = c.dataset.txtc; const last = ed.texts[ed.texts.length - 1]; if (last) last.c = edTxt.c; edRefresh(); return true; }
+  const bg = t.closest('[data-txtb]'); if (bg) { edTxt.b = bg.dataset.txtb; const last = ed.texts[ed.texts.length - 1]; if (last) last.b = edTxt.b; edRefresh(); return true; }
+  const sz = t.closest('[data-txts]'); if (sz) { edTxt.s = +sz.dataset.txts; const last = ed.texts[ed.texts.length - 1]; if (last) last.s = edTxt.s; edRefresh(); return true; }
+  const dl = t.closest('[data-deltxt]'); if (dl) { ed.texts.splice(+dl.dataset.deltxt, 1); edRefresh(); return true; }
+  const sn = t.closest('[data-snd]'); if (sn) { ed.music = sn.dataset.snd || null; Music.unlock(); if (ed.music) Music.play(ed.music, ed.mvol); else Music.stop(); const v = $('#edVid'); if (v && ed.trim) v.currentTime = ed.trim[0]; edRefresh(); return true; }
+  const fl = t.closest('[data-flt]'); if (fl) { ed.filter = fl.dataset.flt; edRefresh(); return true; }
+  const sp = t.closest('[data-spd]'); if (sp) { ed.speed = +sp.dataset.spd; edRefresh(); return true; }
+  if (t.closest('[data-act=edsound]')) {
+    const v = $('#edVid'), b = t.closest('[data-act=edsound]'); Music.unlock();
+    if (v.muted) { v.muted = false; v.currentTime = ed.trim ? ed.trim[0] : 0; v.play().catch(() => {}); if (ed.music) Music.play(ed.music, ed.mvol); b.textContent = '🔇 Mute preview'; }
+    else { v.muted = true; Music.stop(); b.textContent = '🔊 Preview with sound'; }
+    return true;
+  }
+  return false;
+}
+
+/* ---------- comments (with a kindness check) ---------- */
+const MEAN = /\b(stupid|idiot|dumb|ugly|loser|shut up|hate you|fat|trash|pathetic|worthless|nobody likes you|retard\w*|moron|clown|go away)\b/i;
+let cmVid = null, cmKindOk = '';
+async function openComments(v) {
+  cmVid = v; cmKindOk = '';
+  $('#cmTitle').textContent = (v.comments_count || 0) + ' comment' + (v.comments_count === 1 ? '' : 's');
+  $('#cmList').innerHTML = '<p class="note">Loading…</p>'; $('#cmMsg').textContent = '';
+  $('#cmIn').placeholder = me ? 'Add a kind comment…' : 'Log in to comment';
+  $('#cmModal').hidden = false;
+  const { data, error } = await sb.from('video_comments').select('id,user_id,text,created_at,hidden,profiles!video_comments_user_id_fkey(username,display_name)').eq('video_id', v.id).order('created_at', { ascending: true }).limit(300);
+  if (cmVid !== v) return;
+  if (error) { $('#cmList').innerHTML = '<p class="note">Comments did not load. Try again.</p>'; return; }
+  renderComments(data || []);
+}
+let cmRows = [];
+function renderComments(rows) {
+  cmRows = rows;
+  const canDel = c => c.user_id === me || (cmVid && cmVid.user_id === me) || (myProfile && myProfile.is_admin);
+  $('#cmList').innerHTML = rows.length ? rows.map(c => `<div class="cm" data-cid="${c.id}">${avHTML(c.user_id, nameOf(c))}<div class="cmb"><b>${esc(nameOf(c))}</b> <small>@${esc(prof(c).username || '')} · ${ago(c.created_at)}</small><p>${esc(c.text)}</p>
+    <div class="cma"><button data-cact="tr">Translate</button>${c.user_id !== me ? '<button data-cact="rep">Report</button>' : ''}${canDel(c) ? '<button data-cact="del">Delete</button>' : ''}</div></div></div>`).join('') : '<p class="note" style="text-align:center;padding:20px 0">No comments yet. Say something nice! 💬</p>';
+  $('#cmTitle').textContent = rows.length + ' comment' + (rows.length === 1 ? '' : 's');
+}
+async function postComment() {
+  const inp = $('#cmIn'), t = inp.value.trim(), msg = $('#cmMsg'); msg.className = 'msg';
+  if (!t || !cmVid) return;
+  if (needLogin()) return;
+  if (BAD.test(t)) { msg.textContent = 'That comment has words that are not allowed.'; return; }
+  if (MEAN.test(t) && cmKindOk !== t) { cmKindOk = t; msg.className = 'msg kind'; msg.textContent = '💛 This might hurt someone. Change it, or tap Post again to post anyway.'; return; }
+  const btn = $('#cmGo'); btn.disabled = true;
+  const { data, error } = await sb.from('video_comments').insert({ video_id: cmVid.id, text: t }).select('id,user_id,text,created_at,hidden,profiles!video_comments_user_id_fkey(username,display_name)').single();
+  btn.disabled = false;
+  if (error) { msg.textContent = /not allowed/.test(error.message) ? 'That comment has words that are not allowed.' : 'Could not post your comment.'; return; }
+  inp.value = ''; cmKindOk = ''; msg.textContent = '';
+  cmVid.comments_count = (cmVid.comments_count || 0) + 1; updCmCount(cmVid);
+  renderComments(cmRows.concat(data)); const l = $('#cmList'); l.scrollTop = l.scrollHeight;
+  bump(cmVid, 2);
+}
+function updCmCount(v) { document.querySelectorAll(`.slide[data-id="${v.id}"] .cc`).forEach(x => x.textContent = fmtN(v.comments_count || 0)); }
+async function commentAct(a, id) {
+  const c = cmRows.find(x => x.id === id); if (!c) return;
+  if (a === 'tr') { window.open(trUrl(c.text), '_blank', 'noopener'); return; }
+  if (needLogin()) return;
+  if (a === 'rep') { const { error } = await sb.from('video_comment_reports').insert({ comment_id: id }); toast(error ? (/duplicate/.test(error.message) ? 'You already reported this comment.' : 'Could not report.') : 'Thanks. Comments with several reports are hidden.'); return; }
+  if (a === 'del') {
+    const { error } = await sb.from('video_comments').delete().eq('id', id);
+    if (error) { toast('Could not delete.'); return; }
+    cmVid.comments_count = Math.max(0, (cmVid.comments_count || 1) - 1); updCmCount(cmVid);
+    renderComments(cmRows.filter(x => x.id !== id));
+  }
+}
+const trUrl = t => 'https://translate.google.com/?sl=auto&tl=' + encodeURIComponent((navigator.language || 'en').split('-')[0]) + '&op=translate&text=' + encodeURIComponent(String(t).slice(0, 2000));
+
+/* ---------- mood picker: pick how you feel, get matching videos ---------- */
+const MOODS = [['laugh', '😂', 'Laugh', ['funny', 'animals', 'dance']], ['relax', '😌', 'Relax', ['travel', 'music', 'life', 'animals']], ['learn', '🧠', 'Learn something', ['learn', 'news', 'cars']], ['faith', '🙏', 'Faith & peace', ['faith']], ['hungry', '😋', 'Hungry', ['food']], ['hype', '💪', 'Hype me up', ['sports', 'gaming', 'dance', 'music']], ['feel', '💕', 'In my feelings', ['love', 'sad']], ['news', '🌍', 'What is happening', ['news', 'politics']]];
+let mood = null;
+function moodSheet() {
+  $('#moreTitle').textContent = 'How do you feel right now?';
+  $('#moreOpts').innerHTML = `<div class="moods">${MOODS.map(([k, i, l]) => `<button data-mood="${k}" class="${mood === k && feedMode === 'mood' ? 'on' : ''}"><b>${i}</b>${l}</button>`).join('')}</div>`;
+  $('#moreModal').hidden = false;
+}
+
+/* ---------- healthy watching: gentle break reminder ---------- */
+let watchSec = 0;
+setInterval(() => {
+  if (view !== 'home' || !cur || document.hidden) return;
+  const v = cur.querySelector('video'); if (!v || v.paused) return;
+  watchSec += 5;
+  if (ls.get('ch_break', true) && watchSec >= 25 * 60 && $('#breakModal').hidden) { watchSec = 0; v.pause(); Music.stop(); $('#breakModal').hidden = false; }
+}, 5000);
 
 /* ---------- auth ---------- */
 function openAuth(signup) {
@@ -688,6 +981,7 @@ function moreMenu(v) {
   $('#moreTitle').textContent = 'Video options';
   $('#moreOpts').innerHTML = `${mine || admin ? `<button data-mact="del">🗑️ Delete this video</button>` : ''}
     <button data-mact="wa">💬 Share on WhatsApp</button>
+    ${v.caption ? '<button data-mact="tr">🌐 Translate caption</button>' : ''}
     <button data-mact="notint">🙈 Not interested (show fewer like this)</button>
     ${!mine ? `<button data-mact="r:Nudity or sexual">🚩 Report: nudity or sexual</button><button data-mact="r:Violence or dangerous">🚩 Report: violence or dangerous</button><button data-mact="r:Hate or bullying">🚩 Report: hate or bullying</button><button data-mact="r:Child safety">🚩 Report: child safety</button><button data-mact="r:Spam or scam">🚩 Report: spam or scam</button><button data-mact="r:Copyright">©️ Report: copyright (my content)</button><button data-mact="r:False information">🚩 Report: false information</button>` : ''}`;
   $('#moreModal').dataset.id = v.id; $('#moreModal').hidden = false;
@@ -695,6 +989,7 @@ function moreMenu(v) {
 let delArm = 0;
 async function moreAct(a, v) {
   if (a === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent((v.caption || 'Watch this on Chatter').slice(0, 150) + '\n' + APP_URL + '#v' + v.id), '_blank', 'noopener'); return true; }
+  if (a === 'tr') { window.open(trUrl(v.caption || ''), '_blank', 'noopener'); return true; }
   if (a === 'notint') { bump(v, -4); markSeen(v.id); toast('Got it. You\'ll see fewer videos like this.'); return true; }
   if (a === 'del') {
     if (Date.now() - delArm > 4000) { delArm = Date.now(); toast('Tap Delete again to confirm.'); return false; }
@@ -718,6 +1013,10 @@ async function moreAct(a, v) {
 let lastTap = 0, tapT = null;
 document.addEventListener('click', async e => {
   const t = e.target;
+  if (ed && t.closest && t.closest('#upBody') && edClick(t)) return;
+  const md = t.closest('[data-mood]');
+  if (md) { mood = md.dataset.mood; feedMode = 'mood'; $('#moreModal').hidden = true; goHome(); const m = MOODS.find(x => x[0] === mood); toast(m[1] + ' ' + m[2]); return; }
+  const ca = t.closest('[data-cact]'); if (ca) { commentAct(ca.dataset.cact, Number(ca.closest('.cm').dataset.cid)); return; }
   const op = t.closest('[data-open]'); if (op) { e.preventDefault(); const k = op.dataset.open; if (k === 'rules') $('#rulesModal').hidden = false; else openAuth(k === 'signup'); return; }
   if (t.closest('[data-close]')) { t.closest('.modal').hidden = true; return; }
   if (t.classList.contains('modal')) { t.hidden = true; return; }
@@ -758,6 +1057,10 @@ document.addEventListener('click', async e => {
   if (act === 'follow') { e.stopPropagation(); toggleFollow(b.dataset.u); return; }
   if (act === 'profile') { show('me'); renderMe(b.dataset.u === me ? null : b.dataset.u); return; }
   if (act === 'like' && v) { toggleLike(v); return; }
+  if (act === 'comments' && v) { openComments(v); return; }
+  if (act === 'mood') { moodSheet(); return; }
+  if (act === 'breakskip') { $('#breakModal').hidden = true; if (cur) cur.querySelector('video').play().catch(() => {}); return; }
+  if (act === 'breaktake') { $('#breakModal').hidden = true; toast('Enjoy your break 🌿'); return; }
   if (act === 'share' && v) { shareVid(v); return; }
   if (act === 'more' && v) { moreMenu(v); return; }
   if (act === 'exitlist') { feedMode = 'topic'; goHome(); return; }
@@ -772,6 +1075,8 @@ document.addEventListener('click', async e => {
 });
 $('#sound').addEventListener('click', () => { setMuted(!muted); if (cur) cur.querySelector('video').play().catch(() => {}); });
 document.addEventListener('change', e => { if (e.target.id === 'upFile' && e.target.files[0]) pickFile(e.target.files[0]); });
+$('#cmForm').addEventListener('submit', e => { e.preventDefault(); postComment(); });
+document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } });
 $('#sform').addEventListener('submit', e => { e.preventDefault(); $('#sq').blur(); runSearch($('#sq').value); });
 $('#sq').addEventListener('input', e => { if (!e.target.value.trim()) runSearch(''); });
 
@@ -799,7 +1104,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && cur
 window.addEventListener('pagehide', () => { if (cur) leave(cur); });
 
 /* ---------- start ---------- */
-renderTopics(); soundBtn(); $('#feed').innerHTML = emptyHTML();
+Music.setMute(true); renderTopics(); soundBtn(); $('#feed').innerHTML = emptyHTML();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.supabase) { $('#feed').innerHTML = '<div class="empty"><b>Could not connect</b><p>Check your internet and reload.</p></div>'; }
 else {
