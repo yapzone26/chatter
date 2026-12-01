@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#0b1020;--ink:#fff;--mute:rgba(255,255,255,.72);--card:#161d33;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.1);--red:#ff4d6d;--sun:#ffc83d;--teal:#19c3b1;--blue:#25a3ff;--ok:#2ecc71;--nav:58px}
+:root{--bg:#0b1020;--ink:#fff;--mute:rgba(255,255,255,.72);--card:#161d33;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.1);--red:#ff4d6d;--sun:#ffc83d;--teal:#19c3b1;--blue:#25a3ff;--ok:#2ecc71;--nav:58px;--top:104px;--ys:2}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Instrument Sans',system-ui,-apple-system,sans-serif;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -35,16 +35,16 @@ a{color:var(--blue)}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* top topic bar */
-#topbar{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(env(safe-area-inset-top) + 10px) 0 16px;background:linear-gradient(rgba(11,16,32,.85),rgba(11,16,32,.35) 70%,transparent);pointer-events:none}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(env(safe-area-inset-top) + 10px) 0 8px;background:var(--bg);pointer-events:none}
 .brand{display:flex;align-items:center;gap:8px;padding:0 14px 8px;font-size:21px;font-weight:800;letter-spacing:-.3px}.brand img{width:28px;height:28px;border-radius:8px}.brand b span{color:var(--sun)}
 #topics{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 12px;pointer-events:auto}
 #topics::-webkit-scrollbar{display:none}
 #topics button{flex:none;border:1px solid rgba(255,255,255,.16);background:rgba(11,16,32,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:rgba(255,255,255,.85);font-weight:700;font-size:15px;padding:7px 14px;border-radius:999px}
 #topics button.on{background:var(--sun);border-color:var(--sun);color:#0b1020}
 /* feed */
-#feed{position:fixed;inset:0 0 var(--nav) 0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+#feed{position:fixed;inset:var(--top) 0 var(--nav) 0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
 #feed::-webkit-scrollbar{display:none}
-.slide{position:relative;height:calc(100dvh - var(--nav));scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:var(--bg);overflow:hidden;padding:5px 5px 4px}
+.slide{position:relative;height:calc(100dvh - var(--nav) - var(--top));scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:var(--bg);overflow:hidden;padding:5px 5px 4px}
 .frame{position:relative;width:100%;height:100%;overflow:hidden;background:#000;border-radius:20px}
 .frame::after{content:'';position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(transparent,rgba(11,16,32,.75));pointer-events:none;z-index:2}
 .frame .bgwrap{position:absolute;inset:0;overflow:hidden}
@@ -82,7 +82,7 @@ a{color:var(--blue)}
 @keyframes pop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1) translateY(-60px);opacity:0}}
 #sound{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:12px;z-index:21;border:0;background:rgba(0,0,0,.45);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
 #swipehint{position:fixed;left:50%;bottom:calc(var(--nav) + 90px);transform:translateX(-50%);z-index:21;background:rgba(0,0,0,.7);border-radius:14px;padding:10px 16px;font-weight:700;font-size:15px;pointer-events:none;text-align:center}
-.empty{height:calc(100dvh - var(--nav));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px;scroll-snap-align:start}
+.empty{height:calc(100dvh - var(--nav) - var(--top));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px;scroll-snap-align:start}
 .empty b{font-size:22px}.empty p{color:var(--mute);margin:0;max-width:320px;line-height:1.4}
 .go{border:0;background:var(--sun);color:#0b1020;font-weight:800;font-size:17px;border-radius:10px;padding:13px 22px;min-height:48px}
 .go:disabled{opacity:.45}
@@ -140,7 +140,7 @@ textarea.inp{resize:vertical;min-height:80px}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);z-index:60;background:#fff;color:#000;font-weight:700;border-radius:10px;padding:10px 16px;max-width:90vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 /* YouTube shorts */
 .slide .ytimg,.slide .ytbox,.slide .ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;display:block}
-.slide .ytbox{z-index:0;overflow:hidden}.slide .ytbox iframe{background:transparent;width:200%;height:200%;inset:auto;left:0;top:0;transform:scale(.5);transform-origin:0 0}
+.slide .ytbox{z-index:0;overflow:hidden}.slide .ytbox iframe{background:transparent;width:calc(100% * var(--ys));height:calc(100% * var(--ys));inset:auto;left:0;top:0;transform:scale(calc(1 / var(--ys)));transform-origin:0 0}
 .ytb{display:inline-flex;align-items:center;gap:4px;background:#ff0033;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:800}
 .empty .spin{width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -347,6 +347,7 @@ function renderTopics() {
   const md = MOODS.find(m => m[0] === mood);
   $('#topics').innerHTML = `<button data-act="mood" class="moodchip${feedMode === 'mood' ? ' on' : ''}" aria-label="Pick videos by mood">${feedMode === 'mood' && md ? md[1] + ' ' + md[2] : '✨ Mood'}</button>` + TOPICS.map(([k, l]) => `<button data-topic="${k}" class="${feedMode === 'topic' && k === topic ? 'on' : ''}" aria-pressed="${feedMode === 'topic' && k === topic}">${l}</button>`).join('');
   const on = $('#topics .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+  setTop();
 }
 
 /* ---------- build feed ---------- */
@@ -1333,6 +1334,10 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && cur) P(cur).pause(); else if (!document.hidden && cur && view === 'home') P(cur).play(); });
 window.addEventListener('pagehide', () => { if (cur) leave(cur); });
+/* keep the topic bar above the videos (never on top of them) and ask YouTube for sharper video on sharp phone screens */
+function setTop() { const t = $('#topbar'); if (t && !t.hidden && t.offsetHeight) document.documentElement.style.setProperty('--top', t.offsetHeight + 'px'); }
+document.documentElement.style.setProperty('--ys', String(Math.min(3, Math.max(2, Math.round(window.devicePixelRatio || 2)))));
+window.addEventListener('resize', setTop); setTop(); setTimeout(setTop, 500); try { document.fonts && document.fonts.ready.then(setTop); } catch (e) {}
 /* offline message */
 function netState() { $('#offline').hidden = navigator.onLine !== false; }
 window.addEventListener('offline', netState);
