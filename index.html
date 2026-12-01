@@ -289,6 +289,9 @@ textarea.inp{resize:vertical;min-height:80px}
 const SUPABASE_URL = 'https://wghmibtwrbhkhglgfbdo.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_gs9nAfwToaTJPgz6BI8z9A_wn30Mztk';
 const APP_URL = 'https://yapzone26.github.io/chatter/';
+// Raihan's links: paste the full https:// link between the quotes. Buttons stay hidden while empty.
+const SUPPORT_URL = ''; // Ko-fi / Buy Me a Coffee page
+const FB_URL = ''; // Chatter's Facebook page
 const MAX_SEC = 180, MAX_MB = 50;
 const TOPICS = [['foryou','For You'],['funny','Funny'],['sad','Sad'],['love','Love'],['faith','Faith'],['politics','Politics'],['news','News'],['stocks','Stocks'],['weather','Weather'],['food','Food'],['sports','Sports'],['music','Music'],['dance','Dance'],['animals','Animals'],['travel','Travel'],['learn','Learn'],['gaming','Gaming'],['beauty','Beauty'],['cars','Cars'],['life','Daily life'],['other','Other']];
 const POST_TOPICS = TOPICS.filter(t => t[0] !== 'foryou');
@@ -585,6 +588,7 @@ async function refresh(keepPlace) {
     firstLoad = false;
     const my = /^#y([\w-]{11})$/.exec(location.hash);
     if (my) { ytAdd({ vid: my[1], title: 'Shared with you on Chatter', source: 'Shared video' }, 'funny'); pinFirst = ytMap.get('y' + my[1]); }
+    else if (location.hash === '#join') { if (!me) openAuth(true); }
     else dailyCheckIn();
     const m = /^#v(\d+)$/.exec(location.hash);
     if (m) { const id = Number(m[1]); const v = pool.find(x => x.id === id); if (v) { feedMode = 'topic'; topic = 'foryou'; renderTopics(); const rest = buildList().filter(x => x.id !== id); feedMode = 'list'; feedList = [v, ...rest]; renderFeed(id); return; } }
@@ -687,7 +691,9 @@ async function renderMe(uid) {
 }
 function savedHTML() { const l = savedList(); gridLists.saved = l; return `<h3>🔖 Saved (${l.length})</h3>` + (l.length ? gridHTML(l, 'saved') : '<p class="note">Tap the bookmark on any video to save it here. Saved videos stay on this phone.</p>'); }
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
-const footHTML = () => `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.1 · short videos · 13+</p></div>`;
+const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
+const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.1 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
