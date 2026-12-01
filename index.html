@@ -147,6 +147,11 @@ body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=se
 .tlinks a.tfirst{background:var(--blue);color:#fff}
 .tsum{margin-top:12px;font-weight:700;font-size:15px}.tbest{display:block;margin-top:8px;background:var(--blue);color:#fff!important;text-decoration:none;border-radius:14px;padding:14px;text-align:center;font-weight:800;font-size:17px}.tbest small{display:block;font-weight:500;font-size:12px;opacity:.9;margin-top:2px}
 .trend{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.trend button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font-size:14px;min-height:38px}.trend button small{color:var(--mute);margin-left:4px}
+.acts button.saved{color:var(--blue)}
+.mcard{border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 0 12px}.fx label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px;flex:1;min-width:0}.fx input,.fx select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-width:0}.fxrow{display:flex;gap:6px;align-items:flex-end;margin:8px 0}.fxswap{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-width:44px;height:44px;font-size:20px}.fxout{margin:10px 0 6px}.fxres{color:var(--mute);font-size:14px}.fxbig{font-size:28px;font-weight:800;margin:2px 0}
+.metal{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.metal h4{margin:0 0 8px;font-size:16px;display:flex;gap:8px;align-items:center}.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mgrid div{background:var(--soft);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.mgrid span{font-size:12px;color:var(--mute)}.mgrid b{font-size:16px}
+.spchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.spchips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font-size:14px;min-height:38px;white-space:nowrap}.spchips button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.sc{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;color:var(--ink);text-decoration:none}.sc.live{border-color:var(--put)}.scl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:4px;gap:8px}.scl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.livetag{color:#fff;background:var(--put);border-radius:4px;padding:0 6px;font-size:11px}.sct{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:2px 0}.sct b{font-variant-numeric:tabular-nums;text-align:right}.sct.win{font-weight:800}.scs{font-size:13px;color:var(--mute);margin-top:4px}
 .rgn{position:relative;flex:none;display:inline-flex;align-items:center;border:1px solid var(--blue);color:var(--blue);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;white-space:nowrap}.rgn span:after{content:' ▾'}.rgn select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
 .qc{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.qh b{display:block;font-size:17px}.qh small,.qn,.qp small{color:var(--mute)}.qp{margin:6px 0}.qv{font-size:28px;font-weight:700}.qchart{display:block;width:100%;height:150px;margin:6px 0}
 .qr{display:flex;gap:6px;margin:4px 0 8px}.qr button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;font-weight:600}.qr button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.qs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:4px}.qn{display:block;font-size:12px}
@@ -232,6 +237,10 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-saved" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 8.6c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c.6 1.2 1.6 2.2 2.8 2.8l.6-.5c.2-.1.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.6.3-1.5.5-2.6 0-1.8-.8-3.6-2.6-4.4-4.4-.5-1.1-.3-2 0-2.6z" fill="currentColor"/></symbol>
+<symbol id="i-tr" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.6 3 2.5 5.4 5 6.6M11 5c-.6 3.2-3 6-6.5 7.4M13 20l4-9 4 9M14.3 17h5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
@@ -377,7 +386,7 @@ const viewsOf = p => { const st = Array.isArray(p.post_stats) ? p.post_stats[0] 
 let firstLoad = true, signUpMode = true;
 
 const AI_ON = false; // Chatter AI is hidden until the owner adds the ANTHROPIC_API_KEY secret
-const tabsList = () => [['latest','For you'],...(AI_ON ? [['ai','✨ Chatter AI']] : []),['search','Search'],['hot','Hot'],...(me ? [['following','Following']] : []), ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
+const tabsList = () => [['latest','For you'],...(AI_ON ? [['ai','✨ Chatter AI']] : []),['search','Search'],['hot','Hot'],...(me ? [['following','Following']] : []), ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['saved','🔖 Saved'], ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
 const today = () => new Date().toLocaleDateString('en-CA');
 const color = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 const prof = p => p.profiles || {};
@@ -438,7 +447,10 @@ function postHTML(p, isReply) {
   const tr = p.trade;
   let acts = '';
   if (!isReply) acts += `<button data-act="thread" aria-label="Replies"><svg><use href="#i-reply"/></svg>${replies.length || ''}</button>`;
- if (!isReply) acts += `<button data-act="share" aria-label="Share"><svg><use href="#i-share"/></svg></button>`;
+  if (!isReply) acts += `<button data-act="share" aria-label="Share"><svg><use href="#i-share"/></svg></button><button data-act="wa" aria-label="Share on WhatsApp"><svg><use href="#i-wa"/></svg></button>`;
+  const svd = savedIds().has(p.id);
+  acts += `<button data-act="save" class="${svd ? 'saved' : ''}" aria-label="${svd ? 'Remove from saved' : 'Save post'}"><svg><use href="${svd ? '#i-saved' : '#i-save'}"/></svg></button>`;
+  if (p.text && p.text.length > 3) acts += `<button data-act="tr" aria-label="Translate"><svg><use href="#i-tr"/></svg></button>`;
   acts += `<button data-act="like" class="${liked ? 'liked' : ''}" aria-label="Like"><svg><use href="${liked ? '#i-liked' : '#i-like'}"/></svg>${likes.length || ''}</button>`;
   const vc = viewsOf(p);
   acts += (mine || admin) ? `<button data-act="viewers" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</button>` : `<span class="vcount" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</span>`;
@@ -504,10 +516,14 @@ function renderExtras() {
     const t = document.createElement('div'); t.className = 'tv'; box.appendChild(t);
     tvWidget(t, 'ticker-tape', { symbols: TAPE, showSymbolLogo: true, isTransparent: true, displayMode: 'compact', colorTheme: tvTheme(), locale: 'en' });
   }
+  if (key === 'sports') {
+    const sc = document.createElement('div'); sc.className = 'lboard'; sc.innerHTML = '<h3>Live scores</h3>' + scoresHTML(); box.appendChild(sc); fillScores();
+  }
   if (key === 'markets') {
     const rp = document.createElement('div'); rp.className = 'lboard';
     rp.innerHTML = `<div class="smodes" style="padding:8px 0 4px">${regionPicker()}</div>` + (CC !== 'US' ? `<h3>${esc(RG().n)} market</h3><div id="lboard"></div><h3>US and world</h3>` : '');
     box.appendChild(rp); if (CC !== 'US') localBoard($('#lboard'));
+    const mn = document.createElement('div'); mn.className = 'lboard'; mn.innerHTML = '<h3>Currency and gold</h3>' + moneyCardHTML(); box.appendChild(mn); fillMoney();
     const m = document.createElement('div'); m.className = 'tv big'; box.appendChild(m);
     tvWidget(m, 'market-overview', {
       colorTheme: tvTheme(), dateRange: '1D', showChart: true, locale: 'en', width: '100%', height: '100%', isTransparent: true, showSymbolLogo: true,
@@ -1133,6 +1149,102 @@ async function aiSend(text) {
   aiBusy = false;
   if (tab === 'ai') { $('#feed').innerHTML = aiHTML(); aiScroll(); const ta = $('#aiin'); if (ta && !matchMedia('(pointer:coarse)').matches) ta.focus(); }
 }
+/* ===== Money: currency converter + gold & silver ===== */
+const CUR = { US: 'USD', IN: 'INR', BD: 'BDT', PK: 'PKR', NP: 'NPR', LK: 'LKR', GB: 'GBP', IE: 'EUR', CA: 'CAD', MX: 'MXN', BR: 'BRL', AR: 'ARS', CO: 'COP', CL: 'CLP', DE: 'EUR', AT: 'EUR', CH: 'CHF', FR: 'EUR', BE: 'EUR', NL: 'EUR', IT: 'EUR', ES: 'EUR', PT: 'EUR', SE: 'SEK', NO: 'NOK', PL: 'PLN', TR: 'TRY', AE: 'AED', SA: 'SAR', QA: 'QAR', KW: 'KWD', EG: 'EGP', IL: 'ILS', NG: 'NGN', GH: 'GHS', KE: 'KES', ZA: 'ZAR', JP: 'JPY', KR: 'KRW', CN: 'CNY', HK: 'HKD', TW: 'TWD', SG: 'SGD', MY: 'MYR', ID: 'IDR', PH: 'PHP', TH: 'THB', VN: 'VND', AU: 'AUD', NZ: 'NZD' };
+const POPCUR = ['USD', 'INR', 'BDT', 'PKR', 'AED', 'SAR', 'GBP', 'EUR', 'CAD', 'AUD', 'MXN', 'PHP', 'NGN', 'NPR', 'LKR', 'QAR', 'KWD', 'MYR', 'SGD', 'JPY', 'CNY', 'TRY', 'EGP', 'ZAR', 'BRL'];
+const CURNAME = { USD: 'US dollar', INR: 'Indian rupee', BDT: 'Bangladeshi taka', PKR: 'Pakistani rupee', AED: 'UAE dirham', SAR: 'Saudi riyal', GBP: 'British pound', EUR: 'Euro', CAD: 'Canadian dollar', AUD: 'Australian dollar', MXN: 'Mexican peso', PHP: 'Philippine peso', NGN: 'Nigerian naira', NPR: 'Nepali rupee', LKR: 'Sri Lankan rupee', QAR: 'Qatari riyal', KWD: 'Kuwaiti dinar', MYR: 'Malaysian ringgit', SGD: 'Singapore dollar', JPY: 'Japanese yen', CNY: 'Chinese yuan', TRY: 'Turkish lira', EGP: 'Egyptian pound', ZAR: 'South African rand', BRL: 'Brazilian real' };
+let moneyData = null, moneyT = 0;
+async function getMoney() {
+  if (moneyData && Date.now() - moneyT < 5 * 60 * 1000) return moneyData;
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
+    const j = await (await fetch(SUPABASE_URL + '/functions/v1/money', { signal: ctl.signal })).json(); clearTimeout(tm);
+    if (j && j.rates && j.rates.USD === 1) { moneyData = j; moneyT = Date.now(); }
+  } catch (e) {}
+  return moneyData;
+}
+const fxPref = () => { try { const v = JSON.parse(localStorage.getItem('chatter_fx') || 'null'); if (v && v.from && v.to) return v; } catch (e) {} const loc = CUR[CC] || 'USD'; return { from: 'USD', to: loc === 'USD' ? 'INR' : loc, amt: 100 }; };
+const fmtMoney = (v, c) => { if (v == null || !isFinite(v)) return '–'; const big = Math.abs(v) >= 100; try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: c, maximumFractionDigits: big ? 2 : 4, minimumFractionDigits: 2 }).format(v); } catch (e) { return v.toFixed(2) + ' ' + c; } };
+function curOptions(sel, rates) {
+  const all = Object.keys(rates || {}).sort();
+  const pop = POPCUR.filter(c => all.includes(c));
+  const rest = all.filter(c => !pop.includes(c));
+  return `<optgroup label="Popular">${pop.map(c => `<option value="${c}"${c === sel ? ' selected' : ''}>${c} · ${esc(CURNAME[c] || c)}</option>`).join('')}</optgroup><optgroup label="All">${rest.map(c => `<option value="${c}"${c === sel ? ' selected' : ''}>${c}</option>`).join('')}</optgroup>`;
+}
+function moneyCardHTML() { return '<div class="mcard" id="moneycard"><p class="sample">Loading rates…</p></div>'; }
+async function fillMoney(prefill) {
+  const box = $('#moneycard'); if (!box) return;
+  const d = await getMoney(); if (!$('#moneycard')) return;
+  if (!d) { box.innerHTML = '<p class="sample">Rates did not load. <button class="more" data-act="moneyretry" style="padding:0;min-height:0">Try again</button></p>'; return; }
+  const pf = Object.assign(fxPref(), prefill || {});
+  if (!d.rates[pf.from]) pf.from = 'USD'; if (!d.rates[pf.to]) pf.to = 'INR';
+  const loc = CUR[CC] || 'USD', locRate = d.rates[loc] || 1, G = 31.1034768, TOLA = 11.6638;
+  const g = d.gold && d.gold.usdOz, s = d.silver && d.silver.usdOz;
+  const pct = x => x == null ? '' : `<small style="color:${x >= 0 ? 'var(--call)' : 'var(--put)'}">${x >= 0 ? '+' : ''}${x.toFixed(2)}%</small>`;
+  const upd = d.updated ? new Date(d.updated * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
+  box.innerHTML = `<form class="fx" id="fxform" autocomplete="off">
+      <label class="fxamt">Amount<input name="amt" type="text" inputmode="decimal" value="${esc(String(pf.amt ?? 100))}"></label>
+      <div class="fxrow"><label>From<select name="from">${curOptions(pf.from, d.rates)}</select></label><button type="button" class="fxswap" data-act="fxswap" aria-label="Swap currencies">⇄</button><label>To<select name="to">${curOptions(pf.to, d.rates)}</select></label></div>
+      <div class="fxout" id="fxout"></div>
+      <small class="qn">Rates updated ${esc(upd)}. Source: ExchangeRate-API. Banks and transfer apps add fees.</small>
+    </form>
+    ${g ? `<div class="metal"><h4>Gold ${pct(d.gold.pct)}</h4><div class="mgrid">
+      <div><span>24K / gram</span><b>${fmtMoney(g / G * locRate, loc)}</b></div>
+      <div><span>22K / gram</span><b>${fmtMoney(g / G * locRate * 0.9167, loc)}</b></div>
+      <div><span>24K / tola</span><b>${fmtMoney(g / G * TOLA * locRate, loc)}</b></div>
+      <div><span>1 ounce</span><b>${fmtMoney(g * locRate, loc)}</b></div></div></div>` : ''}
+    ${s ? `<div class="metal"><h4>Silver ${pct(d.silver.pct)}</h4><div class="mgrid">
+      <div><span>1 gram</span><b>${fmtMoney(s / G * locRate, loc)}</b></div>
+      <div><span>1 kg</span><b>${fmtMoney(s / G * 1000 * locRate, loc)}</b></div>
+      <div><span>1 tola</span><b>${fmtMoney(s / G * TOLA * locRate, loc)}</b></div>
+      <div><span>1 ounce</span><b>${fmtMoney(s * locRate, loc)}</b></div></div></div>` : ''}
+    ${g || s ? '<small class="qn">World market price (COMEX), about 15 min delayed. Jewelry shops add taxes and making charges.</small>' : ''}`;
+  fxCalc();
+}
+function fxCalc() {
+  const f = $('#fxform'), out = $('#fxout'); if (!f || !out || !moneyData) return;
+  const R = moneyData.rates, from = f.from.value, to = f.to.value;
+  const raw = String(f.amt.value).replace(/[, ]/g, ''); const amt = Number(raw);
+  if (!raw || !isFinite(amt) || amt < 0) { out.innerHTML = '<p class="sample">Type an amount.</p>'; return; }
+  const rate = R[to] / R[from], res = amt * rate;
+  out.innerHTML = `<div class="fxres">${fmtMoney(amt, from)} =</div><div class="fxbig">${fmtMoney(res, to)}</div><div class="sample">1 ${from} = ${rate >= 1 ? rate.toFixed(4) : rate.toPrecision(4)} ${to} · 1 ${to} = ${(1 / rate) >= 1 ? (1 / rate).toFixed(4) : (1 / rate).toPrecision(4)} ${from}</div>`;
+  try { localStorage.setItem('chatter_fx', JSON.stringify({ from, to, amt })); } catch (e) {}
+}
+const FX_RX = /^\s*(\d[\d,.]*)?\s*([a-z]{3})\s*(?:to|in|into|=|>|-)\s*([a-z]{3})\s*$/i;
+const MONEY_RX = /\b(currency|currencies|exchange rates?|dollar rate|currency converter|convert currency|(?:gold|silver) (?:price|prices|rate|rates|today)|price of (?:gold|silver)|tola|taka rate|rupee rate|dirham rate|riyal rate|forex|remittance)\b/i;
+function moneyPrefill(t) { const m = String(t).match(FX_RX); if (!m) return null; return { amt: m[1] ? Number(m[1].replace(/,/g, '')) : 1, from: m[2].toUpperCase(), to: m[3].toUpperCase() }; }
+
+/* ===== Live scores ===== */
+const SPORTS = [['cricket', '🏏 Cricket'], ['soccer', '⚽ Football'], ['basketball', '🏀 NBA'], ['football', '🏈 NFL'], ['baseball', '⚾ MLB'], ['hockey', '🏒 NHL']];
+const CRICKET_CC = ['IN', 'BD', 'PK', 'NP', 'LK', 'GB', 'AU', 'NZ', 'ZA', 'AE'];
+let scoreSport = (() => { try { const v = localStorage.getItem('chatter_sport'); if (v && SPORTS.some(s => s[0] === v)) return v; } catch (e) {} return CRICKET_CC.includes(CC) ? 'cricket' : CC === 'US' ? 'football' : 'soccer'; })();
+const scCache = {};
+async function getScores(sp) {
+  const c = scCache[sp]; if (c && Date.now() - c.t < 45000) return c.items;
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 10000);
+    const j = await (await fetch(SUPABASE_URL + '/functions/v1/scores?sport=' + sp, { signal: ctl.signal })).json(); clearTimeout(tm);
+    const items = Array.isArray(j.items) ? j.items : []; scCache[sp] = { t: Date.now(), items }; return items;
+  } catch (e) { return (c && c.items) || null; }
+}
+function scoresHTML() { return `<div class="scores"><div class="spchips">${SPORTS.map(([k, l]) => `<button data-sp="${k}" class="${k === scoreSport ? 'on' : ''}">${l}</button>`).join('')}</div><div id="scorelist"><p class="sample">Loading scores…</p></div></div>`; }
+async function fillScores() {
+  const box = $('#scorelist'); if (!box) return;
+  const sp = scoreSport, it = await getScores(sp);
+  if (!$('#scorelist') || sp !== scoreSport) return;
+  if (it === null) { box.innerHTML = '<p class="sample">Scores did not load. <button class="more" data-act="scoreretry" style="padding:0;min-height:0">Try again</button></p>'; return; }
+  if (!it.length) { box.innerHTML = '<p class="sample">No games right now. Check back later.</p>'; return; }
+  const when = x => { const d = new Date(x.date); if (isNaN(d)) return x.status; const today = new Date().toDateString() === d.toDateString(); return (today ? 'Today ' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+  box.innerHTML = it.slice(0, 15).map(x => `<a class="sc ${x.state === 'in' ? 'live' : ''}" ${x.link ? `href="${esc(x.link)}" target="_blank" rel="noopener"` : ''}>
+    <div class="scl"><span>${esc(x.league || '')}</span>${x.state === 'in' ? '<b class="livetag">LIVE</b>' : ''}</div>
+    ${x.teams.map(t => `<div class="sct${t.winner ? ' win' : ''}"><span>${esc(t.name)}</span><b>${esc(t.score)}</b></div>`).join('')}
+    <div class="scs">${esc(x.state === 'pre' ? when(x) : x.status)}</div></a>`).join('') + '<small class="qn">Scores: ESPN. Tap a game for details.</small>';
+}
+const SCORE_RX = /\b(live scores?|scores? today|game scores?|match scores?|cricket|ipl|bpl|psl|test match|odi|t20|nba|nfl|mlb|nhl|premier league|champions league|la ?liga|football scores?|soccer|sports scores?)\b/i;
+
+/* ===== Saved posts (on this device) ===== */
+const savedIds = () => { try { return new Set(JSON.parse(localStorage.getItem('chatter_saved') || '[]')); } catch (e) { return new Set(); } };
+function toggleSaved(id) { const s = savedIds(); s.has(id) ? s.delete(id) : s.add(id); try { localStorage.setItem('chatter_saved', JSON.stringify([...s].slice(-500))); } catch (e) {} return s.has(id); }
 const isUSListing = x => !x.symbol.includes('.') && !x.symbol.startsWith('^') && /nasdaq|nyse|amex|bats|cboe|otc|nyq|nms|ngm|ncm|pcx/i.test((x.exchDisp || '') + ' ' + (x.exch || ''));
 async function runSearch() {
   const box = $('#sres'); if (!box) return;
@@ -1146,8 +1258,8 @@ async function runSearch() {
   }
   if (!t) {
     let sv = RG().city; try { sv = localStorage.getItem('chatter_wx') || sv; } catch (e) {}
-    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Trending in ' + esc(RG().n) + '</h3><div id="strend"><p class="sample">Loading…</p></div><h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><h3>New trailers</h3><div id="strail"><p class="sample">Loading trailers…</p></div><h3>Funny videos</h3><div id="sfunny"><p class="sample">Loading…</p></div>';
-    fillVrow('strail', trailers()); fillVrow('sfunny', vfeed('funny'));
+    box.innerHTML = '<div class="upd" id="upd"></div><h3>Weather</h3><div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Try</h3><div class="sugg">' + (RG().sugg || (CC === 'US' ? SUGG : [RG().n + ' news', RG().city + ' weather', 'Gold price', 'Bitcoin', '$NVDA', 'Phone deals'])).map(x => `<button data-ss="${esc(x)}">${esc(x)}</button>`).join('') + '</div>' + liveBar() + '<h3>Trending in ' + esc(RG().n) + '</h3><div id="strend"><p class="sample">Loading…</p></div><h3>Live scores</h3>' + scoresHTML() + '<h3>Currency and gold</h3>' + moneyCardHTML() + '<h3>Latest news videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><h3>New trailers</h3><div id="strail"><p class="sample">Loading trailers…</p></div><h3>Funny videos</h3><div id="sfunny"><p class="sample">Loading…</p></div>';
+    fillVrow('strail', trailers()); fillVrow('sfunny', vfeed('funny')); fillScores(); fillMoney();
     getTrends().then(it => { const el = $('#strend'); if (el) el.innerHTML = it.length ? '<div class="trend">' + it.slice(0, 12).map(x => `<button data-go="${esc(x.term)}">🔥 ${esc(x.term)}${x.traffic ? `<small>${esc(x.traffic)}</small>` : ''}</button>`).join('') + '</div>' : '<p class="sample">No trends right now.</p>'; });
     const tk0 = ++searchTok;
     fetchNews('type=videos').then(it => { if (tk0 === searchTok && $('#svids')) { $('#svids').innerHTML = vidsHTML(it); stamp(); } });
@@ -1171,6 +1283,10 @@ async function runSearch() {
   const travelOn = sMode === 'travel' || (sMode === 'all' && TRAVEL_RX.test(clean));
   let h = '<div class="upd" id="upd"></div>';
   if (travelOn) h += '<h3>Plan your trip</h3>' + tripCard(clean);
+  const moneyOn = !travelOn && sMode === 'all' && (MONEY_RX.test(clean) || FX_RX.test(clean));
+  const scoresOn = !travelOn && !moneyOn && sMode === 'all' && SCORE_RX.test(clean);
+  if (moneyOn) h += '<h3>Currency and gold</h3>' + moneyCardHTML();
+  if (scoresOn) { const lq = clean.toLowerCase(); scoreSport = /cricket|ipl|bpl|psl|odi|t20|test match/.test(lq) ? 'cricket' : /nba|basketball/.test(lq) ? 'basketball' : /nfl/.test(lq) ? 'football' : /mlb|baseball/.test(lq) ? 'baseball' : /nhl|hockey/.test(lq) ? 'hockey' : /premier|champions|liga|soccer|football score/.test(lq) ? 'soccer' : scoreSport; h += '<h3>Live scores</h3>' + scoresHTML(); }
   if (sMode === 'travel') { const d = parseTrip(clean).to || clean; h += `<div id="wxslot"><p class="sample">Loading weather…</p></div><h3>Travel news: ${esc(d)}</h3><div id="snews"><p class="sample">Loading…</p></div>`; }
   if (wxOn) h += '<div id="wxslot"><p class="sample">Loading weather…</p></div>';
   if (tick && want('stocks')) h += `<h3>${esc(tname)} live</h3><div class="tvbox sm" id="tv1"></div><div class="tvbox" id="tv2"></div>`;
@@ -1182,9 +1298,11 @@ async function runSearch() {
   if (showDeals && sMode === 'all') h += dealsHTML;
   if (want('videos')) h += liveBar() + `<h3>Videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><div id="svp"></div>`;
   if (want('posts')) h += `<h3>Posts</h3><div id="sposts"></div>`;
-  if (!tick && !ysym && !travelOn && want('stocks') && clean.length >= 2 && clean.length <= 40) h = '<div id="coslot"></div>' + h;
+  if (!tick && !ysym && !travelOn && !moneyOn && !scoresOn && want('stocks') && clean.length >= 2 && clean.length <= 40) h = '<div id="coslot"></div>' + h;
   box.innerHTML = h;
   if (travelOn) tripRender();
+  if (moneyOn) fillMoney(moneyPrefill(clean));
+  if (scoresOn) fillScores();
   if (sMode === 'travel') {
     const d = parseTrip(clean).to || clean;
     wxHTML(d).then(x => { if (tok === searchTok && $('#wxslot')) $('#wxslot').innerHTML = x; });
@@ -1192,7 +1310,7 @@ async function runSearch() {
     lastCtx = null; return;
   }
   if (ysym && want('stocks')) quoteCard($('#qcard'), ysym);
-  if (!tick && !ysym && !travelOn && want('stocks') && clean.length >= 2 && clean.length <= 40) companyLookup(clean).then(x => {
+  if (!tick && !ysym && !travelOn && !moneyOn && !scoresOn && want('stocks') && clean.length >= 2 && clean.length <= 40) companyLookup(clean).then(x => {
     const slot = $('#coslot'); if (!x || !slot || tok !== searchTok) return;
     if (!isUSListing(x) && x.type !== 'CRYPTOCURRENCY') { slot.innerHTML = '<div id="qcard"></div>'; quoteCard($('#qcard'), x.symbol); return; }
     slot.innerHTML = `<h3>${esc(x.name || x.symbol)} <small style="color:var(--mute);font-weight:400">${esc(x.symbol)} · ${esc(x.exchDisp)}</small></h3><div class="tvbox sm" id="tv1"></div><div class="tvbox" id="tv2"></div>`;
@@ -1305,6 +1423,7 @@ function render() {
   let list = posts.filter(p => !p.reply_to);
   if (TOPICS.some(t => t[0] === tab)) list = list.filter(p => p.topic === tab);
   if (tab === 'mine') list = list.filter(p => p.user_id === me);
+  if (tab === 'saved') { const sv = savedIds(); list = list.filter(p => sv.has(p.id)); }
   if (tab === 'following') list = list.filter(p => following.has(p.user_id) || p.user_id === me);
   if (tab === 'profile') list = list.filter(p => p.user_id === profileUid);
   if (tab === 'hot') {
@@ -1315,7 +1434,7 @@ function render() {
   if (tick) list = list.filter(p => (p.tags || []).includes(tick));
   if (qq) list = list.filter(p => (p.text || '').toLowerCase().includes(qq) || nameOf(p).toLowerCase().includes(qq) || (prof(p).username || '').includes(qq.replace('@','')) || (p.tags || []).some(t => t.toLowerCase() === qq));
   const head = tab === 'profile' ? profileHTML() : '';
-  const emptyMsg = tab === 'following' ? '<b>Your Following feed is empty</b>Tap Follow next to anyone\'s name to see their posts here.'
+  const emptyMsg = tab === 'saved' ? '<b>Nothing saved yet</b>Tap the bookmark on any post to save it here.' : tab === 'following' ? '<b>Your Following feed is empty</b>Tap Follow next to anyone\'s name to see their posts here.'
     : tab === 'profile' ? '<b>No posts yet</b>' : q ? `<b>No posts about "${esc(q)}" yet</b>See the news results above, or be the first to post about it.` : `<b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}`;
   feed.innerHTML = head + (list.length ? list.map(p => postHTML(p)).join('') : `<div class="empty">${emptyMsg}</div>`);
   posts.forEach(p => seen.add(p.id));
@@ -1446,6 +1565,8 @@ function showMedia() {
   validate();
 }
 function clearMedia() { if (pendingMedia && pendingMedia.url) URL.revokeObjectURL(pendingMedia.url); pendingMedia = null; $('#mediaInput').value = ''; showMedia(); }
+setInterval(() => { if (document.hidden) return; if ($('#scorelist')) { delete scCache[scoreSport]; fillScores(); } }, 60000);
+setInterval(() => { if (document.hidden || !$('#moneycard') || document.activeElement && document.activeElement.closest && document.activeElement.closest('#fxform')) return; moneyT = 0; fillMoney(); }, 300000);
 $('#attachBtn').addEventListener('click', () => {
   let ok = false; try { ok = localStorage.getItem('chatter_cr') === '1'; } catch (e) {}
   if (!ok) { if (!confirm('Only post photos and videos you made yourself or have the right to share.\n\nNo movies, TV, music videos or other people\'s photos. Posts that break copyright get removed.')) return; try { localStorage.setItem('chatter_cr', '1'); } catch (e) {} }
@@ -1453,8 +1574,9 @@ $('#attachBtn').addEventListener('click', () => {
 });
 $('#mediaBox').addEventListener('click', e => { if (e.target.id === 'mediaX') clearMedia(); });
 document.addEventListener('keydown', e => { if (e.target.id === 'aiin' && e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); aiSend(e.target.value); } });
-document.addEventListener('input', e => { if (e.target.id === 'aiin') { e.target.style.height = 'auto'; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; } if (e.target.closest('.tac') && e.target.tagName === 'INPUT') acInput(e.target); });
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#fxform')) { fxCalc(); return; } if (e.target.id === 'aiin') { e.target.style.height = 'auto'; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; } if (e.target.closest('.tac') && e.target.tagName === 'INPUT') acInput(e.target); });
 document.addEventListener('change', e => {
+  if (e.target.closest('#fxform')) { fxCalc(); return; }
   if (e.target.closest('#tripform')) { if (!e.target.closest('.tac')) tripRender(); else setTimeout(() => { if (!document.querySelector('.acl button')) tripRender(); }, 250); return; }
   const sel = e.target.closest('select[data-rgn]'); if (!sel) return;
   setRegion(sel.value);
@@ -1566,6 +1688,8 @@ document.addEventListener('click', async e => {
   if (!e.target.closest('.tac')) document.querySelectorAll('.acl').forEach(x => x.innerHTML = '');
   const aq = e.target.closest('[data-aiq]');
   if (aq) { const q = aq.dataset.aiq; if (/[: ]$/.test(q)) { const ta = $('#aiin'); if (ta) { ta.value = q; ta.focus(); } else openAuth(false); } else aiSend(q); return; }
+  const spb = e.target.closest('[data-sp]');
+  if (spb) { scoreSport = spb.dataset.sp; try { localStorage.setItem('chatter_sport', scoreSport); } catch (er) {} document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x.dataset.sp === scoreSport)); const sl = $('#scorelist'); if (sl) sl.innerHTML = '<p class="sample">Loading scores…</p>'; fillScores(); return; }
   const tkb = e.target.closest('[data-tk]');
   if (tkb) { tripKind = tkb.dataset.tk; document.querySelectorAll('[data-tk]').forEach(x => x.classList.toggle('on', x === tkb)); tripRender(); return; }
   const qr = e.target.closest('[data-qr]');
@@ -1591,6 +1715,9 @@ document.addEventListener('click', async e => {
     const { error } = await sb.rpc('cast_vote', { pid, pick: c }); if (error) { fail(error); reload(); }
     return;
   }
+  if (act === 'fxswap') { const f = $('#fxform'); if (f) { const a = f.from.value; f.from.value = f.to.value; f.to.value = a; fxCalc(); } return; }
+  if (act === 'moneyretry') { moneyT = 0; fillMoney(); return; }
+  if (act === 'scoreretry') { delete scCache[scoreSport]; fillScores(); return; }
   if (act === 'aiLogin') { openAuth(false); return; }
   if (act === 'aiclear') { aiMsgs = []; $('#feed').innerHTML = aiHTML(); return; }
   if (act === 'feedback') { $('#shareModal').hidden = true; $('#fbMsg').textContent = ''; $('#fbModal').hidden = false; setTimeout(() => $('#fbText').focus(), 50); return; }
@@ -1645,6 +1772,9 @@ document.addEventListener('click', async e => {
   }
   const art = b.closest('.post'); const id = art && Number(art.dataset.id);
   const p = posts.find(x => x.id === id);
+  if (act === 'save') { const on = toggleSaved(id); setStatus(on ? 'Saved. Find it in the Saved tab.' : 'Removed from Saved.'); render(); return; }
+  if (act === 'wa') { const url = location.origin + location.pathname + '#p' + id; const msg = ((p && p.text) || 'Check this out on Chatter').slice(0, 200); window.open('https://wa.me/?text=' + encodeURIComponent(msg + '\n\n' + url), '_blank', 'noopener'); return; }
+  if (act === 'tr') { const tl = (navigator.language || 'en').split('-')[0]; window.open('https://translate.google.com/?sl=auto&tl=' + encodeURIComponent(tl) + '&op=translate&text=' + encodeURIComponent(((p && p.text) || '').slice(0, 2000)), '_blank', 'noopener'); return; }
   if (act === 'share') {
     const url = location.origin + location.pathname + '#p' + id;
     const msg = ((p && p.text) || 'Check this out on Chatter').slice(0, 120);
