@@ -1,12 +1,12 @@
 {
   "name": "Chatter",
   "short_name": "Chatter",
-  "description": "Short videos about everything. Swipe up for the next one.",
+  "description": "Short videos for every mood. Kinder, calmer and free.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
   "orientation": "portrait",
   "icons": [
     {

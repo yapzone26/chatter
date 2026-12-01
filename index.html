@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b1020">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,16 +15,19 @@
 <meta name="description" content="Chatter: short videos about everything. Funny, food, sports, music, faith, news and more. Swipe up for the next one. Free.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Chatter">
-<meta property="og:title" content="Chatter: short videos about everything">
-<meta property="og:description" content="Swipe through short videos from people everywhere. Post your own. Free.">
+<meta property="og:title" content="Chatter: short videos for every mood">
+<meta property="og:description" content="Funny, faith, news, food, sports, stocks and more. Pick your mood and watch. Kinder, calmer and free. Post your own videos too.">
 <meta property="og:url" content="https://yapzone26.github.io/chatter/">
-<meta property="og:image" content="https://yapzone26.github.io/chatter/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://yapzone26.github.io/chatter/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chatter: short videos for every mood. Kinder. Calmer. Free.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yapzone26.github.io/chatter/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#000;--ink:#fff;--mute:rgba(255,255,255,.7);--card:#16161a;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.1);--red:#fe2c55;--blue:#25a3ff;--ok:#2ecc71;--nav:58px}
+:root{--bg:#0b1020;--ink:#fff;--mute:rgba(255,255,255,.72);--card:#161d33;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.1);--red:#ff4d6d;--sun:#ffc83d;--teal:#19c3b1;--blue:#25a3ff;--ok:#2ecc71;--nav:58px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Instrument Sans',system-ui,-apple-system,sans-serif;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -32,17 +35,18 @@ a{color:var(--blue)}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* top topic bar */
-#topbar{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(env(safe-area-inset-top) + 8px) 0 14px;background:linear-gradient(rgba(0,0,0,.6),transparent);pointer-events:none}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(env(safe-area-inset-top) + 10px) 0 16px;background:linear-gradient(rgba(11,16,32,.85),rgba(11,16,32,.35) 70%,transparent);pointer-events:none}
+.brand{display:flex;align-items:center;gap:8px;padding:0 14px 8px;font-size:21px;font-weight:800;letter-spacing:-.3px}.brand img{width:28px;height:28px;border-radius:8px}.brand b span{color:var(--sun)}
 #topics{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 12px;pointer-events:auto}
 #topics::-webkit-scrollbar{display:none}
-#topics button{flex:none;border:0;background:none;color:rgba(255,255,255,.72);font-weight:700;font-size:16px;padding:6px 8px;border-bottom:2px solid transparent;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-#topics button.on{color:#fff;border-bottom-color:#fff}
+#topics button{flex:none;border:1px solid rgba(255,255,255,.16);background:rgba(11,16,32,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:rgba(255,255,255,.85);font-weight:700;font-size:15px;padding:7px 14px;border-radius:999px}
+#topics button.on{background:var(--sun);border-color:var(--sun);color:#0b1020}
 /* feed */
 #feed{position:fixed;inset:0 0 var(--nav) 0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
 #feed::-webkit-scrollbar{display:none}
-.slide{position:relative;height:calc(100dvh - var(--nav));scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
-.frame{position:relative;width:100%;height:100%;overflow:hidden;background:#000}
-.frame::after{content:'';position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(transparent,rgba(0,0,0,.55));pointer-events:none;z-index:2}
+.slide{position:relative;height:calc(100dvh - var(--nav));scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:var(--bg);overflow:hidden;padding:5px 5px 4px}
+.frame{position:relative;width:100%;height:100%;overflow:hidden;background:#000;border-radius:20px}
+.frame::after{content:'';position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(transparent,rgba(11,16,32,.75));pointer-events:none;z-index:2}
 .frame .bgwrap{position:absolute;inset:0;overflow:hidden}
 .frame .bg{position:absolute;inset:-40px;background:#000 center/cover no-repeat;filter:blur(28px) brightness(.55);transform:scale(1.1);display:none}
 .slide video{position:relative;width:100%;height:100%;object-fit:cover;background:transparent;display:block}
@@ -50,38 +54,45 @@ a{color:var(--blue)}
 .slide.wide .bg{display:block}
 .slide .tapzone{position:absolute;inset:0;z-index:1}
 .slide .paused{position:absolute;z-index:2;font-size:70px;opacity:.75;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.5)}
-.rail{position:absolute;right:8px;bottom:24px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:16px}
-.rail button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.7);min-width:52px}
-.rail .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.25)}
-.rail svg{width:30px;height:30px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
-.rail .liked svg{fill:var(--red);stroke:var(--red)}
+.rail{position:absolute;left:10px;right:10px;bottom:12px;z-index:3;display:flex;justify-content:space-around;align-items:center;gap:2px;background:rgba(11,16,32,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:4px}
+.rail button{border:0;background:none;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;padding:6px 8px;min-height:46px;min-width:46px;border-radius:12px}
+.rail button:active{background:rgba(255,255,255,.1)}
+.rail .ic{display:grid;place-items:center}
+.rail svg{width:25px;height:25px}
+.rail .liked .lc{color:var(--sun)}.rail .rxe{font-size:23px;line-height:1}
+.rail .saved svg{fill:var(--sun);stroke:var(--sun)}
+.who-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.who-row .av{width:34px;height:34px;font-size:15px;border-width:2px}.who-row .avb{border:0;background:none;padding:0}
+.folpill{border:0;background:var(--sun);color:#0b1020;font-weight:800;font-size:13px;border-radius:999px;padding:5px 12px;text-shadow:none}
+.rxpick{position:absolute;left:10px;bottom:76px;z-index:6;display:flex;gap:2px;background:rgba(11,16,32,.94);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:5px 7px;box-shadow:0 8px 26px rgba(0,0,0,.45);animation:rxin .16s ease-out}
+.rxpick button{border:0;background:none;font-size:29px;width:46px;height:46px;border-radius:50%;transition:transform .1s}.rxpick button:active{transform:scale(1.25)}.rxpick button.on{background:rgba(255,200,61,.28)}
+@keyframes rxin{from{opacity:0;transform:translateY(8px) scale(.95)}to{opacity:1;transform:none}}
 .avbtn{position:relative;margin-bottom:6px}
 .av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;border:2px solid #fff;color:#fff}
 .avbtn .plus{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:var(--red);font-size:16px;line-height:22px;text-align:center}
-.info{position:absolute;left:12px;right:80px;bottom:18px;z-index:3;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.info{position:absolute;left:14px;right:14px;bottom:80px;z-index:3;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .info .who{border:0;background:none;padding:0;font-weight:800;font-size:17px}
 .info .cap{margin:6px 0 0;font-size:15px;line-height:1.35;max-height:5.4em;overflow:hidden;word-wrap:break-word}
 .info .cap.open{max-height:none}
 .info .tag{border:0;background:none;padding:0;font-weight:800;color:#fff}
 .info .meta{margin-top:6px;font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .info .tchip{border:0;background:rgba(255,255,255,.18);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
-.prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2);z-index:4}
-.prog i{display:block;height:100%;width:0;background:#fff}
+.prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.15);z-index:4}
+.prog i{display:block;height:100%;width:0;background:var(--sun)}
 .heart{position:absolute;z-index:5;font-size:90px;pointer-events:none;animation:pop .8s ease-out forwards}
 @keyframes pop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1) translateY(-60px);opacity:0}}
-#sound{position:fixed;top:calc(env(safe-area-inset-top) + 52px);right:12px;z-index:21;border:0;background:rgba(0,0,0,.45);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
+#sound{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:12px;z-index:21;border:0;background:rgba(0,0,0,.45);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
 #swipehint{position:fixed;left:50%;bottom:calc(var(--nav) + 90px);transform:translateX(-50%);z-index:21;background:rgba(0,0,0,.7);border-radius:14px;padding:10px 16px;font-weight:700;font-size:15px;pointer-events:none;text-align:center}
 .empty{height:calc(100dvh - var(--nav));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px;scroll-snap-align:start}
 .empty b{font-size:22px}.empty p{color:var(--mute);margin:0;max-width:320px;line-height:1.4}
-.go{border:0;background:var(--red);color:#fff;font-weight:800;font-size:17px;border-radius:10px;padding:13px 22px;min-height:48px}
+.go{border:0;background:var(--sun);color:#0b1020;font-weight:800;font-size:17px;border-radius:10px;padding:13px 22px;min-height:48px}
 .go:disabled{opacity:.45}
 .ghost{border:1px solid var(--line);background:var(--soft);color:#fff;font-weight:700;border-radius:10px;padding:10px 16px;min-height:44px}
 /* bottom nav */
-#bnav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);z-index:30;background:#000;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center}
+#bnav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);z-index:30;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center}
 #bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;color:var(--mute);min-width:60px;gap:2px}
-#bnav button.on{color:#fff}
+#bnav button.on{color:var(--sun)}
 #bnav svg{width:26px;height:26px}
-#bnav .add{width:52px;height:34px;border-radius:9px;background:#fff;color:#000;display:grid;place-items:center;font-size:26px;font-weight:800;box-shadow:-3px 0 0 #25f4ee,3px 0 0 var(--red)}
+#bnav .add{width:46px;height:46px;border-radius:50%;background:var(--sun);color:#0b1020;display:grid;place-items:center;font-size:30px;font-weight:800;box-shadow:0 0 0 4px rgba(255,200,61,.22)}
 /* pages */
 .page{position:fixed;inset:0 0 var(--nav) 0;overflow-y:auto;background:var(--bg);z-index:25;padding:calc(env(safe-area-inset-top) + 14px) 16px 30px}
 .page h2{margin:0 0 12px;font-size:24px}
@@ -129,7 +140,7 @@ textarea.inp{resize:vertical;min-height:80px}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);z-index:60;background:#fff;color:#000;font-weight:700;border-radius:10px;padding:10px 16px;max-width:90vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 /* YouTube shorts */
 .slide .ytimg,.slide .ytbox,.slide .ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;display:block}
-.slide .ytbox{z-index:0}.slide .ytbox iframe{background:transparent}
+.slide .ytbox{z-index:0;overflow:hidden}.slide .ytbox iframe{background:transparent;width:200%;height:200%;inset:auto;left:0;top:0;transform:scale(.5);transform-origin:0 0}
 .ytb{display:inline-flex;align-items:center;gap:4px;background:#ff0033;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:800}
 .empty .spin{width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -155,6 +166,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .snds button,.moods button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;min-height:70px}
 .snds button b,.moods button b{font-size:24px}.snds button.on,.moods button.on{background:#fff;color:#000}
 .moods{grid-template-columns:repeat(2,1fr)}
+.sheet .opts .moods button{display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid var(--line);border-radius:14px;padding:12px 6px;background:var(--bg)}.sheet .opts .moods button.on{background:var(--sun);color:#0b1020}
 .rng{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;margin:8px 0}.rng input{flex:1;accent-color:var(--red)}
 /* comments */
 .cmsheet{display:flex;flex-direction:column;height:72dvh;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
@@ -165,15 +177,10 @@ textarea.inp{resize:vertical;min-height:80px}
 #cmForm{display:flex;gap:8px;margin-top:8px}#cmForm .inp{flex:1}
 .msg.kind{color:#ffd60a}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:700}.switch input{width:22px;height:22px}
-.moodchip{background:linear-gradient(90deg,#fe2c55,#7c3aed)!important;color:#fff!important;border-radius:999px;border:0!important;padding:6px 12px!important}
+.moodchip{background:linear-gradient(90deg,var(--sun),var(--teal))!important;color:#0b1020!important;border-radius:999px;border:0!important}
 @media (min-width:700px){
-  #feed .slide{padding:12px 0;background:#000}
-  .frame{width:auto;height:100%;aspect-ratio:9/16;max-width:calc(100vw - 180px);border-radius:16px;overflow:visible;background:#141418}
-  .frame video,.frame .bgwrap{border-radius:16px}
-  .frame .bgwrap{position:absolute;inset:0;overflow:hidden}
-  .frame::after{border-radius:0 0 16px 16px}
-  .rail{right:-78px;bottom:10px}
-  .info{right:16px}
+  #feed .slide{padding:12px 0}
+  .frame{width:auto;height:100%;aspect-ratio:9/16;max-width:calc(100vw - 40px);border-radius:22px}
   .page{max-width:760px;margin:0 auto}
   .grid{grid-template-columns:repeat(3,1fr)}
 }
@@ -181,7 +188,7 @@ textarea.inp{resize:vertical;min-height:80px}
 </style>
 </head>
 <body>
-<div id="topbar"><nav id="topics" aria-label="Video topics"></nav></div>
+<div id="topbar"><div class="brand"><img src="icon-192.png" alt=""><b>Chat<span>ter</span></b></div><nav id="topics" aria-label="Video topics"></nav></div>
 <button id="sound" aria-label="Turn sound on">🔇 Tap for sound</button>
 <main id="feed" aria-label="Videos" tabindex="-1"></main>
 <div id="swipehint" hidden>Swipe up for the next video<br><small>Swipe left or right to change topic</small></div>
@@ -388,18 +395,19 @@ function curTopics() {
 }
 function ytNeed(n) { return curTopics().slice(0, n).filter(tp => !ytT[tp] || (!ytT[tp].items.length && !ytT[tp].done && ytT[tp].page < 2)); }
 function ytSlideHTML(v, i) {
-  const liked = ylikes.has(v.vid), tl = (TOPICS.find(t => t[0] === v.topic) || [0, ''])[1];
+  const tl = (TOPICS.find(t => t[0] === v.topic) || [0, ''])[1];
   return `<article class="slide yt" data-id="${v.id}" data-i="${i}" aria-label="Video: ${esc(v.title)}"><div class="frame">
     <img class="ytimg" alt="" ${i < 3 ? '' : 'loading="lazy"'} src="https://i.ytimg.com/vi/${v.vid}/oardefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${v.vid}/hqdefault.jpg'">
     <div class="ytbox"></div>
     <div class="tapzone" data-act="tap"></div>
     <div class="rail">
-      <button data-act="like" class="${liked ? 'liked' : ''}" aria-pressed="${liked}" aria-label="Like"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg></span><span class="lc">Like</span></button>
-      <button data-act="share" aria-label="Share"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M14 4l7 7-7 7v-4c-6 0-9 2-11 6 0-7 3-12 11-12z"/></svg></span>Share</button>
-      <button data-act="more" aria-label="More options and report"><span class="ic"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></button>
+      ${rxBtnHTML(v)}
+      ${saveBtnHTML(v)}
+      <button data-act="share" aria-label="Share"><span class="ic">${SHARE_SVG}</span><span>Share</span></button>
+      <button data-act="more" aria-label="More options and report"><span class="ic">${MORE_SVG}</span></button>
     </div>
     <div class="info">
-      <span class="who" style="font-weight:800;font-size:17px">${esc(v.source || 'YouTube')}</span>
+      <div class="who-row"><span class="who" style="font-weight:800;font-size:17px">${esc(v.source || 'YouTube')}</span></div>
       <p class="cap" data-act="cap">${esc(v.title)}</p>
       <div class="meta">${tl ? `<button class="tchip" data-topic="${esc(v.topic)}">${esc(tl)}</button>` : ''}<span class="ytb">▶ YouTube</span>${v.views ? `<span>${esc(v.views)}</span>` : ''}</div>
     </div>
@@ -409,7 +417,7 @@ function ytSlideHTML(v, i) {
 function ytCmd(el, fn, args) { const f = el && el.querySelector('.ytbox iframe'); try { if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: args || [] }), '*'); } catch (e) {} }
 function ytActivate(el, v) {
   const box = el.querySelector('.ytbox');
-  box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.vid}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${v.vid}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.vid}?autoplay=1&mute=1&playsinline=1&vq=hd1080&loop=1&playlist=${v.vid}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   const f = box.firstChild; el.dataset.paused = '';
   f.addEventListener('load', () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: v.vid }), '*'); } catch (e) {} setTimeout(() => { if (cur === el && !muted) ytCmd(el, 'unMute'); }, 600); });
 }
@@ -432,20 +440,20 @@ function P(el) {
 }
 function slideHTML(v, i) {
   if (v.yt) return ytSlideHTML(v, i);
-  const liked = likedSet.has(v.id), mine = v.user_id === me, fol = following.has(v.user_id), e = cleanEdits(v.edits), fc = filterCss(e.filter);
+  const mine = v.user_id === me, fol = following.has(v.user_id), e = cleanEdits(v.edits), fc = filterCss(e.filter);
   return `<article class="slide" data-id="${v.id}" data-i="${i}" aria-label="Video by ${esc(nameOf(v))}"><div class="frame">
     <div class="bgwrap"><div class="bg" ${v.poster ? `style="background-image:url('${esc(pubUrl(v.poster))}')"` : ''}></div></div>
     <video playsinline loop muted preload="${i < 2 ? 'auto' : 'none'}" ${v.poster ? `poster="${esc(pubUrl(v.poster))}"` : ''} data-src="${esc(pubUrl(v.path))}"${fc ? ` style="filter:${fc}"` : ''}></video>${ovlHTML(e)}
     <div class="tapzone" data-act="tap"></div>
     <div class="rail">
-      <button class="avbtn" data-act="profile" data-u="${esc(v.user_id)}" aria-label="Open ${esc(nameOf(v))}'s profile">${avHTML(v.user_id, nameOf(v))}${!mine && !fol ? '<span class="plus" data-act="follow" data-u="' + esc(v.user_id) + '" aria-label="Follow">+</span>' : ''}</button>
-      <button data-act="like" class="${liked ? 'liked' : ''}" aria-pressed="${liked}" aria-label="Like"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg></span><span class="lc">${fmtN(v.likes_count)}</span></button>
+      ${rxBtnHTML(v)}
       <button data-act="comments" aria-label="Comments"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg></span><span class="cc">${fmtN(v.comments_count || 0)}</span></button>
-      <button data-act="share" aria-label="Share"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M14 4l7 7-7 7v-4c-6 0-9 2-11 6 0-7 3-12 11-12z"/></svg></span>Share</button>
-      <button data-act="more" aria-label="More options and report"><span class="ic"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></button>
+      ${saveBtnHTML(v)}
+      <button data-act="share" aria-label="Share"><span class="ic">${SHARE_SVG}</span></button>
+      <button data-act="more" aria-label="More options and report"><span class="ic">${MORE_SVG}</span></button>
     </div>
     <div class="info">
-      <button class="who" data-act="profile" data-u="${esc(v.user_id)}">@${esc(prof(v).username || 'user')}</button>
+      <div class="who-row"><button class="avb" data-act="profile" data-u="${esc(v.user_id)}" aria-label="Open ${esc(nameOf(v))}'s profile">${avHTML(v.user_id, nameOf(v))}</button><button class="who" data-act="profile" data-u="${esc(v.user_id)}">@${esc(prof(v).username || 'user')}</button>${!mine && !fol ? `<button class="folpill" data-act="follow" data-u="${esc(v.user_id)}">Follow</button>` : ''}</div>
       ${v.caption ? `<p class="cap" data-act="cap">${capHTML(v.caption)}</p>` : ''}
       <div class="meta"><button class="tchip" data-topic="${esc(v.topic)}">${esc((TOPICS.find(t => t[0] === v.topic) || [0, v.topic])[1])}</button><span>${fmtN(v.views)} views · ${ago(v.created_at)}</span>${e.music ? `<span class="snd">♪ ${esc(soundName(e.music))}</span>` : ''}${v.hidden ? '<span style="color:var(--red)">Hidden (under review)</span>' : ''}</div>
     </div>
@@ -461,8 +469,10 @@ function emptyHTML() {
   return `<div class="empty"><b>${topic === 'foryou' || feedMode !== 'topic' ? 'No videos yet' : 'No ' + esc(tl) + ' videos yet'}</b><p>Be the first! Post a short video you made: funny, food, sports, faith, anything.</p><button class="go" data-nav="upload">+ Post a video</button>${topic !== 'foryou' && feedMode === 'topic' ? '<button class="ghost" data-topic="foryou">See all videos</button>' : ''}</div>`;
 }
 let io = null, cur = null;
+let pinFirst = null;
 function renderFeed(startId) {
-  const list = feedMode === 'list' ? feedList : buildList();
+  let list = feedMode === 'list' ? feedList : buildList();
+  if (pinFirst && feedMode !== 'list') { const pf = pinFirst; list = [pf, ...list.filter(x => x.id !== pf.id)]; }
   const feed = $('#feed');
   feed.innerHTML = list.length ? list.map(slideHTML).join('') : emptyHTML();
   feed.scrollTop = 0;
@@ -521,6 +531,7 @@ function activate(el) {
   nearEnd();
 }
 function leave(el) {
+  if (pinFirst && el.dataset.id === pinFirst.id) pinFirst = null;
   const vEl = el.querySelector('video'), v = vidOf(el); Music.stop();
   if (vEl) { vEl.onpause = null; vEl.pause(); } else { const b = el.querySelector('.ytbox'); if (b) b.innerHTML = ''; }
   if (!v) return;
@@ -571,6 +582,9 @@ async function refresh(keepPlace) {
   cur = null;
   if (firstLoad) {
     firstLoad = false;
+    const my = /^#y([\w-]{11})$/.exec(location.hash);
+    if (my) { ytAdd({ vid: my[1], title: 'Shared with you on Chatter', source: 'Shared video' }, 'funny'); pinFirst = ytMap.get('y' + my[1]); }
+    else dailyCheckIn();
     const m = /^#v(\d+)$/.exec(location.hash);
     if (m) { const id = Number(m[1]); const v = pool.find(x => x.id === id); if (v) { feedMode = 'topic'; topic = 'foryou'; renderTopics(); const rest = buildList().filter(x => x.id !== id); feedMode = 'list'; feedList = [v, ...rest]; renderFeed(id); return; } }
   }
@@ -648,7 +662,7 @@ async function renderMe(uid) {
   if (uid !== undefined) profileUid = uid;
   const id = profileUid || me, body = $('#meBody');
   if (!id) {
-    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${footHTML()}`;
+    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${inviteHTML()}${footHTML()}`;
     return;
   }
   const mine = id === me;
@@ -665,10 +679,13 @@ async function renderMe(uid) {
     <h3>${mine ? 'My videos' : 'Videos'}</h3>${gridHTML(vids, 'prof')}
     ${mine ? '<p class="note">To delete one of your videos, open it and tap ⋯ → Delete.</p>' : ''}
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
+    ${mine ? savedHTML() + inviteHTML() : ''}
     ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label>` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
 }
+function savedHTML() { const l = savedList(); gridLists.saved = l; return `<h3>🔖 Saved (${l.length})</h3>` + (l.length ? gridHTML(l, 'saved') : '<p class="note">Tap the bookmark on any video to save it here. Saved videos stay on this phone.</p>'); }
+const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const footHTML = () => `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.1 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
@@ -996,9 +1013,10 @@ const trUrl = t => 'https://translate.google.com/?sl=auto&tl=' + encodeURICompon
 /* ---------- mood picker: pick how you feel, get matching videos ---------- */
 const MOODS = [['laugh', '😂', 'Laugh', ['funny', 'animals', 'dance']], ['relax', '😌', 'Relax', ['travel', 'music', 'life', 'animals']], ['learn', '🧠', 'Learn something', ['learn', 'news', 'cars']], ['faith', '🙏', 'Faith & peace', ['faith']], ['hungry', '😋', 'Hungry', ['food']], ['hype', '💪', 'Hype me up', ['sports', 'gaming', 'dance', 'music']], ['feel', '💕', 'In my feelings', ['love', 'sad']], ['news', '🌍', 'What is happening', ['news', 'politics', 'weather', 'stocks']], ['money', '💰', 'Money & stocks', ['stocks']]];
 let mood = null;
-function moodSheet() {
-  $('#moreTitle').textContent = 'How do you feel right now?';
-  $('#moreOpts').innerHTML = `<div class="moods">${MOODS.map(([k, i, l]) => `<button data-mood="${k}" class="${mood === k && feedMode === 'mood' ? 'on' : ''}"><b>${i}</b>${l}</button>`).join('')}</div>`;
+function moodSheet(greet) {
+  const h = new Date().getHours(), hi = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('#moreTitle').textContent = greet ? hi + '! How do you feel today?' : 'How do you feel right now?';
+  $('#moreOpts').innerHTML = `<div class="moods">${MOODS.map(([k, i, l]) => `<button data-mood="${k}" class="${mood === k && feedMode === 'mood' ? 'on' : ''}"><b>${i}</b>${l}</button>`).join('')}<button data-mood="" style="grid-column:1/-1;min-height:52px"><b>🌈</b>Show me a bit of everything</button></div>`;
   $('#moreModal').hidden = false;
 }
 
@@ -1010,6 +1028,78 @@ setInterval(() => {
   watchSec += 5;
   if (ls.get('ch_break', true) && watchSec >= 25 * 60 && $('#breakModal').hidden) { watchSec = 0; P(cur).pause(); Music.stop(); $('#breakModal').hidden = false; }
 }, 5000);
+
+/* ---------- Chatter's own touches: emoji reactions, save, share sheet ---------- */
+const HEART_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
+const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M14 4l7 7-7 7v-4c-6 0-9 2-11 6 0-7 3-12 11-12z"/></svg>';
+const MORE_SVG = '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const SAVE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+const RX = ['❤️', '😂', '😢', '🙏', '🔥', '💡'];
+const RXT = { '😂': 'funny', '😢': 'sad', '🙏': 'faith', '💡': 'learn' };
+let reacts = ls.get('ch_rx', {}), saved = ls.get('ch_saved', []);
+function rxOf(v) { return reacts[v.id] || (v.yt ? (ylikes.has(v.vid) ? '❤️' : null) : (likedSet.has(v.id) ? '❤️' : null)); }
+function rxBtnHTML(v) {
+  const r = rxOf(v);
+  return `<button data-act="like" class="${r ? 'liked' : ''}" aria-pressed="${!!r}" aria-label="${r ? 'Your reaction ' + r + '. Change reaction' : 'React'}"><span class="ic">${r ? `<span class="rxe">${r}</span>` : HEART_SVG}</span><span class="lc">${v.yt ? (r ? '' : 'React') : fmtN(v.likes_count)}</span></button>`;
+}
+const isSaved = v => saved.some(x => String(x.id) === String(v.id));
+function saveBtnHTML(v) { const on = isSaved(v); return `<button data-act="save" class="${on ? 'saved' : ''}" aria-pressed="${on}" aria-label="${on ? 'Saved' : 'Save'}"><span class="ic">${SAVE_SVG}</span></button>`; }
+function rxPicker(slide, v) {
+  const r = rxOf(v);
+  slide.querySelector('.frame').insertAdjacentHTML('beforeend', `<div class="rxpick" role="menu" aria-label="Pick a reaction">${RX.map(e => `<button role="menuitem" data-rx="${e}" class="${r === e ? 'on' : ''}" aria-label="React ${e}">${e}</button>`).join('')}</div>`);
+}
+async function setReact(v, emo) {
+  if (!v.yt && needLogin()) return;
+  const prev = rxOf(v);
+  if (emo) { reacts[v.id] = emo; bump(v, prev ? 0.5 : 3); if (RXT[emo]) { aff['t:' + RXT[emo]] = (aff['t:' + RXT[emo]] || 0) + 1; ls.set('ch_aff', aff); } }
+  else delete reacts[v.id];
+  const ks = Object.keys(reacts); if (ks.length > 800) delete reacts[ks[0]];
+  ls.set('ch_rx', reacts);
+  if (v.yt) { emo ? ylikes.add(v.vid) : ylikes.delete(v.vid); ls.set('ch_ylikes', [...ylikes].slice(-500)); }
+  else if (sb) {
+    const liked = likedSet.has(v.id);
+    if (emo && !liked) { likedSet.add(v.id); v.likes_count++; const r = await sb.from('video_likes').insert({ video_id: v.id }); if (r.error && !/duplicate/.test(r.error.message)) toast('Could not save your reaction.'); }
+    if (!emo && liked) { likedSet.delete(v.id); v.likes_count = Math.max(0, v.likes_count - 1); await sb.from('video_likes').delete().eq('video_id', v.id).eq('user_id', me); }
+  }
+  document.querySelectorAll(`.slide[data-id="${v.id}"] [data-act=like]`).forEach(b => b.outerHTML = rxBtnHTML(v));
+}
+function toggleSave(v) {
+  const on = isSaved(v);
+  if (on) saved = saved.filter(x => String(x.id) !== String(v.id));
+  else { saved.unshift(v.yt ? { id: v.id, yt: true, vid: v.vid, title: v.title, source: v.source, topic: v.topic } : { id: v.id }); bump(v, 2); }
+  saved = saved.slice(0, 300); ls.set('ch_saved', saved);
+  document.querySelectorAll(`.slide[data-id="${v.id}"] [data-act=save]`).forEach(b => b.outerHTML = saveBtnHTML(v));
+  toast(on ? 'Removed from Saved' : '🔖 Saved. Find it on your Me page.');
+}
+function savedList() {
+  return saved.map(x => { if (x.yt) { ytAdd(x, x.topic || 'funny'); return ytMap.get(x.id); } return pool.find(p => p.id === x.id); }).filter(Boolean);
+}
+const linkOf = v => !v ? APP_URL : v.yt ? APP_URL + '#y' + v.vid : APP_URL + '#v' + v.id;
+let shareTarget = null;
+function shareSheet(v) {
+  shareTarget = { url: linkOf(v), text: v ? (v.caption || v.title || 'Watch this on Chatter').slice(0, 150) : 'Join me on Chatter: short videos for every mood. Kinder, calmer and free.' };
+  $('#moreTitle').textContent = v ? 'Share this video' : 'Invite friends to Chatter';
+  $('#moreOpts').innerHTML = `<button data-sh="fb">📘 Facebook</button><button data-sh="wa">💬 WhatsApp</button><button data-sh="x">✖️ X (Twitter)</button><button data-sh="tg">✈️ Telegram</button><button data-sh="copy">🔗 Copy link</button>${navigator.share ? '<button data-sh="more">📤 More apps…</button>' : ''}`;
+  $('#moreModal').hidden = false;
+}
+async function doShare(k) {
+  const s = shareTarget; if (!s) return;
+  const u = encodeURIComponent(s.url), tx = encodeURIComponent(s.text);
+  const open = h => window.open(h, '_blank', 'noopener');
+  if (k === 'fb') open('https://www.facebook.com/sharer/sharer.php?u=' + u);
+  else if (k === 'wa') open('https://wa.me/?text=' + encodeURIComponent(s.text + '\n' + s.url));
+  else if (k === 'x') open('https://twitter.com/intent/tweet?text=' + tx + '&url=' + u);
+  else if (k === 'tg') open('https://t.me/share/url?url=' + u + '&text=' + tx);
+  else if (k === 'copy') { try { await navigator.clipboard.writeText(s.url); toast('Link copied. Paste it anywhere to share.'); } catch (e) { toast(s.url); } }
+  else if (k === 'more') { try { await navigator.share({ title: 'Chatter', text: s.text, url: s.url }); } catch (e) {} }
+  $('#moreModal').hidden = true;
+}
+/* daily mood check-in: Chatter asks how you feel once a day */
+function dailyCheckIn() {
+  const day = new Date().toDateString(); if (ls.get('ch_moodday', '') === day) return;
+  ls.set('ch_moodday', day);
+  setTimeout(() => { if (view !== 'home' || !$('#moreModal').hidden || !$('#authModal').hidden) return; moodSheet(true); }, 1500);
+}
 
 /* ---------- auth ---------- */
 function openAuth(signup) {
@@ -1071,7 +1161,7 @@ $('#fbForm').addEventListener('submit', async e => {
 
 /* ---------- actions ---------- */
 function needLogin() { if (me) return false; openAuth(true); return true; }
-function heartAt(el, x, y) { const h = document.createElement('div'); h.className = 'heart'; h.textContent = '❤️'; const r = el.getBoundingClientRect(); h.style.left = (x - r.left - 45) + 'px'; h.style.top = (y - r.top - 60) + 'px'; el.appendChild(h); setTimeout(() => h.remove(), 850); }
+function heartAt(el, x, y, emo) { const h = document.createElement('div'); h.className = 'heart'; h.textContent = emo || '❤️'; const r = el.getBoundingClientRect(); h.style.left = (x - r.left - 45) + 'px'; h.style.top = (y - r.top - 60) + 'px'; el.appendChild(h); setTimeout(() => h.remove(), 850); }
 async function toggleLike(v, force) {
   if (v.yt) {
     const on = ylikes.has(v.vid); if (force && on) return;
@@ -1093,15 +1183,10 @@ async function toggleFollow(uid) {
   if (r.error) { toast('Could not update follow.'); return; }
   on ? following.delete(uid) : following.add(uid);
   toast(on ? 'Unfollowed' : 'Following! Their videos show in Following.');
-  document.querySelectorAll(`.plus[data-u="${CSS.escape(uid)}"]`).forEach(p => { if (!on) p.remove(); });
+  document.querySelectorAll(`.folpill[data-u="${CSS.escape(uid)}"]`).forEach(p => { if (!on) p.remove(); });
   if (view === 'me') renderMe();
 }
-async function shareVid(v) {
-  const url = v.yt ? 'https://youtube.com/shorts/' + v.vid : APP_URL + '#v' + v.id, text = (v.caption || v.title || 'Watch this on Chatter').slice(0, 120);
-  bump(v, 2);
-  try { if (navigator.share) { await navigator.share({ title: 'Chatter', text, url }); return; } } catch (e) { return; }
-  try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it anywhere to share.'); } catch (e) { toast(url); }
-}
+function shareVid(v) { bump(v, 2); shareSheet(v); }
 function moreMenu(v) {
   if (v.yt) {
     $('#moreTitle').textContent = 'Video options';
@@ -1120,7 +1205,7 @@ function moreMenu(v) {
 }
 let delArm = 0;
 async function moreAct(a, v) {
-  if (a === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent((v.caption || v.title || 'Watch this on Chatter').slice(0, 150) + '\n' + (v.yt ? 'https://youtube.com/shorts/' + v.vid : APP_URL + '#v' + v.id)), '_blank', 'noopener'); return true; }
+  if (a === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent((v.caption || v.title || 'Watch this on Chatter').slice(0, 150) + '\n' + linkOf(v)), '_blank', 'noopener'); return true; }
   if (a === 'tr') { window.open(trUrl(v.caption || v.title || ''), '_blank', 'noopener'); return true; }
   if (a === 'yopen') { P(cur).pause(); window.open('https://www.youtube.com/shorts/' + v.vid, '_blank', 'noopener'); return true; }
   if (a.startsWith('yrep:')) {
@@ -1153,7 +1238,12 @@ let lastTap = 0, tapT = null;
 document.addEventListener('click', async e => {
   const t = e.target;
   if (ed && t.closest && t.closest('#upBody') && edClick(t)) return;
+  if (!t.closest('.rxpick') && !t.closest('[data-act=like]')) document.querySelectorAll('.rxpick').forEach(x => x.remove());
+  const rx = t.closest('[data-rx]');
+  if (rx) { const sl = rx.closest('.slide'), rv = sl && vidOf(sl); rx.closest('.rxpick').remove(); if (rv) { const emo = rxOf(rv) === rx.dataset.rx ? null : rx.dataset.rx; if (emo) { const r = sl.getBoundingClientRect(); heartAt(sl, r.left + r.width / 2, r.top + r.height / 2, emo); } setReact(rv, emo); } return; }
+  const sh = t.closest('[data-sh]'); if (sh) { doShare(sh.dataset.sh); return; }
   const md = t.closest('[data-mood]');
+  if (md && !md.dataset.mood) { feedMode = 'topic'; topic = 'foryou'; $('#moreModal').hidden = true; goHome(); return; }
   if (md) { mood = md.dataset.mood; feedMode = 'mood'; $('#moreModal').hidden = true; goHome(); const m = MOODS.find(x => x[0] === mood); toast(m[1] + ' ' + m[2]); return; }
   const ca = t.closest('[data-cact]'); if (ca) { commentAct(ca.dataset.cact, Number(ca.closest('.cm').dataset.cid)); return; }
   const op = t.closest('[data-open]'); if (op) { e.preventDefault(); const k = op.dataset.open; if (k === 'rules') $('#rulesModal').hidden = false; else openAuth(k === 'signup'); return; }
@@ -1183,7 +1273,7 @@ document.addEventListener('click', async e => {
   const act = b.dataset.act, slide = b.closest('.slide'), v = slide ? vidOf(slide) : null;
   if (act === 'tap' && slide) {
     const now = Date.now();
-    if (now - lastTap < 300) { clearTimeout(tapT); lastTap = 0; if (v) { heartAt(slide, e.clientX, e.clientY); toggleLike(v, true); } return; }
+    if (now - lastTap < 300) { clearTimeout(tapT); lastTap = 0; if (v) { heartAt(slide, e.clientX, e.clientY, rxOf(v) || '❤️'); if (!rxOf(v)) setReact(v, '❤️'); } return; }
     lastTap = now;
     tapT = setTimeout(() => {
       const pl = P(slide);
@@ -1195,7 +1285,9 @@ document.addEventListener('click', async e => {
   if (act === 'cap') { b.classList.toggle('open'); return; }
   if (act === 'follow') { e.stopPropagation(); toggleFollow(b.dataset.u); return; }
   if (act === 'profile') { show('me'); renderMe(b.dataset.u === me ? null : b.dataset.u); return; }
-  if (act === 'like' && v) { toggleLike(v); return; }
+  if (act === 'like' && v) { const open = slide.querySelector('.rxpick'); document.querySelectorAll('.rxpick').forEach(x => x.remove()); if (!open) rxPicker(slide, v); return; }
+  if (act === 'save' && v) { toggleSave(v); return; }
+  if (act === 'invite') { shareSheet(null); return; }
   if (act === 'comments' && v) { openComments(v); return; }
   if (act === 'mood') { moodSheet(); return; }
   if (act === 'breakskip') { $('#breakModal').hidden = true; if (cur) P(cur).play(); return; }
