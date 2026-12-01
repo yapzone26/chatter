@@ -960,7 +960,6 @@ function tripCard(q) {
       <label class="tcab">Class<select name="cab"><option value="e">Economy</option><option value="p">Premium economy</option><option value="b">Business</option><option value="f">First</option></select></label>
       <label class="trooms">Rooms<select name="rooms">${[1, 2, 3, 4].map(i => `<option>${i}</option>`).join('')}</select></label>
     </div>
-    <button class="go" style="width:100%">Search</button>
     <div id="triplinks"></div>
   </form>`;
 }
@@ -1048,6 +1047,7 @@ function acInput(inp) {
   const box = inp.parentElement.querySelector('.acl'); delete inp.dataset.code;
   clearTimeout(acT);
   if (inp.value.trim().length < 2) { box.innerHTML = ''; return; }
+  clearTimeout(inp._rt); inp._rt = setTimeout(() => { if (!document.querySelector('.acl button')) tripRender(); }, 900);
   acT = setTimeout(async () => {
     const r = await placeLookup(inp.value);
     if (document.activeElement !== inp) return;
