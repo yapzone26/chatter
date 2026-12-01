@@ -41,7 +41,13 @@ a{color:var(--blue)}
 #feed{position:fixed;inset:0 0 var(--nav) 0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
 #feed::-webkit-scrollbar{display:none}
 .slide{position:relative;height:calc(100dvh - var(--nav));scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
-.slide video{width:100%;height:100%;object-fit:contain;background:#000}
+.frame{position:relative;width:100%;height:100%;overflow:hidden;background:#000}
+.frame::after{content:'';position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(transparent,rgba(0,0,0,.55));pointer-events:none;z-index:2}
+.frame .bgwrap{position:absolute;inset:0;overflow:hidden}
+.frame .bg{position:absolute;inset:-40px;background:#000 center/cover no-repeat;filter:blur(28px) brightness(.55);transform:scale(1.1);display:none}
+.slide video{position:relative;width:100%;height:100%;object-fit:cover;background:transparent;display:block}
+.slide.wide video{object-fit:contain}
+.slide.wide .bg{display:block}
 .slide .tapzone{position:absolute;inset:0;z-index:1}
 .slide .paused{position:absolute;z-index:2;font-size:70px;opacity:.75;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.5)}
 .rail{position:absolute;right:8px;bottom:24px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -85,10 +91,12 @@ textarea.inp{resize:vertical;min-height:80px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;min-height:40px}
 .chips button.on{background:#fff;color:#000}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
-.grid button{position:relative;border:0;padding:0;aspect-ratio:9/16;background:var(--card);overflow:hidden;border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grid button{position:relative;border:0;padding:0;aspect-ratio:9/16;background:var(--card);overflow:hidden;border-radius:14px;text-align:left}
+.grid button::after{content:'';position:absolute;inset:55% 0 0 0;background:linear-gradient(transparent,rgba(0,0,0,.75));pointer-events:none}
+.grid .gc{position:absolute;left:10px;right:10px;bottom:28px;z-index:1;font-size:14px;font-weight:700;line-height:1.25;max-height:2.5em;overflow:hidden;text-shadow:0 1px 3px #000}
 .grid img,.grid video{width:100%;height:100%;object-fit:cover;display:block}
-.grid .gv{position:absolute;left:5px;bottom:4px;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
+.grid .gv{position:absolute;left:10px;bottom:8px;z-index:1;font-size:13px;font-weight:700;text-shadow:0 1px 2px #000;color:rgba(255,255,255,.9)}
 .grid .gh{position:absolute;top:4px;left:4px;font-size:11px;background:var(--red);border-radius:4px;padding:1px 5px;font-weight:700}
 .prof{text-align:center;padding:8px 0 4px}
 .prof .av{width:86px;height:86px;font-size:36px;margin:0 auto 8px}
@@ -119,11 +127,15 @@ textarea.inp{resize:vertical;min-height:80px}
 .rules li{margin:0 0 9px;line-height:1.4;font-size:15px}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);z-index:60;background:#fff;color:#000;font-weight:700;border-radius:10px;padding:10px 16px;max-width:90vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 @media (min-width:700px){
-  .slide video{object-fit:contain}
-  #feed .slide{max-width:none}
-  .rail{right:calc(50% - 300px)}
-  .info{left:calc(50% - 280px);right:calc(50% - 200px)}
-  .page{max-width:640px;margin:0 auto}
+  #feed .slide{padding:12px 0;background:#000}
+  .frame{width:auto;height:100%;aspect-ratio:9/16;max-width:calc(100vw - 180px);border-radius:16px;overflow:visible;background:#141418}
+  .frame video,.frame .bgwrap{border-radius:16px}
+  .frame .bgwrap{position:absolute;inset:0;overflow:hidden}
+  .frame::after{border-radius:0 0 16px 16px}
+  .rail{right:-78px;bottom:10px}
+  .info{right:16px}
+  .page{max-width:760px;margin:0 auto}
+  .grid{grid-template-columns:repeat(3,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.heart{animation:none;opacity:0}#feed{scroll-behavior:auto}}
 </style>
@@ -284,7 +296,8 @@ function buildList() {
 }
 function slideHTML(v, i) {
   const liked = likedSet.has(v.id), mine = v.user_id === me, fol = following.has(v.user_id);
-  return `<article class="slide" data-id="${v.id}" data-i="${i}" aria-label="Video by ${esc(nameOf(v))}">
+  return `<article class="slide" data-id="${v.id}" data-i="${i}" aria-label="Video by ${esc(nameOf(v))}"><div class="frame">
+    <div class="bgwrap"><div class="bg" ${v.poster ? `style="background-image:url('${esc(pubUrl(v.poster))}')"` : ''}></div></div>
     <video playsinline loop muted preload="${i < 2 ? 'auto' : 'none'}" ${v.poster ? `poster="${esc(pubUrl(v.poster))}"` : ''} data-src="${esc(pubUrl(v.path))}"></video>
     <div class="tapzone" data-act="tap"></div>
     <div class="rail">
@@ -299,7 +312,7 @@ function slideHTML(v, i) {
       <div class="meta"><button class="tchip" data-topic="${esc(v.topic)}">${esc((TOPICS.find(t => t[0] === v.topic) || [0, v.topic])[1])}</button><span>${fmtN(v.views)} views · ${ago(v.created_at)}</span>${v.hidden ? '<span style="color:var(--red)">Hidden (under review)</span>' : ''}</div>
     </div>
     <div class="prog"><i></i></div>
-  </article>`;
+  </div></article>`;
 }
 function emptyHTML() {
   if (!sb) return `<div class="empty"><b>Loading…</b></div>`;
@@ -329,7 +342,7 @@ function watchSlides() {
   }, { root: $('#feed'), threshold: [0, 0.6, 1] });
   document.querySelectorAll('#feed .slide').forEach(s => io.observe(s));
 }
-function load(el) { const v = el && el.querySelector('video'); if (v && !v.src) { v.src = v.dataset.src; v.preload = 'auto'; } }
+function load(el) { const v = el && el.querySelector('video'); if (v && !v.src) { v.onloadedmetadata = () => el.classList.toggle('wide', v.videoWidth > v.videoHeight * 0.9); v.src = v.dataset.src; v.preload = 'auto'; } }
 function activate(el) {
   if (cur === el) return;
   if (cur) leave(cur);
@@ -425,7 +438,7 @@ function searchHome() {
 }
 function gridHTML(list, key) {
   if (!list.length) return '<p class="note">No videos found.</p>';
-  return `<div class="grid" data-grid="${key}">${list.map(v => `<button data-gv="${v.id}" aria-label="Play video by ${esc(nameOf(v))}${v.caption ? ': ' + esc(v.caption.slice(0, 60)) : ''}">${v.poster ? `<img loading="lazy" src="${esc(pubUrl(v.poster))}" alt="">` : `<video muted preload="metadata" src="${esc(pubUrl(v.path))}#t=0.5"></video>`}${v.hidden ? '<span class="gh">Hidden</span>' : ''}<span class="gv">▶ ${fmtN(v.views)}</span></button>`).join('')}</div>`;
+  return `<div class="grid" data-grid="${key}">${list.map(v => `<button data-gv="${v.id}" aria-label="Play video by ${esc(nameOf(v))}${v.caption ? ': ' + esc(v.caption.slice(0, 60)) : ''}">${v.poster ? `<img loading="lazy" src="${esc(pubUrl(v.poster))}" alt="">` : `<video muted preload="metadata" src="${esc(pubUrl(v.path))}#t=0.5"></video>`}${v.hidden ? '<span class="gh">Hidden</span>' : ''}${v.caption ? `<span class="gc">${esc(v.caption.slice(0, 80))}</span>` : ''}<span class="gv">▶ ${fmtN(v.views)} · @${esc(prof(v).username || '')}</span></button>`).join('')}</div>`;
 }
 let gridLists = {};
 function runSearch(q) {
@@ -507,8 +520,8 @@ function renderUpload() {
   const b = $('#upBody');
   if (!me) { b.innerHTML = `<p class="note">Log in to post videos. You must be 13 or older.</p><div class="row" style="justify-content:flex-start;margin-top:12px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div>`; return; }
   if (myProfile && myProfile.banned) { b.innerHTML = '<p class="msg">This account is banned and cannot post.</p>'; return; }
-  const st = !up ? '' : up.busy ? '<p class="note">Checking your video for safety…</p>' : up.ok ? `<p class="msg ok">Ready to post (${Math.round(up.dur)} sec).</p>` : `<p class="msg">${esc(up.err)}</p>`;
-  b.innerHTML = `${up ? `<div class="prevbox"><video src="${up.url}" muted playsinline loop autoplay></video></div>` : `<button class="pick" data-act="pick">📹 Choose a video<small>From your phone or camera · up to ${MAX_SEC / 60} minutes · max ${MAX_MB} MB</small></button>`}
+  const st = !up ? '' : up.busy ? '<p class="note">Checking your video for safety…</p>' : up.ok ? `<p class="msg ok">Ready to post (${Math.round(up.dur)} sec${up.q ? ' · ' + (up.q >= 1080 ? 'Full HD ✓' : up.q >= 720 ? 'HD ✓' : up.q + 'p') : ''}).</p>${up.q && up.q < 720 ? '<p class="note">Tip: this video is low quality. Record in HD (1080p) and hold the phone upright for the clearest, full-screen video.</p>' : ''}` : `<p class="msg">${esc(up.err)}</p>`;
+  b.innerHTML = `${up ? `<div class="prevbox"><video src="${up.url}" muted playsinline loop autoplay></video></div>` : `<button class="pick" data-act="pick">📹 Choose a video<small>Hold your phone upright and record in HD for a clear, full-screen video · up to ${MAX_SEC / 60} minutes · max ${MAX_MB} MB</small></button>`}
     ${st}${up ? '<div class="row" style="justify-content:flex-start"><button class="ghost" data-act="pick">Choose another</button></div>' : ''}
     <label for="cap" style="display:block;font-weight:700;margin:16px 0 6px">Caption</label>
     <textarea id="cap" class="inp" maxlength="300" placeholder="Say something. Add #tags so people can find it">${esc(($('#cap') || {}).value || '')}</textarea>
@@ -532,13 +545,13 @@ async function pickFile(f) {
     await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('timeout')), 20000); });
     if (!isFinite(v.duration) || v.duration < 1) return fail('Could not read this video. Try another one.');
     if (v.duration > MAX_SEC + 0.5) return fail(`Video is too long (${Math.round(v.duration)} sec). Max ${MAX_SEC / 60} minutes.`);
-    up.dur = v.duration;
+    up.dur = v.duration; up.q = Math.min(v.videoWidth, v.videoHeight);
     for (const t of [0.05, 0.25, 0.5, 0.75, 0.95].map(x => x * v.duration)) {
       await new Promise(res => { v.onseeked = res; v.currentTime = t; setTimeout(res, 4000); });
       if (await isUnsafe(frame(v, 512))) return fail('Blocked: this video looks like nudity or sexual content. That is not allowed.');
     }
     await new Promise(res => { v.onseeked = res; v.currentTime = Math.min(1, v.duration / 3); setTimeout(res, 3000); });
-    up.poster = await new Promise(res => frame(v, 720).toBlob(res, 'image/jpeg', 0.8));
+    up.poster = await new Promise(res => frame(v, 1080).toBlob(res, 'image/jpeg', 0.9));
     if (up.url === url) { up.busy = false; up.ok = true; renderUpload(); }
   } catch (e) {
     fail(/load |nsfwjs|fetch|network/i.test(String(e && e.message)) ? 'The safety check could not load. Check your connection and try again.' : 'Could not read this video. Try another one (MP4 works best).');
