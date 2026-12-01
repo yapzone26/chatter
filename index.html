@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{var t=localStorage.getItem('chatter_theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chatter</title>
@@ -88,7 +89,7 @@ textarea:focus{outline:none}
 .acts button:hover{background:var(--soft)}
 .acts button.liked{color:var(--put)}
 .acts svg{width:25px;height:25px}
-.acts button[data-act=wa]{color:#1fa855}.acts button[data-act=report],.acts button[data-act=del]{color:var(--mute)}
+.acts button[data-act=wa]{color:#1fa855}.acts button.liked{color:#e0245e}.acts button.pop svg{animation:likepop .45s ease}@keyframes likepop{0%{transform:scale(1)}35%{transform:scale(1.45)}70%{transform:scale(.9)}100%{transform:scale(1)}}@media(prefers-reduced-motion:reduce){.acts button.pop svg{animation:none}}.acts button[data-act=report],.acts button[data-act=del]{color:var(--mute)}
 .thread{grid-column:2;border-left:2px solid var(--line);padding-left:12px;margin-top:4px}
 .thread .post{padding:10px 0;grid-template-columns:32px minmax(0,1fr);border:0}
 .thread .av{width:32px;height:32px;font-size:13px}
@@ -254,7 +255,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
   <main>
     <div class="top">
-      <h1><svg><use href="#mark"/></svg>Chatter<span style="flex:1"></span><button class="ghost" data-act="shareapp" style="font-size:14px">Share app</button><button class="ghost" id="topAuth" style="font-size:14px"></button></h1>
+      <h1><svg><use href="#mark"/></svg>Chatter<span style="flex:1"></span><button class="ghost themebtn" data-act="theme" aria-label="Switch light or dark mode" style="font-size:18px;min-width:44px;padding:0 10px"></button><button class="ghost" data-act="shareapp" style="font-size:14px">Share app</button><button class="ghost" id="topAuth" style="font-size:14px"></button></h1>
       <div class="tabs" id="tabs" role="tablist"></div>
     </div>
     <div class="filter">
@@ -452,7 +453,7 @@ function postHTML(p, isReply) {
   const svd = savedIds().has(p.id);
   acts += `<button data-act="save" class="${svd ? 'saved' : ''}" aria-label="${svd ? 'Remove from saved' : 'Save post'}"><svg><use href="${svd ? '#i-saved' : '#i-save'}"/></svg></button>`;
   if (p.text && p.text.length > 3) acts += `<button data-act="tr" aria-label="Translate"><svg><use href="#i-tr"/></svg></button>`;
-  acts += `<button data-act="like" class="${liked ? 'liked' : ''}" aria-label="Like"><svg><use href="${liked ? '#i-liked' : '#i-like'}"/></svg>${likes.length || ''}</button>`;
+  acts += `<button data-act="like" class="${liked ? 'liked' : ''}${justLiked === p.id ? ' pop' : ''}" aria-label="Like"><svg><use href="${liked ? '#i-liked' : '#i-like'}"/></svg>${likes.length || ''}</button>`;
   const vc = viewsOf(p);
   acts += (mine || admin) ? `<button data-act="viewers" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</button>` : `<span class="vcount" aria-label="Views"><svg><use href="#i-eye"/></svg>${vc || ''}</span>`;
   if (mine && tr && tr.sym) {
@@ -483,6 +484,9 @@ const HEAD_TITLE = { latest: 'Top headlines', news: 'Top news', markets: 'Market
 const headCache = {}, headOpen = {};
 let newsQ = '';
 let extrasTab = null;
+let justLiked = null;
+const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches); };
+function themeIcon() { document.querySelectorAll('.themebtn').forEach(b => { b.textContent = isDark() ? '☀️' : '🌙'; b.title = isDark() ? 'Light mode' : 'Dark mode'; }); }
 const tvTheme = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; };
 function tvWidget(box, name, cfg) {
   const wrap = document.createElement('div');
@@ -1566,6 +1570,7 @@ function showMedia() {
   validate();
 }
 function clearMedia() { if (pendingMedia && pendingMedia.url) URL.revokeObjectURL(pendingMedia.url); pendingMedia = null; $('#mediaInput').value = ''; showMedia(); }
+themeIcon(); try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeIcon); } catch (e) {}
 setInterval(() => { if (document.hidden) return; if ($('#scorelist')) { delete scCache[scoreSport]; fillScores(); } }, 60000);
 setInterval(() => { if (document.hidden || !$('#moneycard') || document.activeElement && document.activeElement.closest && document.activeElement.closest('#fxform')) return; moneyT = 0; fillMoney(); }, 300000);
 $('#attachBtn').addEventListener('click', () => {
@@ -1716,6 +1721,7 @@ document.addEventListener('click', async e => {
     const { error } = await sb.rpc('cast_vote', { pid, pick: c }); if (error) { fail(error); reload(); }
     return;
   }
+  if (act === 'theme') { const next = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = next; try { localStorage.setItem('chatter_theme', next); } catch (er) {} themeIcon(); extrasTab = null; render(); setStatus(next === 'dark' ? 'Dark mode on.' : 'Light mode on.'); return; }
   if (act === 'fxswap') { const f = $('#fxform'); if (f) { const a = f.from.value; f.from.value = f.to.value; f.to.value = a; fxCalc(); } return; }
   if (act === 'moneyretry') { moneyT = 0; fillMoney(); return; }
   if (act === 'scoreretry') { delete scCache[scoreSport]; fillScores(); return; }
@@ -1790,6 +1796,7 @@ document.addEventListener('click', async e => {
   let r;
   if (act === 'like') {
     const liked = likeIds(p).includes(me);
+    if (!liked) { justLiked = id; setTimeout(() => { if (justLiked === id) justLiked = null; }, 700); }
     p.likes = liked ? p.likes.filter(l => l.user_id !== me) : [...(p.likes || []), { user_id: me }];
     render();
     r = liked ? await sb.from('likes').delete().eq('post_id', id).eq('user_id', me) : await sb.from('likes').insert({ post_id: id });
