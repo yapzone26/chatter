@@ -376,7 +376,8 @@ try { viewedSet = new Set(JSON.parse(localStorage.getItem('chatter_viewed') || '
 const viewsOf = p => { const st = Array.isArray(p.post_stats) ? p.post_stats[0] : p.post_stats; return (st && Number(st.views)) || 0; };
 let firstLoad = true, signUpMode = true;
 
-const tabsList = () => [['latest','For you'],['ai','✨ Chatter AI'],['search','Search'],['hot','Hot'],...(me ? [['following','Following']] : []), ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
+const AI_ON = false; // Chatter AI is hidden until the owner adds the ANTHROPIC_API_KEY secret
+const tabsList = () => [['latest','For you'],...(AI_ON ? [['ai','✨ Chatter AI']] : []),['search','Search'],['hot','Hot'],...(me ? [['following','Following']] : []), ...TOPICS.filter(t => t[0] !== 'general'), ...(me ? [['mine','My posts']] : []), ['leaders','Leaders'], ...(myProfile && myProfile.is_admin ? [['admin','Reports']] : [])];
 const today = () => new Date().toLocaleDateString('en-CA');
 const color = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 const prof = p => p.profiles || {};
