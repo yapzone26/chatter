@@ -124,6 +124,7 @@ aside{padding:16px 0;position:sticky;top:0;height:100vh;overflow:auto}
 .lb .r{text-align:right;font-size:13px;color:var(--mute)}
 .lb .r b{display:block;color:var(--call);font-size:15px}
 .sample{font-size:12px;color:var(--mute)}
+.sk{display:block;background:var(--line);border-radius:8px;height:12px;margin:6px 0;position:relative;overflow:hidden}.sk.av{width:44px;height:44px;border-radius:50%;margin:0}.sk.l1{width:35%}.sk.l2{width:92%}.sk.l3{width:70%}.skp{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}.skn{padding:10px 0;border-top:1px solid var(--line)}@media(prefers-reduced-motion:no-preference){.sk::after{content:'';position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:skx 1.3s infinite}@keyframes skx{to{transform:translateX(100%)}}}
 @media(max-width:1000px){.wrap{grid-template-columns:72px minmax(0,1fr)}aside{display:none}.side button span{display:none}.logo b{display:none}}
 @media(max-width:600px){.wrap{display:block;padding:0}nav.side{display:none}main{border:0}.top h1{display:flex;align-items:center;gap:8px}.top h1 svg{width:24px;height:24px}.ticket{grid-template-columns:repeat(2,minmax(0,1fr))}.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.compose,.post{grid-template-columns:40px minmax(0,1fr)}.av{width:40px;height:40px}}
 body[data-view=search] .filter,body[data-view=search] #compose,body[data-view=search] #join,body[data-view=search] #status,body[data-view=ai] .filter,body[data-view=ai] #compose,body[data-view=ai] #join,body[data-view=ai] #status{display:none!important}
@@ -310,7 +311,7 @@ footer{padding:20px 16px;color:var(--mute);font-size:13px}
 
     <div id="extras"></div>
     <div id="feed"></div>
-    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v17 · Trade posts are opinions, not financial advice.</footer>
+    <footer><button class="linkbtn" data-open="rules">Rules and terms</button> · v18 · Trade posts are opinions, not financial advice.</footer>
   </main>
 
   <aside>
@@ -420,6 +421,9 @@ const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null
 const money = v => v == null || !Number.isFinite(Number(v)) ? '—' : '$' + Number(v).toFixed(2);
 const topicName = k => (TOPICS.find(t => t[0] === k) || [k, k])[1];
 const likeIds = p => (p.likes || []).map(l => l.user_id);
+const SKEL = n => '<div role="status" aria-label="Loading posts">' + '<div class="skp" aria-hidden="true"><i class="sk av"></i><div><i class="sk l1"></i><i class="sk l2"></i><i class="sk l3"></i></div></div>'.repeat(n) + '</div>';
+const SKH = n => '<div role="status" aria-label="Loading headlines">' + '<div class="skn" aria-hidden="true"><i class="sk l2"></i><i class="sk l3"></i><i class="sk l1"></i></div>'.repeat(n) + '</div>';
+let postsReady = false;
 const setStatus = t => { $('#status').textContent = t || ''; };
 
 function richText(t) {
@@ -628,7 +632,7 @@ function fillHeads() {
   const h = $('#heads'); if (!h || !extrasTab) return;
   const topic = newsQ ? 'q:' + newsQ.toLowerCase() : HEAD_TOPIC[extrasTab], c = headCache[topic];
   const title = newsQ ? `<h3>Results for "${esc(newsQ)}" <button class="more" data-act="clearq" style="padding:0;min-height:0">Back to headlines</button></h3>` : `<h3>${HEAD_TITLE[extrasTab]} <span class="live">LIVE</span></h3>`;
-  if (!c || (!c.items.length && headLoading[topic])) { h.innerHTML = title + `<p class="sample">${newsQ ? 'Searching…' : 'Loading headlines…'}</p>`; return; }
+  if (!c || (!c.items.length && headLoading[topic])) { h.innerHTML = title + (newsQ ? '<p class="sample">Searching…</p>' : SKH(3)); return; }
   if (!c.items.length) { h.innerHTML = title + `<p class="sample">${newsQ ? 'No results. Try different words.' : 'Headlines did not load.'} <button class="more" data-act="retryhl" style="padding:0;min-height:0">Try again</button></p>`; return; }
   const n = headOpen[topic] ? 15 : 5;
   h.innerHTML = title + c.items.slice(0, n).map((it, i) => {
@@ -1309,7 +1313,7 @@ let fyBusy = false;
 function fyHTML() {
   const n = headCache['news'], sp = scoreSport, sc = scCache[sp], vt = vfCache['trailers'];
   let h = '<h3>Around the world</h3>';
-  h += n && n.items.length ? n.items.slice(0, 6).map(x => newsCard(x, true)).join('') + '<button class="more" data-tab="news">More news ›</button>' : '<p class="sample">Loading headlines…</p>';
+  h += n && n.items.length ? n.items.slice(0, 6).map(x => newsCard(x, true)).join('') + '<button class="more" data-tab="news">More news ›</button>' : SKH(3);
   if (sc && sc.items && sc.items.length) {
     const top = sc.items.slice(0, 3);
     h += '<h3>Scores</h3>' + top.map(x => `<a class="sc ${x.state === 'in' ? 'live' : ''}" ${x.link ? `href="${esc(x.link)}" target="_blank" rel="noopener"` : ''}><div class="scl"><span>${esc(x.league || '')}</span>${x.state === 'in' ? '<b class="livetag">LIVE</b>' : ''}</div>${x.teams.map(t => `<div class="sct${t.winner ? ' win' : ''}"><span>${esc(t.name)}</span><b>${esc(t.score)}</b></div>`).join('')}<div class="scs">${esc(x.state === 'pre' ? new Date(x.date).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : x.status)}</div></a>`).join('') + '<button class="more" data-tab="sports">All scores ›</button>';
@@ -1377,7 +1381,7 @@ async function runSearch() {
   const showDeals = want('deals') && !((tick || ysym) && sMode === 'all') && !wxOn;
   const dealsHTML = `<div id="dealsec"${sMode === 'all' ? ' hidden' : ''}><h3>Deals for "${esc(clean)}"</h3><div class="shop">${shopLinks(clean)}</div><div id="sdeals"><p class="sample">Loading deals…</p></div></div>`;
   if (showDeals && sMode !== 'all') h += dealsHTML;
-  if (want('news')) h += `<h3>News</h3><div id="snews"><p class="sample">Loading news…</p></div>`;
+  if (want('news')) h += `<h3>News</h3><div id="snews">${SKH(3)}</div>`;
   if (showDeals && sMode === 'all') h += dealsHTML;
   if (want('videos')) h += liveBar() + `<h3>Videos</h3><div id="svids"><p class="sample">Loading videos…</p></div><div id="svp"></div>`;
   if (want('posts')) h += `<h3>Posts</h3><div id="sposts"></div>`;
@@ -1523,7 +1527,7 @@ function render() {
   const head = tab === 'profile' ? profileHTML() : '';
   const emptyMsg = tab === 'saved' ? '<b>Nothing saved yet</b>Tap the bookmark on any post to save it here.' : tab === 'following' ? '<b>Your Following feed is empty</b>Tap Follow next to anyone\'s name to see their posts here.'
     : tab === 'profile' ? '<b>No posts yet</b>' : q ? `<b>No posts about "${esc(q)}" yet</b>See the news results above, or be the first to post about it.` : `<b>${posts.length ? 'No posts match' : 'No posts yet'}</b>${posts.length ? 'Clear the filter or pick another tab.' : 'Say something. Start the conversation.'}`;
-  feed.innerHTML = head + (list.length ? list.map(p => postHTML(p)).join('') : (tab === 'latest' && !qq ? '' : `<div class="empty">${emptyMsg}</div>`)) + (tab === 'latest' && !qq ? '<div id="fyx" class="fyx">' + fyHTML() + '</div>' : '');
+  feed.innerHTML = head + (list.length ? list.map(p => postHTML(p)).join('') : !postsReady ? SKEL(tab === 'latest' ? 2 : 4) : (tab === 'latest' && !qq ? '' : `<div class="empty">${emptyMsg}</div>`)) + (tab === 'latest' && !qq ? '<div id="fyx" class="fyx">' + fyHTML() + '</div>' : '');
   if (tab === 'latest' && !qq) fyLoad();
   posts.forEach(p => seen.add(p.id));
   watchViews();
@@ -1534,8 +1538,9 @@ async function load() {
   const { data, error } = await sb.from('posts')
     .select('id,user_id,text,topic,tags,trade,reply_to,created_at,hidden,media,profiles!posts_user_id_fkey(username,display_name),likes!likes_post_id_fkey(user_id),post_stats!post_stats_post_id_fkey(views)')
     .order('created_at', { ascending: false }).limit(400);
-  if (error) { setStatus('Could not load the feed. ' + error.message); return; }
+  if (error) { setStatus('Could not load the feed. ' + error.message); if (!postsReady) { postsReady = true; render(); } return; }
   posts = data || [];
+  postsReady = true;
   setStatus(myProfile && myProfile.banned ? 'This account is banned.' : '');
   render();
   if (firstLoad) {
