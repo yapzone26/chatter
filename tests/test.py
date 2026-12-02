@@ -134,6 +134,11 @@ with sync_playwright() as pw:
     check('kindness nudge', 'might hurt' in pg.inner_text('#cmMsg'))
     pg.fill('#cmIn', 'Lovely video!'); pg.click('#cmGo'); W(600)
     check('comment posts', pg.locator('#cmList .cm', has_text='Lovely video!').count() == 1)
+    check('kind quick comments shown', pg.locator('#cmQuick [data-cmq]').count() == 8 and pg.is_visible('#cmQuick'))
+    pg.fill('#cmIn', ''); pg.click('#cmQuick [data-cmq]:nth-child(2)'); W(200)
+    check('quick comment fills box', pg.input_value('#cmIn') == '😂 So funny!')
+    pg.click('#cmGo'); W(600)
+    check('quick comment posts', pg.locator('#cmList .cm', has_text='So funny!').count() == 1)
     closeModals()
 
     # pin a comment on own video
@@ -155,7 +160,7 @@ with sync_playwright() as pw:
     closeModals(); pg.evaluate("__DB.videos.find(v=>v.id===1).edits=Object.assign({},__DB.videos.find(v=>v.id===1).edits,{cm:'off'})")
     pg.evaluate("(()=>{const v=[...pool,...feedList].find(x=>x.id===1); if(v) v.edits=Object.assign({},v.edits,{cm:'off'})})()")
     pg.click('#feed .slide[data-id="1"] [data-act=comments]'); W(800)
-    check('comments closed for others when Nobody', not pg.is_visible('#cmForm') and 'turned off' in pg.inner_text('#cmClosed') and not pg.is_visible('#cmWho') and pg.locator('#cmList .cm').count() >= 2)
+    check('comments closed for others when Nobody', not pg.is_visible('#cmForm') and not pg.is_visible('#cmQuick') and 'turned off' in pg.inner_text('#cmClosed') and not pg.is_visible('#cmWho') and pg.locator('#cmList .cm').count() >= 2)
     pg.evaluate("(()=>{const v=[...pool,...feedList].find(x=>x.id===1); if(v) v.edits=Object.assign({},v.edits,{cm:'follow'})})()")
     closeModals(); pg.click('#feed .slide[data-id="1"] [data-act=comments]'); W(800)
     check('follow-only blocks non-followed', not pg.is_visible('#cmForm') and 'follows' in pg.inner_text('#cmClosed'))

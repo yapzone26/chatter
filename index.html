@@ -191,6 +191,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .cma button{border:0;background:none;color:var(--mute);font-size:13px;font-weight:700;padding:2px 10px 2px 0}
 .cmb .men{color:var(--teal);font-weight:700}
 .cm.pinned{background:rgba(255,214,10,.10);border-radius:12px;padding:10px 8px;margin:0 -8px}.pintag{display:block;font-size:12px;font-weight:800;color:var(--mute);margin-bottom:2px}
+.cmquick{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}.cmquick::-webkit-scrollbar{display:none}.cmquick button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:7px 12px;font-weight:800;font-size:14px}
 #cmForm{display:flex;gap:8px;margin-top:8px}#cmForm .inp{flex:1}
 .msg.kind{color:#ffd60a}
 .wt{background:var(--card);border-radius:12px;padding:12px 14px}.wt p{margin:0 0 8px}.wtb{display:flex;gap:6px;align-items:flex-end;height:80px}.wtb div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}.wtb i{display:block;width:100%;max-width:28px;border-radius:6px 6px 2px 2px;background:var(--mute);opacity:.6}.wtb i.on{background:var(--sun);opacity:1}.wtb small{color:var(--mute);font-size:11px}
@@ -323,6 +324,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     <div id="cmWho" role="group" aria-label="Who can comment" hidden></div>
     <div id="cmList"></div>
     <p class="msg" id="cmMsg" role="status" style="margin:4px 0;min-height:0"></p>
+    <div id="cmQuick" class="cmquick" role="group" aria-label="Kind quick comments"></div>
     <form id="cmForm" autocomplete="off"><input id="cmIn" class="inp" maxlength="300" placeholder="Add a kind comment…" aria-label="Write a comment"><button class="go" id="cmGo">Post</button></form>
   </div>
 </div>
@@ -770,7 +772,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.6 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.7 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1211,7 +1213,7 @@ async function cmGate(v) {
     if (me) { const { count } = await sb.from('follows').select('follower_id', { count: 'exact', head: true }).eq('follower_id', v.user_id).eq('followee_id', me); if (cmVid !== v) return; ok = (count || 0) > 0; }
   }
   cmAllowed = ok;
-  form.hidden = !ok; inp.disabled = !ok;
+  form.hidden = !ok; inp.disabled = !ok; $('#cmQuick').hidden = !ok;
   let n = $('#cmClosed'); if (!n) { n = document.createElement('p'); n.id = 'cmClosed'; n.className = 'cmclosed'; form.after(n); }
   n.textContent = ok ? '' : why; n.hidden = ok;
 }
@@ -1226,6 +1228,15 @@ async function setCmWho(k) {
   toast(k === 'off' ? '🔒 Comments turned off' : k === 'follow' ? 'Only people you follow can comment' : 'Everyone can comment');
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-cmwho]'); if (b) setCmWho(b.dataset.cmwho); });
+/* kind quick comments: one tap puts a friendly comment in the box (you still tap Post) */
+const CM_QUICK = ['❤️ Love this!', '😂 So funny!', '🙏 Thank you for sharing', '👏 Great job!', '🌟 This made my day', '💡 I learned something', '🤲 MashaAllah', '💪 Keep going!'];
+$('#cmQuick').innerHTML = CM_QUICK.map(t => `<button type="button" data-cmq="${esc(t)}" aria-label="Add comment: ${esc(t)}">${esc(t)}</button>`).join('');
+$('#cmQuick').addEventListener('click', e => {
+  const b = e.target.closest('[data-cmq]'); if (!b) return;
+  if (needLogin()) return;
+  const inp = $('#cmIn'), v = inp.value, t = b.dataset.cmq;
+  inp.value = /^(@\S+\s*)?$/.test(v) ? v + t : t; inp.focus();
+});
 const menHTML = t => esc(t).replace(/(^|\s)@([A-Za-z0-9_.]{2,30})/g, '$1<span class="men">@$2</span>');
 function renderComments(rows) {
   cmRows = rows;
