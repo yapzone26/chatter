@@ -790,7 +790,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v4.5 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v4.6 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -932,7 +932,7 @@ async function postVideo() {
 }
 
 /* ---------- Chatter Sounds: original music made inside the app (no copyright, free) ---------- */
-const SOUNDS = [['happy','😄','Happy Day'],['chill','🌙','Chill Lo-fi'],['sad','🌧️','Soft Piano'],['epic','🔥','Epic'],['funny','🤪','Bouncy Fun'],['desi','🪘','Desi Beat'],['party','🎉','Party'],['drums','🥁','Drums Only (daf)'],['rain','☔','Rainy Day'],['birds','🐦','Morning Birds'],['retro','👾','Retro Game'],['calm','🕊️','Calm Breeze']];
+const SOUNDS = [['happy','😄','Happy Day'],['chill','🌙','Chill Lo-fi'],['sad','🌧️','Soft Piano'],['epic','🔥','Epic'],['funny','🤪','Bouncy Fun'],['desi','🪘','Desi Beat'],['party','🎉','Party'],['drums','🥁','Drums Only (daf)'],['rain','☔','Rainy Day'],['birds','🐦','Morning Birds'],['retro','👾','Retro Game'],['calm','🕊️','Calm Breeze'],['ocean','🌊','Ocean Waves'],['musicbox','🎐','Music Box']];
 const soundName = id => { const s = SOUNDS.find(x => x[0] === id); return s ? s[1] + ' ' + s[2] : ''; };
 const Music = (() => {
   let ctx = null, out = null, timer = null, cur = null, next = 0, bar = 0, vol = 0.8, mute = false;
@@ -967,6 +967,8 @@ const Music = (() => {
     birds: { bpm: 104, bar(t, b, e) { const ch = [C, F, G, C][b % 4]; for (let i = 0; i < 8; i++) pluck(ch[i % 3] + 12, t + i * e, 0.1, 0.22); [1, 4].forEach(i => { const f = 2400 + Math.random() * 900; tone('sine', f, t + i * e + 0.1, 0.09, 0.05, f * 1.3); tone('sine', f * 1.1, t + i * e + 0.22, 0.07, 0.04, f * 0.9); }); bass(ch[0] - 12, t, 0.4, 0.25); bass(ch[0] - 12, t + 4 * e, 0.4, 0.22); hat(t + 2 * e, 0.05); hat(t + 6 * e, 0.05); } },
     retro: { bpm: 132, bar(t, b, e) { const ch = [C, Am, F, G][b % 4], ar = [0, 1, 2, 1]; for (let i = 0; i < 8; i++) { sq(ch[ar[i % 4]] + 12 + (i > 3 ? 12 : 0), t + i * e, 0.045, 0.1); tone('square', N(ch[0] - 12), t + i * e, 0.08, 0.05); } kick(t, 0.5); kick(t + 4 * e, 0.5); nz(t + 2 * e, 0.05, 0.12, 'highpass', 3000); nz(t + 6 * e, 0.05, 0.12, 'highpass', 3000); } },
     calm: { bpm: 60, bar(t, b, e) { const ch = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 66]][b % 4]; pad(ch, t, 8 * e, 0.032, 500); piano(ch[(b * 2) % 4] + 12, t + 2 * e, 0.06, 2.5); bass(ch[0] - 12, t, 3, 0.18); } },
+    ocean: { bpm: 64, bar(t, b, e) { const ch = [[50, 57, 62, 65], [46, 53, 58, 62], [48, 55, 60, 64], [45, 52, 57, 60]][b % 4]; pad(ch, t, 8 * e, 0.026, 550); [0, 4].forEach(i => { nz(t + i * e, 1.6, 0.05, 'lowpass', 500); nz(t + i * e + 0.4, 1.1, 0.025, 'bandpass', 900); }); piano(ch[3] + 12, t + 3 * e, 0.05, 2.2); bass(ch[0] - 12, t, 3.5, 0.17); } },
+    musicbox: { bpm: 96, bar(t, b, e) { const ch = [C, Am, F, G][b % 4], mel = [[79, 76, 72, 76], [76, 72, 69, 72], [77, 72, 69, 72], [74, 71, 67, 71]][b % 4]; mel.forEach((n, i) => { tone('sine', N(n), t + i * 2 * e, 1.1, 0.09); tone('sine', N(n) * 3, t + i * 2 * e, 0.3, 0.015); }); [1, 3, 5, 7].forEach((i, k) => tone('sine', N(ch[k % 3] + 12), t + i * e, 0.6, 0.04)); bass(ch[0] - 12, t, 1.6, 0.14); } },
     drums: { bpm: 96, bar(t, b, e) { [0, 3, 4].forEach(i => tone('sine', 90, t + i * e, 0.3, 0.7, 60)); [2, 5, 6, 7].forEach(i => nz(t + i * e, 0.07, i === 7 ? 0.2 : 0.32, 'bandpass', 2500)); if (b % 4 === 3) [6.5, 7.5].forEach(i => nz(t + i * e, 0.05, 0.2, 'bandpass', 2800)); } }
   };
   function tick() {
