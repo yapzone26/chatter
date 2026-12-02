@@ -207,6 +207,9 @@ with sync_playwright() as pw:
       nightSec=999; nightCheck(early); r.push(document.querySelector('#nightModal').hidden);
       localStorage.removeItem('ch_night_seen'); ls.set('ch_night', false); nightSec=999; nightCheck(late); r.push(document.querySelector('#nightModal').hidden); ls.set('ch_night', true); return r})()""")
     check('bedtime reminder rules', nb == [True, True, False, True, True])
+    # watch time card: counts seconds per day, shows today's minutes and 7 bars
+    wt = pg.evaluate("(()=>{localStorage.removeItem('ch_wt'); for(let i=0;i<36;i++) wtAdd(5); const d=document.createElement('div'); d.innerHTML=wtHTML(); return [d.querySelector('.wt b').textContent, d.querySelectorAll('.wtb i').length, d.querySelectorAll('.wtb i.on').length]})()")
+    check('watch time card', wt == ['3 min', 7, 1] and pg.locator('#meBody .wt').count() == 1)
 
     check('zero page errors', not errs)
     if errs: print('\n'.join(errs[:10]))

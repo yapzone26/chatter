@@ -193,6 +193,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .cm.pinned{background:rgba(255,214,10,.10);border-radius:12px;padding:10px 8px;margin:0 -8px}.pintag{display:block;font-size:12px;font-weight:800;color:var(--mute);margin-bottom:2px}
 #cmForm{display:flex;gap:8px;margin-top:8px}#cmForm .inp{flex:1}
 .msg.kind{color:#ffd60a}
+.wt{background:var(--card);border-radius:12px;padding:12px 14px}.wt p{margin:0 0 8px}.wtb{display:flex;gap:6px;align-items:flex-end;height:80px}.wtb div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}.wtb i{display:block;width:100%;max-width:28px;border-radius:6px 6px 2px 2px;background:var(--mute);opacity:.6}.wtb i.on{background:var(--sun);opacity:1}.wtb small{color:var(--mute);font-size:11px}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:700}.switch input{width:22px;height:22px}
 .moodchip{background:linear-gradient(90deg,var(--sun),var(--teal))!important;color:#0b1020!important;border-radius:999px;border:0!important}
 @media (min-width:700px){
@@ -751,6 +752,7 @@ async function renderMe(uid) {
     ${mine ? suggestHTML() : ''}
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + inviteHTML() : ''}
+    ${mine ? wtHTML() : ''}
     ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label>` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
@@ -767,7 +769,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.4 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.5 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1239,10 +1241,23 @@ let watchSec = 0;
 setInterval(() => {
   if (view !== 'home' || !cur || document.hidden) return;
   if (P(cur).paused) return;
-  watchSec += 5;
+  watchSec += 5; wtAdd(5);
   if (ls.get('ch_break', true) && watchSec >= 25 * 60 && $('#breakModal').hidden) { watchSec = 0; P(cur).pause(); Music.stop(); $('#breakModal').hidden = false; }
   nightSec += 5; nightCheck();
 }, 5000);
+/* my watch time: seconds watched per day, kept only on this phone (last 14 days) */
+const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function wtAdd(sec) { const w = ls.get('ch_wt', {}) || {}; const k = dayKey(); w[k] = (w[k] || 0) + sec; const ks = Object.keys(w).sort(); while (ks.length > 14) delete w[ks.shift()]; ls.set('ch_wt', w); }
+function wtHTML() {
+  const w = ls.get('ch_wt', {}) || {}, days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push({ d, m: Math.round((w[dayKey(d)] || 0) / 60) }); }
+  const max = Math.max(30, ...days.map(x => x.m)), today = days[6].m, avg = Math.round(days.reduce((a, x) => a + x.m, 0) / 7);
+  const fm = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+  const msg = today === 0 ? 'Nothing watched yet today.' : today <= 30 ? 'A calm amount. Nice balance 🌿' : today <= 90 ? 'Remember to rest your eyes and stretch 🙂' : 'That is a lot today. Maybe time for a walk or a chat with someone? 💛';
+  return `<h3>⏳ My watch time</h3><div class="wt"><p><b>${fm(today)}</b> today · ${fm(avg)} a day this week</p>
+    <div class="wtb" role="img" aria-label="Minutes watched in the last 7 days: ${days.map(x => x.d.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + x.m).join(', ')}">${days.map((x, i) => `<div><i style="height:${Math.max(3, Math.round(x.m / max * 60))}px"${i === 6 ? ' class="on"' : ''}></i><small>${x.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</small></div>`).join('')}</div>
+    <p class="note">${msg} Counted only on this phone, never sent anywhere.</p></div>`;
+}
 /* bedtime reminder: once per night, after 3 minutes of watching between 10 pm and 5 am (phone's time) */
 let nightSec = 0;
 function nightKey(d = new Date()) { const x = new Date(d.getTime() - 5 * 3600e3); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); }
