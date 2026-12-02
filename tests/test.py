@@ -178,9 +178,21 @@ with sync_playwright() as pw:
     pg.set_input_files('#upFile', os.path.join(WORK, 'up.webm')); W(5000)
     check('upload passes safety check', 'Ready to post' in pg.inner_text('#upBody'))
     pg.fill('#edTxtIn', 'My caption text'); pg.click('[data-act=edaddtxt]'); W(300)
+    # timed captions: start/end at the preview's current moment
+    pg.evaluate("(()=>{const v=document.querySelector('#edVid'); v.pause(); v.currentTime=1.0})()"); W(400)
+    pg.click('[data-tstart="0"]'); W(300)
+    pg.evaluate("(()=>{const v=document.querySelector('#edVid'); v.currentTime=2.5})()"); W(400)
+    pg.click('[data-tend="0"]'); W(300)
+    check('caption timing set in editor', '1.0s – 2.5s' in pg.inner_text('#edPanel'))
+    pg.evaluate("(()=>{const v=document.querySelector('#edVid'); v.currentTime=3.2})()"); W(500)
+    check('caption faded outside its time in preview', pg.evaluate("document.querySelector('#edPrev .otx').classList.contains('off')"))
+    pg.evaluate("document.querySelector('#edVid').play()")
     pg.fill('#cap', 'Hello #world'); pg.click('#upTopics [data-uptopic=funny]'); pg.check('#upAgree'); pg.click('#upGo'); W(2500)
     nv = pg.evaluate("__DB.videos.find(v=>v.caption==='Hello #world')")
     check('post saves video with edits', bool(nv) and any(t['t'] == 'My caption text' for t in (nv.get('edits') or {}).get('texts', [])))
+    check('post saves caption timing', bool(nv) and any(t.get('a') == 1 and t.get('z') == 2.5 for t in (nv.get('edits') or {}).get('texts', [])))
+    tf = pg.evaluate("(()=>{const r=document.createElement('div'); r.innerHTML=ovlHTML({texts:[{t:'Hi',x:50,y:50,s:2,c:'#ffffff',b:'none',a:1,z:2}]}); timeTexts(r,0.5); const x=r.querySelector('.otx').classList.contains('off'); timeTexts(r,1.5); const y=r.querySelector('.otx').classList.contains('off'); timeTexts(r,2.2); return [x,y,r.querySelector('.otx').classList.contains('off')]})()")
+    check('feed shows caption only in its time', tf == [True, False, True])
 
     # Me page
     pg.click('#bnav [data-nav=me]'); W(800)
