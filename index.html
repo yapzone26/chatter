@@ -362,6 +362,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const pubUrl = p => SUPABASE_URL + '/storage/v1/object/public/videos/' + p.split('/').map(encodeURIComponent).join('/');
+const calmOn = () => ls.get('ch_calm', false);
 const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n || 0);
 const ago = t => { const s = (Date.now() - new Date(t).getTime()) / 1000; return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : s < 604800 ? Math.floor(s / 86400) + 'd' : new Date(t).toLocaleDateString(); };
 const prof = v => v.profiles || {};
@@ -476,7 +477,7 @@ function ytSlideHTML(v, i) {
     <div class="info">
       <div class="who-row"><span class="who" style="font-weight:800;font-size:17px">${esc(v.source || 'YouTube')}</span></div>
       <p class="cap" data-act="cap">${esc(v.title)}</p>
-      <div class="meta">${tl ? `<button class="tchip" data-topic="${esc(v.topic)}">${esc(tl)}</button>` : ''}<span class="ytb">▶ YouTube</span>${v.views ? `<span>${esc(v.views)}</span>` : ''}</div>
+      <div class="meta">${tl ? `<button class="tchip" data-topic="${esc(v.topic)}">${esc(tl)}</button>` : ''}<span class="ytb">▶ YouTube</span>${v.views && !calmOn() ? `<span>${esc(v.views)}</span>` : ''}</div>
     </div>
     <div class="prog"><i></i></div>
   </div></article>`;
@@ -522,7 +523,7 @@ function slideHTML(v, i) {
     <div class="info">
       <div class="who-row"><button class="avb" data-act="profile" data-u="${esc(v.user_id)}" aria-label="Open ${esc(nameOf(v))}'s profile">${avHTML(v.user_id, nameOf(v))}</button><button class="who" data-act="profile" data-u="${esc(v.user_id)}">@${esc(prof(v).username || 'user')}</button>${!mine && !fol ? `<button class="folpill" data-act="follow" data-u="${esc(v.user_id)}">Follow</button>` : ''}</div>
       ${v.caption ? `<p class="cap" data-act="cap">${capHTML(v.caption)}</p>` : ''}
-      <div class="meta"><button class="tchip" data-topic="${esc(v.topic)}">${esc((TOPICS.find(t => t[0] === v.topic) || [0, v.topic])[1])}</button><span>${fmtN(v.views)} views · ${ago(v.created_at)}</span>${e.music ? `<span class="snd">♪ ${esc(soundName(e.music))}</span>` : ''}${e.vo ? '<span class="snd">🎙 Voice-over</span>' : ''}${v.hidden ? '<span style="color:var(--red)">Hidden (under review)</span>' : ''}</div>
+      <div class="meta"><button class="tchip" data-topic="${esc(v.topic)}">${esc((TOPICS.find(t => t[0] === v.topic) || [0, v.topic])[1])}</button><span>${calmOn() ? '' : fmtN(v.views) + ' views · '}${ago(v.created_at)}</span>${e.music ? `<span class="snd">♪ ${esc(soundName(e.music))}</span>` : ''}${e.vo ? '<span class="snd">🎙 Voice-over</span>' : ''}${v.hidden ? '<span style="color:var(--red)">Hidden (under review)</span>' : ''}</div>
     </div>
     <div class="prog"><i></i></div>
   </div></article>`;
@@ -695,7 +696,7 @@ function searchHome() {
 }
 function gridHTML(list, key) {
   if (!list.length) return '<p class="note">No videos found.</p>';
-  return `<div class="grid" data-grid="${key}">${list.map(v => v.yt ? `<button data-gv="${v.id}" aria-label="Play video: ${esc(v.title)}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${v.vid}/oardefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${v.vid}/hqdefault.jpg'"><span class="gc">${esc(v.title.slice(0, 80))}</span><span class="gv">▶ ${esc(v.source || 'YouTube')}</span></button>` : `<button data-gv="${v.id}" aria-label="Play video by ${esc(nameOf(v))}${v.caption ? ': ' + esc(v.caption.slice(0, 60)) : ''}">${v.poster ? `<img loading="lazy" src="${esc(pubUrl(v.poster))}" alt="">` : `<video muted preload="metadata" src="${esc(pubUrl(v.path))}#t=0.5"></video>`}${v.hidden ? '<span class="gh">Hidden</span>' : ''}${v.caption ? `<span class="gc">${esc(v.caption.slice(0, 80))}</span>` : ''}<span class="gv">▶ ${fmtN(v.views)} · @${esc(prof(v).username || '')}</span></button>`).join('')}</div>`;
+  return `<div class="grid" data-grid="${key}">${list.map(v => v.yt ? `<button data-gv="${v.id}" aria-label="Play video: ${esc(v.title)}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${v.vid}/oardefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${v.vid}/hqdefault.jpg'"><span class="gc">${esc(v.title.slice(0, 80))}</span><span class="gv">▶ ${esc(v.source || 'YouTube')}</span></button>` : `<button data-gv="${v.id}" aria-label="Play video by ${esc(nameOf(v))}${v.caption ? ': ' + esc(v.caption.slice(0, 60)) : ''}">${v.poster ? `<img loading="lazy" src="${esc(pubUrl(v.poster))}" alt="">` : `<video muted preload="metadata" src="${esc(pubUrl(v.path))}#t=0.5"></video>`}${v.hidden ? '<span class="gh">Hidden</span>' : ''}${v.caption ? `<span class="gc">${esc(v.caption.slice(0, 80))}</span>` : ''}<span class="gv">▶ ${calmOn() ? '' : fmtN(v.views) + ' · '}@${esc(prof(v).username || '')}</span></button>`).join('')}</div>`;
 }
 let gridLists = {};
 function runSearch(q) {
@@ -747,7 +748,7 @@ async function renderMe(uid) {
   const { count: fans } = await sb.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', id);
   const name = p.display_name || p.username || 'user';
   body.innerHTML = `${!mine ? '<button class="ghost" data-act="back">‹ Back</button>' : ''}<div class="prof">${avHTML(id, name)}<b>${esc(name)}</b><div class="h">@${esc(p.username || '')}</div>${p.bio ? `<p class="note">${esc(p.bio)}</p>` : ''}
-    <div class="stats"><div><b>${fmtN(fans || 0)}</b><span>Followers</span></div><div><b>${fmtN(likes)}</b><span>Likes</span></div><div><b>${vids.length}</b><span>Videos</span></div></div>
+    <div class="stats">${calmOn() ? '' : `<div><b>${fmtN(fans || 0)}</b><span>Followers</span></div><div><b>${fmtN(likes)}</b><span>Likes</span></div>`}<div><b>${vids.length}</b><span>Videos</span></div></div>
     ${mine ? `<button class="linkbtn" data-act="editbio" data-bio="${esc(p.bio || '')}">✏️ ${p.bio ? 'Edit bio' : 'Add a bio'}</button>` : ''}
     <div class="row">${mine ? '<button class="go" data-nav="upload">+ Post a video</button><button class="ghost" data-act="logout">Log out</button>' : me ? `<button class="go" data-act="follow" data-u="${esc(id)}">${following.has(id) ? 'Following ✓' : 'Follow'}</button>` : '<button class="go" data-open="signup">Sign up to follow</button>'}</div></div>
     <h3>${mine ? 'My videos' : 'Videos'}</h3>${gridHTML(vids, 'prof')}
@@ -756,7 +757,7 @@ async function renderMe(uid) {
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + inviteHTML() : ''}
     ${mine ? wtHTML() : ''}
-    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label>` : ''}
+    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
 }
@@ -772,7 +773,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.7 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.8 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1368,7 +1369,7 @@ let reacts = ls.get('ch_rx', {}), saved = ls.get('ch_saved', []);
 function rxOf(v) { return reacts[v.id] || (v.yt ? (ylikes.has(v.vid) ? '❤️' : null) : (likedSet.has(v.id) ? '❤️' : null)); }
 function rxBtnHTML(v) {
   const r = rxOf(v);
-  return `<button data-act="like" class="${r ? 'liked' : ''}" aria-pressed="${!!r}" aria-label="${r ? 'Your reaction ' + r + '. Change reaction' : 'React'}"><span class="ic">${r ? `<span class="rxe">${r}</span>` : HEART_SVG}</span><span class="lc">${v.yt ? (r ? '' : 'React') : fmtN(v.likes_count)}</span></button>`;
+  return `<button data-act="like" class="${r ? 'liked' : ''}" aria-pressed="${!!r}" aria-label="${r ? 'Your reaction ' + r + '. Change reaction' : 'React'}"><span class="ic">${r ? `<span class="rxe">${r}</span>` : HEART_SVG}</span><span class="lc">${v.yt ? (r ? '' : 'React') : calmOn() ? (r ? '' : 'React') : fmtN(v.likes_count)}</span></button>`;
 }
 const isSaved = v => saved.some(x => String(x.id) === String(v.id));
 function saveBtnHTML(v) { const on = isSaved(v); return `<button data-act="save" class="${on ? 'saved' : ''}" aria-pressed="${on}" aria-label="${on ? 'Saved' : 'Save'}"><span class="ic">${SAVE_SVG}</span></button>`; }
@@ -1513,7 +1514,7 @@ async function toggleLike(v, force) {
   if (needLogin()) return;
   const liked = likedSet.has(v.id); if (force && liked) return;
   if (liked) { likedSet.delete(v.id); v.likes_count = Math.max(0, v.likes_count - 1); } else { likedSet.add(v.id); v.likes_count++; bump(v, 3); }
-  document.querySelectorAll(`.slide[data-id="${v.id}"] [data-act=like]`).forEach(b => { b.classList.toggle('liked', !liked); b.setAttribute('aria-pressed', !liked); b.querySelector('.lc').textContent = fmtN(v.likes_count); });
+  document.querySelectorAll(`.slide[data-id="${v.id}"] [data-act=like]`).forEach(b => { b.classList.toggle('liked', !liked); b.setAttribute('aria-pressed', !liked); b.querySelector('.lc').textContent = calmOn() ? '' : fmtN(v.likes_count); });
   const r = liked ? await sb.from('video_likes').delete().eq('video_id', v.id).eq('user_id', me) : await sb.from('video_likes').insert({ video_id: v.id });
   if (r.error && !/duplicate/.test(r.error.message)) toast('Could not save your like.');
 }
@@ -1666,7 +1667,7 @@ document.addEventListener('click', async e => {
 $('#sound').addEventListener('click', () => { setMuted(!muted); if (cur) P(cur).play(); });
 document.addEventListener('change', e => { if (e.target.id === 'upFile' && e.target.files[0]) pickFile(e.target.files[0]); });
 $('#cmForm').addEventListener('submit', e => { e.preventDefault(); postComment(); });
-document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } if (e.target.id === 'nightTog') { ls.set('ch_night', e.target.checked); toast(e.target.checked ? 'Bedtime reminder on' : 'Bedtime reminder off'); } });
+document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } if (e.target.id === 'calmTog') { ls.set('ch_calm', e.target.checked); toast(e.target.checked ? 'Calm mode on: numbers hidden' : 'Calm mode off: numbers shown'); if (e.target.checked) document.querySelectorAll('.slide .lc').forEach(x => { if (/^[\d.]+[KM]?$/.test(x.textContent)) x.textContent = ''; }); } if (e.target.id === 'nightTog') { ls.set('ch_night', e.target.checked); toast(e.target.checked ? 'Bedtime reminder on' : 'Bedtime reminder off'); } });
 $('#sform').addEventListener('submit', e => { e.preventDefault(); $('#sq').blur(); runSearch($('#sq').value); });
 $('#sq').addEventListener('input', e => { if (!e.target.value.trim()) runSearch(''); });
 

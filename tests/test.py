@@ -228,6 +228,16 @@ with sync_playwright() as pw:
     wt = pg.evaluate("(()=>{localStorage.removeItem('ch_wt'); for(let i=0;i<36;i++) wtAdd(5); const d=document.createElement('div'); d.innerHTML=wtHTML(); return [d.querySelector('.wt b').textContent, d.querySelectorAll('.wtb i').length, d.querySelectorAll('.wtb i.on').length]})()")
     check('watch time card', wt == ['3 min', 7, 1] and pg.locator('#meBody .wt').count() == 1)
 
+    # calm mode: hides like/view/follower numbers, toggle saved on device
+    check('calm toggle on Me page', pg.locator('#calmTog').count() == 1 and not pg.is_checked('#calmTog'))
+    check('numbers shown by default', pg.locator('#meBody .stats div').count() == 3)
+    pg.click('#calmTog'); W(300)
+    cm = pg.evaluate("(()=>{const v={id:1,user_id:'u-x',path:'u-x/a.webm',views:1234,likes_count:56,topic:'funny',created_at:new Date().toISOString(),edits:{}}; const d=document.createElement('div'); d.innerHTML=gridHTML([v],'t'); return [ls.get('ch_calm',false), d.querySelector('.gv').textContent.includes('1.2K')]})()")
+    check('calm mode hides numbers', cm == [True, False])
+    pg.click('#bnav [data-nav=me]'); W(600)
+    check('calm mode hides profile stats', pg.locator('#meBody .stats div').count() == 1)
+    pg.click('#calmTog'); W(200)
+
     check('zero page errors', not errs)
     if errs: print('\n'.join(errs[:10]))
     b.close()
