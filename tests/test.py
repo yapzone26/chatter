@@ -93,6 +93,8 @@ with sync_playwright() as pw:
     # mood picker
     pg.click('#topics [data-act=mood]'); W(400)
     check('mood picker opens', pg.locator('#moreOpts [data-mood=laugh]').count() == 1)
+    check('holiday dates', pg.evaluate("[holidayFor(new Date(2026,11,16,12))[1], holidayFor(new Date(2027,2,1,12))[1], holidayFor(new Date(2027,2,10,12))[1], holidayFor(new Date(2026,6,7,12))]") == ['Happy Victory Day!', 'Ramadan Mubarak!', 'Eid Mubarak!', None])
+    check('holiday card matches today', (pg.locator('#moreOpts .holi').count() == 1) == bool(pg.evaluate('!!holidayFor(new Date())')))
     pg.click('#moreOpts [data-mood=laugh]'); W(1500)
     check('mood fills feed', pg.locator('#feed .slide').count() >= 5)
 
