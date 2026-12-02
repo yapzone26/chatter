@@ -273,6 +273,15 @@ with sync_playwright() as pw:
     check('read aloud text', st == 'Hello. ভালো দিন food rahim|bn-BD')
     closeModals()
 
+    # break card: 1-minute guided breathing
+    pg.evaluate("document.getElementById('breakModal').hidden=false"); W(200)
+    pg.click('#brBtn'); W(300)
+    check('breathing starts', pg.evaluate("!document.getElementById('brBox').hidden && document.getElementById('brTxt').textContent==='Breathe in…' && document.getElementById('brBtn').hidden"))
+    W(4300)
+    check('breathing moves to hold', pg.evaluate("document.getElementById('brTxt').textContent") == 'Hold…')
+    pg.click('#breakModal [data-act=breakskip]'); W(300)
+    check('breathing stops on close', pg.evaluate("document.getElementById('breakModal').hidden && document.getElementById('brBox').hidden && !document.getElementById('brBtn').hidden"))
+
     check('zero page errors', not errs)
     if errs: print('\n'.join(errs[:10]))
     b.close()
