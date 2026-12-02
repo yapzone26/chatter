@@ -252,6 +252,17 @@ with sync_playwright() as pw:
     pg.click('#bigTog'); W(200)
     check('bigger text off', pg.evaluate("!document.documentElement.classList.contains('bigtext') && ls.get('ch_big',true)===false"))
 
+    # data saver: switch on Me page, lower YouTube quality, no preloading of next uploads
+    check('data saver toggle on Me page', pg.locator('#saverTog').count() == 1 and not pg.is_checked('#saverTog'))
+    pg.click('#saverTog'); W(300)
+    check('data saver on', pg.evaluate("ls.get('ch_saver',false)===true && saverOn() && /preload=\"none\"/.test(slideHTML({id:1,path:'a/b.webm',user_id:'x',edits:{}},0))"))
+    pg.click('#bnav [data-nav=home]'); W(1500)
+    ifr = pg.evaluate("[...document.querySelectorAll('.ytbox iframe')].map(f=>f.src)")
+    check('data saver: one player, small quality', len(ifr) <= 1 and all('vq=small' in s for s in ifr))
+    pg.click('#bnav [data-nav=me]'); W(600)
+    pg.click('#saverTog'); W(200)
+    check('data saver off', pg.evaluate("ls.get('ch_saver',true)===false && !saverOn()"))
+
     # my topics: hide a topic from the topic bar and For You, bring it back
     check('my topics on Me page', pg.locator('#meBody [data-htopic]').count() == 20)
     pg.click('#meBody [data-htopic=politics]'); W(200); pg.click('#meBody [data-htopic=news]'); W(200)

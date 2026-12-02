@@ -373,6 +373,8 @@ const pubUrl = p => SUPABASE_URL + '/storage/v1/object/public/videos/' + p.split
 const calmOn = () => ls.get('ch_calm', false);
 const bigOn = () => ls.get('ch_big', false);
 document.documentElement.classList.toggle('bigtext', bigOn());
+const saverOn = () => ls.get('ch_saver', !!(navigator.connection && navigator.connection.saveData));
+const saverTogHTML = () => `<label class="switch"><span>📶 Data saver: use less mobile data (lower video quality, no loading ahead)</span><input type="checkbox" id="saverTog" ${saverOn() ? 'checked' : ''}></label>`;
 const bigTogHTML = () => `<label class="switch"><span>🔠 Bigger text (easier to read)</span><input type="checkbox" id="bigTog" ${bigOn() ? 'checked' : ''}></label>`;
 const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n || 0);
 const ago = t => { const s = (Date.now() - new Date(t).getTime()) / 1000; return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : s < 604800 ? Math.floor(s / 86400) + 'd' : new Date(t).toLocaleDateString(); };
@@ -498,7 +500,7 @@ function ytSlideHTML(v, i) {
 function ytCmd(el, fn, args) { const f = el && el.querySelector('.ytbox iframe'); try { if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: args || [] }), '*'); } catch (e) {} }
 function ytActivate(el, v) {
   const box = el.querySelector('.ytbox');
-  box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.vid}?autoplay=1&mute=1&playsinline=1&vq=hd1080&loop=1&playlist=${v.vid}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.vid}?autoplay=1&mute=1&playsinline=1&vq=${saverOn() ? 'small' : 'hd1080'}&loop=1&playlist=${v.vid}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   const f = box.firstChild; el.dataset.paused = '';
   f.addEventListener('load', () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: v.vid }), '*'); } catch (e) {} setTimeout(() => { if (cur === el && !muted) ytCmd(el, 'unMute'); }, 600); });
 }
@@ -524,7 +526,7 @@ function slideHTML(v, i) {
   const mine = v.user_id === me, fol = following.has(v.user_id), e = cleanEdits(v.edits), fc = filterCss(e.filter);
   return `<article class="slide" data-id="${v.id}" data-i="${i}" aria-label="Video by ${esc(nameOf(v))}"><div class="frame">
     <div class="bgwrap"><div class="bg" ${v.poster ? `style="background-image:url('${esc(pubUrl(v.poster))}')"` : ''}></div></div>
-    <video playsinline loop muted preload="${i < 2 ? 'auto' : 'none'}" ${v.poster ? `poster="${esc(pubUrl(v.poster))}"` : ''} data-src="${esc(pubUrl(v.path))}"${fc ? ` style="filter:${fc}"` : ''}></video>${ovlHTML(e)}
+    <video playsinline loop muted preload="${i < 2 && !saverOn() ? 'auto' : 'none'}" ${v.poster ? `poster="${esc(pubUrl(v.poster))}"` : ''} data-src="${esc(pubUrl(v.path))}"${fc ? ` style="filter:${fc}"` : ''}></video>${ovlHTML(e)}
     <div class="tapzone" data-act="tap"></div>
     <div class="rail">
       ${rxBtnHTML(v)}
@@ -589,13 +591,13 @@ function activate(el) {
   cur = el;
   const nearEnd = () => { let n = 0, s = el; while ((s = s.nextElementSibling) && n < 3) n++; if (n < 3 && feedMode !== 'list') moreSlides(); };
   if (el.classList.contains('yt')) {
-    Music.stop(); load(el.nextElementSibling);
+    Music.stop(); if (!saverOn()) load(el.nextElementSibling);
     const yv = vidOf(el); el.dataset.start = Date.now();
     if (yv && view === 'home') ytActivate(el, yv);
     nearEnd(); return;
   }
   const vEl = el.querySelector('video');
-  load(el); load(el.nextElementSibling); load(el.nextElementSibling && el.nextElementSibling.nextElementSibling);
+  load(el); if (!saverOn()) { load(el.nextElementSibling); load(el.nextElementSibling && el.nextElementSibling.nextElementSibling); }
   const ev = vidOf(el), E = cleanEdits(ev && ev.edits), t0 = E.trim ? E.trim[0] : 0;
   vEl.muted = muted; vEl.currentTime = t0; vEl.playbackRate = E.speed || 1; vEl.volume = E.vvol == null ? 1 : E.vvol;
   const vs = voSrcOf(E, ev && ev.user_id);
@@ -749,7 +751,7 @@ async function renderMe(uid) {
   if (uid !== undefined) profileUid = uid;
   const id = profileUid || me, body = $('#meBody');
   if (!id) {
-    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${bigTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
+    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${bigTogHTML()}${saverTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
     return;
   }
   const mine = id === me;
@@ -770,7 +772,7 @@ async function renderMe(uid) {
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + inviteHTML() : ''}
     ${mine ? wtHTML() + myTopicsHTML() : ''}
-    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>${bigTogHTML()}` : ''}
+    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>${bigTogHTML()}${saverTogHTML()}` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
 }
@@ -786,7 +788,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v4.3 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v4.4 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1718,7 +1720,7 @@ document.addEventListener('click', async e => {
 $('#sound').addEventListener('click', () => { setMuted(!muted); if (cur) P(cur).play(); });
 document.addEventListener('change', e => { if (e.target.id === 'upFile' && e.target.files[0]) pickFile(e.target.files[0]); });
 $('#cmForm').addEventListener('submit', e => { e.preventDefault(); postComment(); });
-document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } if (e.target.id === 'calmTog') { ls.set('ch_calm', e.target.checked); toast(e.target.checked ? 'Calm mode on: numbers hidden' : 'Calm mode off: numbers shown'); if (e.target.checked) document.querySelectorAll('.slide .lc').forEach(x => { if (/^[\d.]+[KM]?$/.test(x.textContent)) x.textContent = ''; }); } if (e.target.id === 'bigTog') { ls.set('ch_big', e.target.checked); document.documentElement.classList.toggle('bigtext', e.target.checked); toast(e.target.checked ? 'Bigger text on' : 'Normal text size'); } if (e.target.id === 'nightTog') { ls.set('ch_night', e.target.checked); toast(e.target.checked ? 'Bedtime reminder on' : 'Bedtime reminder off'); } });
+document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } if (e.target.id === 'calmTog') { ls.set('ch_calm', e.target.checked); toast(e.target.checked ? 'Calm mode on: numbers hidden' : 'Calm mode off: numbers shown'); if (e.target.checked) document.querySelectorAll('.slide .lc').forEach(x => { if (/^[\d.]+[KM]?$/.test(x.textContent)) x.textContent = ''; }); } if (e.target.id === 'bigTog') { ls.set('ch_big', e.target.checked); document.documentElement.classList.toggle('bigtext', e.target.checked); toast(e.target.checked ? 'Bigger text on' : 'Normal text size'); } if (e.target.id === 'saverTog') { ls.set('ch_saver', e.target.checked); toast(e.target.checked ? '📶 Data saver on: lower quality, nothing loads ahead' : 'Data saver off: best quality'); } if (e.target.id === 'nightTog') { ls.set('ch_night', e.target.checked); toast(e.target.checked ? 'Bedtime reminder on' : 'Bedtime reminder off'); } });
 $('#sform').addEventListener('submit', e => { e.preventDefault(); $('#sq').blur(); runSearch($('#sq').value); });
 $('#sq').addEventListener('input', e => { if (!e.target.value.trim()) runSearch(''); });
 
