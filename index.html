@@ -362,7 +362,9 @@ const TOPICS = [['foryou','For You'],['funny','Funny'],['sad','Sad'],['love','Lo
 const POST_TOPICS = TOPICS.filter(t => t[0] !== 'foryou');
 const hidT = () => { const h = ls.get('ch_hidetopics', []); return Array.isArray(h) ? h : []; };
 const visTopics = () => { const h = hidT(); return TOPICS.filter(t => t[0] === 'foryou' || !h.includes(t[0])); };
-const myTopicsHTML = () => { const h = hidT(); return `<h3>🧭 My topics</h3><p class="note">Tap a topic to hide it from the topic bar and For You (for example News or Politics if you want a calmer feed). Tap again to bring it back. Saved only on this phone.</p><div class="chips" role="group" aria-label="Topics to show">${POST_TOPICS.map(([k, l]) => `<button type="button" data-htopic="${k}" class="${h.includes(k) ? 'off' : 'on'}" aria-pressed="${!h.includes(k)}" aria-label="${l}: ${h.includes(k) ? 'hidden' : 'shown'}">${h.includes(k) ? '🚫 ' : '✓ '}${l}</button>`).join('')}</div>`; };
+const chKey = n => String(n || '').trim().toLowerCase().slice(0, 60);
+const myChansHTML = () => { const l = ls.get('ch_ybch', []); return Array.isArray(l) && l.length ? `<h3>🚫 Hidden channels</h3><p class="note">You chose not to see world videos from these channels. Tap one to see it again.</p><div class="chips" role="group" aria-label="Hidden channels">${l.map(n => `<button type="button" data-unch="${esc(n)}" class="off" aria-label="Show videos from ${esc(n)} again">🚫 ${esc(n)}</button>`).join('')}</div>` : ''; };
+const myTopicsHTML = () => { const h = hidT(); return myChansHTML() + `<h3>🧭 My topics</h3><p class="note">Tap a topic to hide it from the topic bar and For You (for example News or Politics if you want a calmer feed). Tap again to bring it back. Saved only on this phone.</p><div class="chips" role="group" aria-label="Topics to show">${POST_TOPICS.map(([k, l]) => `<button type="button" data-htopic="${k}" class="${h.includes(k) ? 'off' : 'on'}" aria-pressed="${!h.includes(k)}" aria-label="${l}: ${h.includes(k) ? 'hidden' : 'shown'}">${h.includes(k) ? '🚫 ' : '✓ '}${l}</button>`).join('')}</div>`; };
 const SEL = 'id,user_id,path,poster,caption,topic,tags,duration,created_at,views,likes_count,comments_count,edits,hidden,profiles!videos_user_id_fkey(username,display_name)';
 const BAD = /\b(porn\w*|xxx|nsfw|nude\w*|naked|sex|sexy|sexual|erotic\w*|onlyfans|hentai|fetish|milf|blowjob|handjob|boob\w*|nipple\w*|topless|strip\s?tease|stripper|escort|camgirl|lingerie|18\+|uncensored|orgasm|masturbat\w*|nudist|xvideos|xnxx|pornhub|playboy|lewd|hookup|incest|bdsm|cum|dick|pussy|anal|rape|kill yourself|kys)\b/i;
 
@@ -437,16 +439,16 @@ function buildList() {
   else { const h = hidT(); if (h.length) list = list.filter(v => !h.includes(v.topic)); }
   if (feedMode === 'following') return list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   const mine = list.map(v => [score(v), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
-  const yts = curTopics().flatMap(tp => (ytT[tp] || { items: [] }).items).filter(x => !ytBad.has(x.vid)).map(v => [score(v), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  const yts = curTopics().flatMap(tp => (ytT[tp] || { items: [] }).items).filter(x => !ytBad.has(x.vid) && !ytBlockCh.has(chKey(x.source))).map(v => [score(v), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
   const out = []; let a = 0, b = 0;
   while (a < mine.length || b < yts.length) { if (a < mine.length && (out.length % 3 === 0 || b >= yts.length)) out.push(mine[a++]); else out.push(yts[b++]); }
   return out;
 }
 /* ---------- videos from around the world (YouTube Shorts, played in YouTube's own player) ---------- */
-const ytMap = new Map(), ytT = {}, ytBad = new Set(ls.get('ch_ybad', [])), ylikes = new Set(ls.get('ch_ylikes', []));
+const ytMap = new Map(), ytT = {}, ytBad = new Set(ls.get('ch_ybad', [])), ytBlockCh = new Set((ls.get('ch_ybch', []) || []).map(chKey)), ylikes = new Set(ls.get('ch_ylikes', []));
 let feedTok = 0;
 function ytAdd(x, tp, arr) {
-  if (!x || !/^[\w-]{11}$/.test(x.vid) || ytBad.has(x.vid) || BAD.test(x.title || '')) return;
+  if (!x || !/^[\w-]{11}$/.test(x.vid) || ytBad.has(x.vid) || BAD.test(x.title || '') || (x.source && ytBlockCh.has(chKey(x.source)))) return;
   const id = 'y' + x.vid; if (ytMap.has(id)) { if (arr) arr.push(ytMap.get(id)); return; }
   const it = { id, yt: true, vid: x.vid, title: String(x.title || '').slice(0, 200), source: String(x.source || '').slice(0, 60), views: String(x.views || ''), topic: tp, created_at: new Date().toISOString() };
   ytMap.set(id, it); if (arr) arr.push(it);
@@ -788,7 +790,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v4.4 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v4.5 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1554,7 +1556,7 @@ function shareVid(v) { bump(v, 2); shareSheet(v); }
 function moreMenu(v) {
   if (v.yt) {
     $('#moreTitle').textContent = 'Video options';
-    $('#moreOpts').innerHTML = `<button data-mact="yopen">▶ Open on YouTube</button><button data-mact="wa">💬 Share on WhatsApp</button><button data-mact="tr">🌐 Translate title</button>${canSay() ? '<button data-mact="say">🔊 Read title aloud</button>' : ''}<button data-mact="notint">🙈 Not interested (show fewer like this)</button>
+    $('#moreOpts').innerHTML = `<button data-mact="yopen">▶ Open on YouTube</button><button data-mact="wa">💬 Share on WhatsApp</button><button data-mact="tr">🌐 Translate title</button>${canSay() ? '<button data-mact="say">🔊 Read title aloud</button>' : ''}<button data-mact="notint">🙈 Not interested (show fewer like this)</button>${v.source && v.source !== 'Shared video' ? `<button data-mact="ych">🚫 Don't show videos from ${esc(v.source)}</button>` : ''}
       <button data-mact="yrep:Nudity or sexual">🚩 Report and hide: nudity or sexual</button><button data-mact="yrep:Violence or dangerous">🚩 Report and hide: violence or dangerous</button><button data-mact="yrep:Hate or bullying">🚩 Report and hide: hate or bullying</button><button data-mact="yrep:Child safety">🚩 Report and hide: child safety</button><button data-mact="yrep:Spam or false information">🚩 Report and hide: spam or false info</button>`;
     $('#moreModal').dataset.id = v.id; $('#moreModal').hidden = false; return;
   }
@@ -1611,6 +1613,12 @@ async function moreAct(a, v) {
     ed = Object.assign(newEdits(), JSON.parse(JSON.stringify(cleanEdits(v.edits)))); edTab = 'text';
     show('upload'); renderUpload(); return true;
   }
+  if (a === 'ych') {
+    const n = String(v.source || '').trim().slice(0, 60); if (!n) return true;
+    const l = (ls.get('ch_ybch', []) || []).filter(x => chKey(x) !== chKey(n)); l.push(n); ls.set('ch_ybch', l.slice(-200)); ytBlockCh.add(chKey(n)); bump(v, -4);
+    const feed = $('#feed'); feed.scrollBy({ top: feed.clientHeight, behavior: 'smooth' });
+    toast('🚫 You won\'t see videos from ' + n + '. Undo on your Me page.'); return true;
+  }
   if (a === 'notint') { bump(v, -4); markSeen(v.id); toast('Got it. You\'ll see fewer videos like this.'); return true; }
   if (a === 'del') {
     if (Date.now() - delArm > 4000) { delArm = Date.now(); toast('Tap Delete again to confirm.'); return false; }
@@ -1647,6 +1655,8 @@ document.addEventListener('click', async e => {
     h = hide ? [...h, k] : h.filter(x => x !== k); ls.set('ch_hidetopics', h); if (hide && topic === k) { topic = 'foryou'; ls.set('ch_topic', topic); }
     htb.className = hide ? 'off' : 'on'; htb.setAttribute('aria-pressed', !hide); htb.setAttribute('aria-label', l + ': ' + (hide ? 'hidden' : 'shown')); htb.textContent = (hide ? '🚫 ' : '✓ ') + l;
     renderTopics(); toast(hide ? '🚫 ' + l + ' hidden' : '✓ ' + l + ' is back'); return; }
+  const unb = t.closest('[data-unch]');
+  if (unb) { const n = unb.dataset.unch; ls.set('ch_ybch', (ls.get('ch_ybch', []) || []).filter(x => chKey(x) !== chKey(n))); ytBlockCh.delete(chKey(n)); unb.remove(); toast('✓ Videos from ' + n + ' can show again'); return; }
   const wlb = t.closest('[data-wlang]');
   if (wlb) { const k = wlb.dataset.wlang; ls.set('ch_wlang', k); Object.keys(ytT).forEach(x => delete ytT[x]); $('#moreModal').hidden = true; goHome(); toast('🌍 World videos: ' + (WLANGS.find(x => x[0] === k) || WLANGS[0])[1]); return; }
   const md = t.closest('[data-mood]');

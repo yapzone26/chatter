@@ -23,7 +23,7 @@ GIF = bytes.fromhex('47494638396101000100800000000000ffffff21f90401000000002c000
 feedback, shorts_calls = [], []
 
 def items(q, page):
-    return [{'vid': ('V%s%s' % (abs(hash(q)) % 1000, page * 100 + i)).ljust(11, 'x')[:11], 'title': '%s video %d' % (q, page * 100 + i), 'channel': 'Chan %d' % i} for i in range(12)]
+    return [{'vid': ('V%s%s' % (abs(hash(q)) % 1000, page * 100 + i)).ljust(11, 'x')[:11], 'title': '%s video %d' % (q, page * 100 + i), 'channel': 'Chan %d' % i, 'source': 'Chan %d' % (i % 4)} for i in range(12)]
 
 def route(r):
     u = r.request.url; p = urlparse(u)
@@ -283,6 +283,22 @@ with sync_playwright() as pw:
     st = pg.evaluate("sayText({id:9,caption:'ভালো দিন #food @rahim https://x.y',edits:{texts:[{t:'Hello'},{t:'😀'}]}}) + '|' + sayLang('ভালো')")
     check('read aloud text', st == 'Hello. ভালো দিন food rahim|bn-BD')
     closeModals()
+
+    # hide a world channel from the ⋯ menu, then bring it back on the Me page
+    pg.evaluate("(()=>{const s=[...document.querySelectorAll('.slide')].find(x=>{const v=vidOf(x);return v&&v.yt&&v.source});if(s){cur=s;s.querySelector('[data-act=more]').click()}})()"); W(400)
+    yc = pg.locator('#moreOpts [data-mact=ych]')
+    check('hide channel in world video menu', yc.count() == 1)
+    chn = pg.evaluate("vidOf(cur).source")
+    if yc.count(): yc.click(); W(500)
+    hc = pg.evaluate("(n)=>[JSON.stringify(ls.get('ch_ybch',[])), ytBlockCh.has(chKey(n)), (()=>{const fm=feedMode; feedMode='topic'; const r=buildList().filter(v=>v.yt&&v.source===n).length; feedMode=fm; return r})()]", chn) if pg.evaluate("typeof buildList==='function'") else pg.evaluate("(n)=>[JSON.stringify(ls.get('ch_ybch',[])), ytBlockCh.has(chKey(n)), 0]", chn)
+    check('channel hidden', hc == [json.dumps([chn], separators=(',', ':')), True, 0])
+    check('hidden channel skipped when loading', pg.evaluate("(n)=>{const a=[];ytAdd({vid:'ZZZZZZZZZZ1',title:'t',source:n.toUpperCase()},'funny',a);return a.length}", chn) == 0)
+    closeModals(); pg.click('#bnav [data-nav=me]'); W(600)
+    uc = pg.locator('#meBody [data-unch]')
+    check('hidden channels listed on Me page', uc.count() == 1)
+    if uc.count(): uc.click(); W(300)
+    check('channel shown again', pg.evaluate("(n)=>ls.get('ch_ybch',[]).length===0 && !ytBlockCh.has(chKey(n))", chn) and pg.locator('#meBody [data-unch]').count() == 0)
+    pg.click('#bnav [data-nav=home]'); W(500)
 
     # break card: 1-minute guided breathing
     pg.evaluate("document.getElementById('breakModal').hidden=false"); W(200)
