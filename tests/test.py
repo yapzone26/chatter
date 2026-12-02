@@ -244,6 +244,14 @@ with sync_playwright() as pw:
     check('calm mode hides profile stats', pg.locator('#meBody .stats div').count() == 1)
     pg.click('#calmTog'); W(200)
 
+    # bigger text: switch on Me page adds html.bigtext, captions get larger, saved on device
+    check('bigger text toggle on Me page', pg.locator('#bigTog').count() == 1 and not pg.is_checked('#bigTog'))
+    pg.click('#bigTog'); W(300)
+    bt = pg.evaluate("[document.documentElement.classList.contains('bigtext'), ls.get('ch_big',false), getComputedStyle(document.querySelector('#meBody')).zoom]")
+    check('bigger text on', bt[0] is True and bt[1] is True and str(bt[2]) in ('1.18',))
+    pg.click('#bigTog'); W(200)
+    check('bigger text off', pg.evaluate("!document.documentElement.classList.contains('bigtext') && ls.get('ch_big',true)===false"))
+
     # my topics: hide a topic from the topic bar and For You, bring it back
     check('my topics on Me page', pg.locator('#meBody [data-htopic]').count() == 20)
     pg.click('#meBody [data-htopic=politics]'); W(200); pg.click('#meBody [data-htopic=news]'); W(200)
