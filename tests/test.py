@@ -184,6 +184,7 @@ with sync_playwright() as pw:
     pg.evaluate("(()=>{const v=document.querySelector('#edVid'); v.currentTime=2.5})()"); W(400)
     pg.click('[data-tend="0"]'); W(300)
     check('caption timing set in editor', '1.0s – 2.5s' in pg.inner_text('#edPanel'))
+    check('a11y: color buttons named and pressed state', pg.locator('#edPanel [data-txtc="#ffd60a"][aria-label="Text color yellow"]').count() == 1 and pg.locator('#edPanel [data-txtc][aria-pressed=true]').count() == 1)
     pg.evaluate("(()=>{const v=document.querySelector('#edVid'); v.currentTime=3.2})()"); W(500)
     check('caption faded outside its time in preview', pg.evaluate("document.querySelector('#edPrev .otx').classList.contains('off')"))
     pg.evaluate("document.querySelector('#edVid').play()")
