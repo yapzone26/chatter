@@ -238,6 +238,18 @@ with sync_playwright() as pw:
     check('calm mode hides profile stats', pg.locator('#meBody .stats div').count() == 1)
     pg.click('#calmTog'); W(200)
 
+    # read aloud: world video title via the ⋯ menu, upload words + caption (hashtags spoken as words, Bangla voice)
+    pg.evaluate("Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window._said=u.text+'|'+u.lang},cancel(){window._cancels=(window._cancels||0)+1}}})")
+    pg.click('#bnav [data-nav=home]'); W(800)
+    pg.evaluate("cur && cur.querySelector('[data-act=more]').click()"); W(400)
+    sy = pg.locator('#moreOpts [data-mact=say]')
+    check('read aloud in video menu', sy.count() == 1)
+    if sy.count(): sy.click(); W(300)
+    check('read aloud speaks', bool(pg.evaluate("window._said")))
+    st = pg.evaluate("sayText({id:9,caption:'ভালো দিন #food @rahim https://x.y',edits:{texts:[{t:'Hello'},{t:'😀'}]}}) + '|' + sayLang('ভালো')")
+    check('read aloud text', st == 'Hello. ভালো দিন food rahim|bn-BD')
+    closeModals()
+
     check('zero page errors', not errs)
     if errs: print('\n'.join(errs[:10]))
     b.close()
