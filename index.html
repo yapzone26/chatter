@@ -309,7 +309,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
       <li>Chatter is for ages 13+. Younger children should not have an account.</li>
       <li>Watch together at first, and talk about what they see. Ask "how did that video make you feel?"</li>
       <li>Show your teen how to use ⋯ → <b>Report and hide</b> or <b>Not interested</b> on any video that feels wrong.</li>
-      <li>Keep the 🌿 break reminder on (Me page). Agree on screen-time limits and no phones at bedtime.</li>
+      <li>Keep the 🌿 break reminder and 🌙 bedtime reminder on (Me page). Agree on screen-time limits and no phones at bedtime.</li>
       <li>Remind them never to share their full name, school, address or phone number in videos or comments.</li>
       <li>Videos from YouTube use YouTube's Restricted Mode and Chatter's own filters, but no filter is perfect. Report anything worrying with <b>Report a problem</b> and we will act on it.</li>
     </ul>
@@ -323,6 +323,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     <div id="cmList"></div>
     <p class="msg" id="cmMsg" role="status" style="margin:4px 0;min-height:0"></p>
     <form id="cmForm" autocomplete="off"><input id="cmIn" class="inp" maxlength="300" placeholder="Add a kind comment…" aria-label="Write a comment"><button class="go" id="cmGo">Post</button></form>
+  </div>
+</div>
+<div class="modal" id="nightModal" hidden>
+  <div class="sheet" style="text-align:center"><div style="font-size:54px">🌙</div><h2>It's getting late</h2>
+    <p class="note" style="font-size:15px">Good sleep makes tomorrow brighter. Put the phone down, rest your eyes, and Chatter will be here in the morning.</p>
+    <div class="row" style="margin-top:14px"><button class="go" data-act="nighttake">Good night 🌙</button><button class="ghost" data-act="nightskip">A few more minutes</button></div>
+    <p class="note" style="margin-top:12px">You can turn this off on your Me page.</p>
   </div>
 </div>
 <div class="modal" id="breakModal" hidden>
@@ -744,7 +751,7 @@ async function renderMe(uid) {
     ${mine ? suggestHTML() : ''}
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + inviteHTML() : ''}
-    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label>` : ''}
+    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label>` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
 }
@@ -760,7 +767,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.3 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.4 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1234,7 +1241,18 @@ setInterval(() => {
   if (P(cur).paused) return;
   watchSec += 5;
   if (ls.get('ch_break', true) && watchSec >= 25 * 60 && $('#breakModal').hidden) { watchSec = 0; P(cur).pause(); Music.stop(); $('#breakModal').hidden = false; }
+  nightSec += 5; nightCheck();
 }, 5000);
+/* bedtime reminder: once per night, after 3 minutes of watching between 10 pm and 5 am (phone's time) */
+let nightSec = 0;
+function nightKey(d = new Date()) { const x = new Date(d.getTime() - 5 * 3600e3); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); }
+function nightCheck(d = new Date()) {
+  const h = d.getHours();
+  if (!(h >= 22 || h < 5)) { nightSec = 0; return; }
+  if (!ls.get('ch_night', true) || nightSec < 180 || ls.get('ch_night_seen', '') === nightKey(d)) return;
+  if (!$('#breakModal').hidden || !$('#nightModal').hidden) return;
+  ls.set('ch_night_seen', nightKey(d)); nightSec = 0; P(cur).pause(); Music.stop(); $('#nightModal').hidden = false;
+}
 
 /* ---------- Chatter's own touches: emoji reactions, save, share sheet ---------- */
 const HEART_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
@@ -1524,6 +1542,8 @@ document.addEventListener('click', async e => {
   if (act === 'comments' && v) { openComments(v); return; }
   if (act === 'mood') { moodSheet(); return; }
   if (act === 'breakskip') { $('#breakModal').hidden = true; if (cur) P(cur).play(); return; }
+  if (act === 'nightskip') { $('#nightModal').hidden = true; if (cur) P(cur).play(); return; }
+  if (act === 'nighttake') { $('#nightModal').hidden = true; toast('Sleep well 🌙'); return; }
   if (act === 'breaktake') { $('#breakModal').hidden = true; toast('Enjoy your break 🌿'); return; }
   if (act === 'share' && v) { shareVid(v); return; }
   if (act === 'more' && v) { moreMenu(v); return; }
@@ -1543,7 +1563,7 @@ document.addEventListener('click', async e => {
 $('#sound').addEventListener('click', () => { setMuted(!muted); if (cur) P(cur).play(); });
 document.addEventListener('change', e => { if (e.target.id === 'upFile' && e.target.files[0]) pickFile(e.target.files[0]); });
 $('#cmForm').addEventListener('submit', e => { e.preventDefault(); postComment(); });
-document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } });
+document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } if (e.target.id === 'nightTog') { ls.set('ch_night', e.target.checked); toast(e.target.checked ? 'Bedtime reminder on' : 'Bedtime reminder off'); } });
 $('#sform').addEventListener('submit', e => { e.preventDefault(); $('#sq').blur(); runSearch($('#sq').value); });
 $('#sq').addEventListener('input', e => { if (!e.target.value.trim()) runSearch(''); });
 

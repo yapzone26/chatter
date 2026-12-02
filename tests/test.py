@@ -198,6 +198,15 @@ with sync_playwright() as pw:
     # Me page
     pg.click('#bnav [data-nav=me]'); W(800)
     check('Me page renders', pg.locator('#meBody').inner_text().strip() != '')
+    check('bedtime toggle on Me page', pg.locator('#nightTog').count() == 1 and pg.is_checked('#nightTog'))
+    # bedtime reminder: only late at night, after 3 minutes, once per night, and off when toggled off
+    nb = pg.evaluate("""(()=>{const r=[]; const day=new Date(2026,11,2,15,0); const late=new Date(2026,11,2,23,10); const early=new Date(2026,11,3,1,0);
+      localStorage.removeItem('ch_night_seen'); nightSec=999; nightCheck(day); r.push(document.querySelector('#nightModal').hidden);
+      nightSec=60; nightCheck(late); r.push(document.querySelector('#nightModal').hidden);
+      nightSec=200; nightCheck(late); r.push(document.querySelector('#nightModal').hidden); document.querySelector('#nightModal').hidden=true;
+      nightSec=999; nightCheck(early); r.push(document.querySelector('#nightModal').hidden);
+      localStorage.removeItem('ch_night_seen'); ls.set('ch_night', false); nightSec=999; nightCheck(late); r.push(document.querySelector('#nightModal').hidden); ls.set('ch_night', true); return r})()""")
+    check('bedtime reminder rules', nb == [True, True, False, True, True])
 
     check('zero page errors', not errs)
     if errs: print('\n'.join(errs[:10]))
