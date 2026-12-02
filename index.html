@@ -112,6 +112,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .empty .sugg{max-width:100%;width:100%}.empty h3{margin:8px 0 0}
 .chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;min-height:40px}
 .chips button.on{background:#fff;color:#000}
+[data-htopic].off{opacity:.55;text-decoration:line-through}
 .wlang{margin-top:14px}.wlang>b{display:block;margin-bottom:8px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .grid button{position:relative;border:0;padding:0;aspect-ratio:9/16;background:var(--card);overflow:hidden;border-radius:14px;text-align:left}
@@ -355,6 +356,9 @@ const FB_URL = ''; // Chatter's Facebook page
 const MAX_SEC = 180, MAX_MB = 50;
 const TOPICS = [['foryou','For You'],['funny','Funny'],['sad','Sad'],['love','Love'],['faith','Faith'],['politics','Politics'],['news','News'],['stocks','Stocks'],['weather','Weather'],['food','Food'],['sports','Sports'],['music','Music'],['dance','Dance'],['animals','Animals'],['travel','Travel'],['learn','Learn'],['gaming','Gaming'],['beauty','Beauty'],['cars','Cars'],['life','Daily life'],['other','Other']];
 const POST_TOPICS = TOPICS.filter(t => t[0] !== 'foryou');
+const hidT = () => { const h = ls.get('ch_hidetopics', []); return Array.isArray(h) ? h : []; };
+const visTopics = () => { const h = hidT(); return TOPICS.filter(t => t[0] === 'foryou' || !h.includes(t[0])); };
+const myTopicsHTML = () => { const h = hidT(); return `<h3>🧭 My topics</h3><p class="note">Tap a topic to hide it from the topic bar and For You (for example News or Politics if you want a calmer feed). Tap again to bring it back. Saved only on this phone.</p><div class="chips" role="group" aria-label="Topics to show">${POST_TOPICS.map(([k, l]) => `<button type="button" data-htopic="${k}" class="${h.includes(k) ? 'off' : 'on'}" aria-pressed="${!h.includes(k)}" aria-label="${l}: ${h.includes(k) ? 'hidden' : 'shown'}">${h.includes(k) ? '🚫 ' : '✓ '}${l}</button>`).join('')}</div>`; };
 const SEL = 'id,user_id,path,poster,caption,topic,tags,duration,created_at,views,likes_count,comments_count,edits,hidden,profiles!videos_user_id_fkey(username,display_name)';
 const BAD = /\b(porn\w*|xxx|nsfw|nude\w*|naked|sex|sexy|sexual|erotic\w*|onlyfans|hentai|fetish|milf|blowjob|handjob|boob\w*|nipple\w*|topless|strip\s?tease|stripper|escort|camgirl|lingerie|18\+|uncensored|orgasm|masturbat\w*|nudist|xvideos|xnxx|pornhub|playboy|lewd|hookup|incest|bdsm|cum|dick|pussy|anal|rape|kill yourself|kys)\b/i;
 
@@ -409,7 +413,7 @@ function markSeen(id) { seen.add(id); ls.set('ch_seen', [...seen].slice(-800)); 
 /* ---------- topics bar ---------- */
 function renderTopics() {
   const md = MOODS.find(m => m[0] === mood);
-  $('#topics').innerHTML = `<button data-act="mood" class="moodchip${feedMode === 'mood' ? ' on' : ''}" aria-label="Pick videos by mood">${feedMode === 'mood' && md ? md[1] + ' ' + md[2] : '✨ Mood'}</button>` + TOPICS.map(([k, l]) => `<button data-topic="${k}" class="${feedMode === 'topic' && k === topic ? 'on' : ''}" aria-pressed="${feedMode === 'topic' && k === topic}">${l}</button>`).join('');
+  $('#topics').innerHTML = `<button data-act="mood" class="moodchip${feedMode === 'mood' ? ' on' : ''}" aria-label="Pick videos by mood">${feedMode === 'mood' && md ? md[1] + ' ' + md[2] : '✨ Mood'}</button>` + visTopics().map(([k, l]) => `<button data-topic="${k}" class="${feedMode === 'topic' && k === topic ? 'on' : ''}" aria-pressed="${feedMode === 'topic' && k === topic}">${l}</button>`).join('');
   const on = $('#topics .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   setTop();
 }
@@ -421,6 +425,7 @@ function buildList() {
   else if (feedMode === 'list') return feedList;
   else if (feedMode === 'mood') { const md = MOODS.find(m => m[0] === mood); if (md) list = list.filter(v => md[3].includes(v.topic)); }
   else if (topic !== 'foryou') list = list.filter(v => v.topic === topic);
+  else { const h = hidT(); if (h.length) list = list.filter(v => !h.includes(v.topic)); }
   if (feedMode === 'following') return list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   const mine = list.map(v => [score(v), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
   const yts = curTopics().flatMap(tp => (ytT[tp] || { items: [] }).items).filter(x => !ytBad.has(x.vid)).map(v => [score(v), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
@@ -459,7 +464,8 @@ function curTopics() {
   if (feedMode === 'topic' && topic !== 'foryou') return [topic];
   if (feedMode !== 'topic') return [];
   const favs = POST_TOPICS.map(t => t[0]).filter(k => (aff['t:' + k] || 0) > 0).sort((a, b) => (aff['t:' + b] || 0) - (aff['t:' + a] || 0)).slice(0, 3);
-  return [...new Set([...favs, 'funny', 'news', 'animals', 'food', 'sports', 'faith', 'stocks', 'weather', 'music', 'learn', 'sad', 'travel'])];
+  const h = hidT(), out = [...new Set([...favs, 'funny', 'news', 'animals', 'food', 'sports', 'faith', 'stocks', 'weather', 'music', 'learn', 'sad', 'travel'])].filter(k => !h.includes(k));
+  return out.length ? out : POST_TOPICS.map(t => t[0]).filter(k => !h.includes(k)).slice(0, 12);
 }
 function ytNeed(n) { return curTopics().slice(0, n).filter(tp => !ytT[tp] || (!ytT[tp].items.length && !ytT[tp].done && ytT[tp].page < 2)); }
 function ytSlideHTML(v, i) {
@@ -736,7 +742,7 @@ async function renderMe(uid) {
   if (uid !== undefined) profileUid = uid;
   const id = profileUid || me, body = $('#meBody');
   if (!id) {
-    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${inviteHTML()}${footHTML()}`;
+    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
     return;
   }
   const mine = id === me;
@@ -756,7 +762,7 @@ async function renderMe(uid) {
     ${mine ? suggestHTML() : ''}
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + inviteHTML() : ''}
-    ${mine ? wtHTML() : ''}
+    ${mine ? wtHTML() + myTopicsHTML() : ''}
     ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
@@ -773,7 +779,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.9 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v4.0 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1620,6 +1626,12 @@ document.addEventListener('click', async e => {
   const sh = t.closest('[data-sh]'); if (sh) { doShare(sh.dataset.sh); return; }
   const chb = t.closest('[data-chal]');
   if (chb) { $('#moreModal').hidden = true; show('search'); $('#sq').value = chb.dataset.chal; runSearch(chb.dataset.chal); return; }
+  const htb = t.closest('[data-htopic]');
+  if (htb) { const k = htb.dataset.htopic, l = (TOPICS.find(x => x[0] === k) || [0, k])[1]; let h = hidT(); const hide = !h.includes(k);
+    if (hide && POST_TOPICS.length - h.length <= 1) { toast('Keep at least one topic'); return; }
+    h = hide ? [...h, k] : h.filter(x => x !== k); ls.set('ch_hidetopics', h); if (hide && topic === k) { topic = 'foryou'; ls.set('ch_topic', topic); }
+    htb.className = hide ? 'off' : 'on'; htb.setAttribute('aria-pressed', !hide); htb.setAttribute('aria-label', l + ': ' + (hide ? 'hidden' : 'shown')); htb.textContent = (hide ? '🚫 ' : '✓ ') + l;
+    renderTopics(); toast(hide ? '🚫 ' + l + ' hidden' : '✓ ' + l + ' is back'); return; }
   const wlb = t.closest('[data-wlang]');
   if (wlb) { const k = wlb.dataset.wlang; ls.set('ch_wlang', k); Object.keys(ytT).forEach(x => delete ytT[x]); $('#moreModal').hidden = true; goHome(); toast('🌍 World videos: ' + (WLANGS.find(x => x[0] === k) || WLANGS[0])[1]); return; }
   const md = t.closest('[data-mood]');
@@ -1702,8 +1714,8 @@ $('#feed').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy =
 $('#feed').addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
   if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8 && feedMode === 'topic') {
-    const i = TOPICS.findIndex(t => t[0] === topic), n = (i + (dx < 0 ? 1 : -1) + TOPICS.length) % TOPICS.length;
-    topic = TOPICS[n][0]; ls.set('ch_topic', topic); goHome(); toast(TOPICS[n][1]);
+    const VT = visTopics(), i = VT.findIndex(t => t[0] === topic), n = (Math.max(i, 0) + (i < 0 ? 0 : dx < 0 ? 1 : -1) + VT.length) % VT.length;
+    topic = VT[n][0]; ls.set('ch_topic', topic); goHome(); toast(VT[n][1]);
   }
 }, { passive: true });
 /* keyboard on computers */
@@ -1712,7 +1724,7 @@ document.addEventListener('keydown', e => {
   const feed = $('#feed'), h = feed.clientHeight;
   if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); feed.scrollBy({ top: h, behavior: 'smooth' }); }
   else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); feed.scrollBy({ top: -h, behavior: 'smooth' }); }
-  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (feedMode !== 'topic') return; const i = TOPICS.findIndex(t => t[0] === topic); topic = TOPICS[(i + (e.key === 'ArrowRight' ? 1 : -1) + TOPICS.length) % TOPICS.length][0]; goHome(); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (feedMode !== 'topic') return; const VT = visTopics(), i = VT.findIndex(t => t[0] === topic); topic = VT[i < 0 ? 0 : (i + (e.key === 'ArrowRight' ? 1 : -1) + VT.length) % VT.length][0]; goHome(); }
   else if (e.key === ' ' && cur) { e.preventDefault(); const pl = P(cur); pl.paused ? pl.play() : pl.pause(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) sayStop(); if (document.hidden && cur) P(cur).pause(); else if (!document.hidden && cur && view === 'home') P(cur).play(); });

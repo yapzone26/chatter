@@ -238,6 +238,15 @@ with sync_playwright() as pw:
     check('calm mode hides profile stats', pg.locator('#meBody .stats div').count() == 1)
     pg.click('#calmTog'); W(200)
 
+    # my topics: hide a topic from the topic bar and For You, bring it back
+    check('my topics on Me page', pg.locator('#meBody [data-htopic]').count() == 20)
+    pg.click('#meBody [data-htopic=politics]'); W(200); pg.click('#meBody [data-htopic=news]'); W(200)
+    ht = pg.evaluate("[JSON.stringify(ls.get('ch_hidetopics',[])), !!document.querySelector('#topics [data-topic=politics]'), !!document.querySelector('#topics [data-topic=news]'), !!document.querySelector('#topics [data-topic=funny]'), (()=>{const fm=feedMode,tp=topic; feedMode='topic'; topic='foryou'; const r=curTopics().includes('news'); feedMode=fm; topic=tp; return r})()]")
+    check('hidden topics leave bar and For You', ht == ['["politics","news"]', False, False, True, False])
+    check('hidden topic chip marked', pg.get_attribute('#meBody [data-htopic=news]', 'aria-pressed') == 'false')
+    pg.click('#meBody [data-htopic=news]'); W(200); pg.click('#meBody [data-htopic=politics]'); W(200)
+    check('topics come back', pg.evaluate("ls.get('ch_hidetopics',[]).length") == 0 and pg.locator('#topics [data-topic=news]').count() == 1)
+
     # read aloud: world video title via the ⋯ menu, upload words + caption (hashtags spoken as words, Bangla voice)
     pg.evaluate("Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window._said=u.text+'|'+u.lang},cancel(){window._cancels=(window._cancels||0)+1}}})")
     pg.click('#bnav [data-nav=home]'); W(800)
