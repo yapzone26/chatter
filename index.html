@@ -182,6 +182,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .snds button b,.moods button b{font-size:24px}.snds button.on,.moods button.on{background:#fff;color:#000}
 .chal{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg)}.chal b{font-size:15px}.chal p{margin:6px 0 10px;font-size:14px;line-height:1.4}.chal button{width:100%}.holi{margin:0 0 12px;border-color:var(--sun);background:linear-gradient(135deg,rgba(255,200,61,.16),rgba(25,195,177,.14))}.holi b{font-size:17px}
 .moods{grid-template-columns:repeat(2,1fr)}
+.sheet .opts .spdrow{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0 6px}.sheet .opts .spdrow b{width:100%;font-size:15px}.sheet .opts .spdrow button{display:inline-block;width:auto;flex:1;min-width:52px;text-align:center;border:1px solid var(--line);border-radius:999px;padding:9px 6px;background:var(--bg);font-size:15px;font-weight:700}.sheet .opts .spdrow button.on{background:var(--sun);color:#0b1020}
 .sheet .opts .moods button{display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid var(--line);border-radius:14px;padding:12px 6px;background:var(--bg)}.sheet .opts .moods button.on{background:var(--sun);color:#0b1020}
 .rng{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;margin:8px 0}.rng input{flex:1;accent-color:var(--red)}
 /* comments */
@@ -601,7 +602,7 @@ function activate(el) {
   const vEl = el.querySelector('video');
   load(el); if (!saverOn()) { load(el.nextElementSibling); load(el.nextElementSibling && el.nextElementSibling.nextElementSibling); }
   const ev = vidOf(el), E = cleanEdits(ev && ev.edits), t0 = E.trim ? E.trim[0] : 0;
-  vEl.muted = muted; vEl.currentTime = t0; vEl.playbackRate = E.speed || 1; vEl.volume = E.vvol == null ? 1 : E.vvol;
+  vEl.muted = muted; vEl.currentTime = t0; vEl.dataset.vr = vSpd; vEl.playbackRate = (E.speed || 1) * vSpd; vEl.volume = E.vvol == null ? 1 : E.vvol;
   const vs = voSrcOf(E, ev && ev.user_id);
   vEl.onplay = () => { if (cur !== el) return; if (E.music) Music.play(E.music, E.mvol); if (vs) voSync(vEl, E.vo, vs, true); };
   vEl.onpause = () => { if (cur === el) Music.stop(); };
@@ -790,7 +791,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v4.7 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v4.8 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1008,13 +1009,18 @@ const Music = (() => {
 const VOICE_MAX = 180;
 const voEl = new Audio(); voEl.preload = 'auto';
 let voRec = null;
+// viewer's own playback speed for Chatter uploads (this visit only; slower helps follow recipes and lessons)
+let vSpd = 1;
+const VSPDS = [0.5, 0.75, 1, 1.25, 1.5];
+const spdRowHTML = () => `<div class="spdrow" role="group" aria-label="Playback speed"><b>⏩ Playback speed</b>${VSPDS.map(s => `<button data-mact="spd:${s}" class="${vSpd === s ? 'on' : ''}" aria-pressed="${vSpd === s}" aria-label="${s === 1 ? 'Normal speed' : s + ' times speed'}">${s === 1 ? 'Normal' : s + 'x'}</button>`).join('')}</div>`;
 function voSrcOf(e, owner) { const o = e && e.vo; if (!o) return ''; if (o.url) return o.url; if (o.p && (!owner || o.p.startsWith(owner + '/'))) return pubUrl(o.p); return ''; }
 function voStop() { if (!voEl.paused) voEl.pause(); }
 function voSync(vEl, o, src, force) {
   if (!src || !o || !vEl) { voStop(); return; }
   if (voEl.dataset.src !== src) { voEl.src = src; voEl.dataset.src = src; }
-  voEl.volume = o.v == null ? 1 : o.v; voEl.muted = vEl.muted;
-  const want = (vEl.currentTime - (o.t || 0)) / (vEl.playbackRate || 1);
+  const vr = +vEl.dataset.vr || 1;
+  voEl.volume = o.v == null ? 1 : o.v; voEl.muted = vEl.muted; if (voEl.playbackRate !== vr) voEl.playbackRate = vr;
+  const want = (vEl.currentTime - (o.t || 0)) / ((vEl.playbackRate || 1) / vr);
   if (vEl.paused || want < 0 || (isFinite(voEl.duration) && want >= voEl.duration)) { voStop(); return; }
   if (force || Math.abs(voEl.currentTime - want) > 0.35) { try { voEl.currentTime = want; } catch (e) {} }
   if (voEl.paused) voEl.play().catch(() => {});
@@ -1577,6 +1583,7 @@ function moreMenu(v) {
     <button data-mact="wa">💬 Share on WhatsApp</button>
     ${v.caption ? '<button data-mact="tr">🌐 Translate caption</button>' : ''}
     ${canSay() && sayText(v) ? '<button data-mact="say">🔊 Read words aloud</button>' : ''}
+    ${spdRowHTML()}
     <button data-mact="notint">🙈 Not interested (show fewer like this)</button>
     ${!mine ? `<button data-mact="r:Nudity or sexual">🚩 Report: nudity or sexual</button><button data-mact="r:Violence or dangerous">🚩 Report: violence or dangerous</button><button data-mact="r:Hate or bullying">🚩 Report: hate or bullying</button><button data-mact="r:Child safety">🚩 Report: child safety</button><button data-mact="r:Spam or scam">🚩 Report: spam or scam</button><button data-mact="r:Copyright">©️ Report: copyright (my content)</button><button data-mact="r:False information">🚩 Report: false information</button>` : ''}`;
   $('#moreModal').dataset.id = v.id; $('#moreModal').hidden = false;
@@ -1609,6 +1616,12 @@ async function moreAct(a, v) {
   if (a === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent((v.caption || v.title || 'Watch this on Chatter').slice(0, 150) + '\n' + linkOf(v)), '_blank', 'noopener'); return true; }
   if (a === 'tr') { window.open(trUrl(v.caption || v.title || ''), '_blank', 'noopener'); return true; }
   if (a === 'say') { sayAloud(v); return true; }
+  if (a.startsWith('spd:')) {
+    const s = +a.slice(4); if (!VSPDS.includes(s)) return true; vSpd = s;
+    const el = cur && cur.dataset.id === String(v.id) ? cur : null, vEl = el && el.querySelector('video');
+    if (vEl) { vEl.dataset.vr = s; vEl.playbackRate = (cleanEdits(v.edits).speed || 1) * s; }
+    toast(s === 1 ? '▶ Normal speed' : '⏩ Playing at ' + s + 'x (until you close Chatter)'); return true;
+  }
   if (a === 'yopen') { P(cur).pause(); window.open('https://www.youtube.com/shorts/' + v.vid, '_blank', 'noopener'); return true; }
   if (a.startsWith('yrep:')) {
     ytBad.add(v.vid); ls.set('ch_ybad', [...ytBad].slice(-500)); bump(v, -4);

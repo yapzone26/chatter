@@ -292,6 +292,23 @@ with sync_playwright() as pw:
     check('read aloud text', st == 'Hello. ভালো দিন food rahim|bn-BD')
     closeModals()
 
+    # viewer playback speed on Chatter uploads (not on world videos)
+    pg.evaluate("(()=>{const s=[...document.querySelectorAll('#feed .slide')].find(x=>!x.classList.contains('yt'));if(s)$('#feed').scrollTop=s.offsetTop})()"); W(900)
+    check('upload slide active for speed', pg.evaluate("!!cur && !cur.classList.contains('yt')"))
+    pg.evaluate("cur.querySelector('[data-act=more]').click()"); W(400)
+    check('speed row in upload menu', pg.locator('#moreOpts .spdrow [data-mact^=spd]').count() == 5)
+    sp = pg.locator('#moreOpts [data-mact="spd:0.75"]')
+    if sp.count(): sp.click(); W(300)
+    check('speed applied to video', pg.evaluate("(()=>{const v=cur.querySelector('video'),e=cleanEdits(vidOf(cur).edits);return vSpd===0.75 && Math.abs(v.playbackRate-(e.speed||1)*0.75)<0.01})()"))
+    closeModals()
+    pg.evaluate("cur.querySelector('[data-act=more]').click()"); W(300)
+    check('speed choice marked', pg.get_attribute('#moreOpts [data-mact="spd:0.75"]', 'aria-pressed') == 'true')
+    pg.click('#moreOpts [data-mact="spd:1"]'); W(300)
+    check('speed back to normal', pg.evaluate("vSpd===1 && Math.abs(cur.querySelector('video').playbackRate-(cleanEdits(vidOf(cur).edits).speed||1))<0.01"))
+    pg.evaluate("(()=>{const s=[...document.querySelectorAll('#feed .slide.yt')][0];if(s){cur=s;s.querySelector('[data-act=more]').click()}})()"); W(300)
+    check('no speed row on world video', pg.locator('#moreOpts .spdrow').count() == 0)
+    closeModals()
+
     # hide a world channel from the ⋯ menu, then bring it back on the Me page
     pg.evaluate("(()=>{const s=[...document.querySelectorAll('.slide')].find(x=>{const v=vidOf(x);return v&&v.yt&&v.source});if(s){cur=s;s.querySelector('[data-act=more]').click()}})()"); W(400)
     yc = pg.locator('#moreOpts [data-mact=ych]')
