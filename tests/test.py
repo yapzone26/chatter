@@ -1,0 +1,173 @@
+# Chatter headless test. Run: CHATTER_TEST_DIR=<scratch dir> python3 tests/test.py <repo dir>
+# All network is mocked (Supabase stub, fake shorts, blank YouTube embeds, nsfwjs stub).
+import json, re, sys, os, threading, functools, http.server, socketserver
+from urllib.parse import urlparse, parse_qs
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = sys.argv[1]
+PORT = 8771
+Handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=REPO)
+http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
+socketserver.TCPServer.allow_reuse_address = True
+srv = socketserver.TCPServer(('127.0.0.1', PORT), Handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+import subprocess
+WORK = os.environ.get('CHATTER_TEST_DIR', HERE)
+for n, src in (('clip.webm', 'testsrc=size=360x640:rate=15'), ('up.webm', 'color=c=blue:size=360x640:rate=15')):
+    if not os.path.exists(os.path.join(WORK, n)): subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', src, '-t', '4', '-c:v', 'libvpx', '-b:v', '150k', os.path.join(WORK, n)], check=True)
+STUB = open(os.path.join(HERE, 'sbstub.js')).read()
+CLIP = open(os.path.join(WORK, 'clip.webm'), 'rb').read()
+NSFW = "window.nsfwjs={load:async()=>({classify:async()=>[{className:'Neutral',probability:.99},{className:'Porn',probability:.001}]})};"
+GIF = bytes.fromhex('47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b')
+feedback, shorts_calls = [], []
+
+def items(q, page):
+    return [{'vid': ('V%s%s' % (abs(hash(q)) % 1000, page * 100 + i)).ljust(11, 'x')[:11], 'title': '%s video %d' % (q, page * 100 + i), 'channel': 'Chan %d' % i} for i in range(12)]
+
+def route(r):
+    u = r.request.url; p = urlparse(u)
+    if p.hostname == '127.0.0.1': return r.continue_()
+    if 'supabase-js' in u: return r.fulfill(body=STUB, content_type='application/javascript')
+    if 'nsfwjs' in u: return r.fulfill(body=NSFW, content_type='application/javascript')
+    if '/functions/v1/shorts' in u:
+        qs = parse_qs(p.query); q = (qs.get('q') or qs.get('topic') or ['x'])[0]; pg = int((qs.get('page') or ['0'])[0])
+        shorts_calls.append(u)
+        return r.fulfill(body=json.dumps({'q': q, 'items': items(q, pg)}), content_type='application/json', headers={'access-control-allow-origin': '*'})
+    if 'youtube-nocookie.com' in u: return r.fulfill(body='<html><body style="background:#000"></body></html>', content_type='text/html')
+    if 'ytimg.com' in u: return r.fulfill(body=GIF, content_type='image/gif')
+    if '/storage/v1/object/public/' in u: return r.fulfill(body=CLIP, content_type='video/webm', headers={'access-control-allow-origin': '*'})
+    if '/storage/v1/object/' in u: return r.fulfill(body='{"Key":"x"}', content_type='application/json', headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'})
+    if '/rest/v1/feedback' in u:
+        if r.request.method == 'POST': feedback.append(r.request.post_data)
+        return r.fulfill(status=201, body='', headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'})
+    return r.abort()
+
+fails, errs = [], []
+def check(name, cond):
+    print(('PASS ' if cond else 'FAIL ') + name); (None if cond else fails.append(name))
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
+    ctx = b.new_context(viewport={'width': 400, 'height': 800}, service_workers='block')
+    ctx.route('**/*', route)
+    pg = ctx.new_page()
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('console', lambda m: m.type == 'error' and print('console:', m.text[:200]))
+    W = pg.wait_for_timeout
+    def closeModals():
+        pg.evaluate("document.querySelectorAll('.modal').forEach(m=>m.hidden=true)")
+    base = 'http://127.0.0.1:%d/' % PORT
+    pg.goto(base); W(2500); closeModals()
+
+    # For You mixes uploads and world videos
+    ids = pg.eval_on_selector_all('#feed .slide', 'e=>e.map(x=>x.dataset.id)')
+    check('For You has slides (%d)' % len(ids), len(ids) >= 6)
+    check('For You mixes uploads and world videos', any(re.match(r'^\d+$', i) for i in ids) and any(i.startswith('y') for i in ids))
+    check('edits shown (text overlay)', pg.locator('.otx', has_text='HELLO EDIT').count() >= 1)
+
+    # Stocks topic fills and first plays
+    pg.click('#topics [data-topic=stocks]'); W(2000)
+    n = pg.locator('#feed .slide').count()
+    check('Stocks fills with videos (%d)' % n, n >= 10)
+    check('first stocks video plays (one player)', pg.locator('#feed iframe[src*="youtube-nocookie"]').count() == 1 or pg.evaluate("[...document.querySelectorAll('#feed video')].some(v=>!v.paused)"))
+    # endless scroll
+    for _ in range(14):
+        pg.evaluate("document.querySelector('#feed').scrollBy(0, document.querySelector('#feed').clientHeight)"); W(350)
+    W(1200)
+    n2 = pg.locator('#feed .slide').count()
+    check('endless scroll loads more (%d -> %d)' % (n, n2), n2 > n)
+    check('only one YouTube player', pg.locator('iframe[src*="youtube-nocookie"]').count() <= 1)
+
+    # world video menu + report hides
+    cur = pg.evaluate("(()=>{const f=document.querySelector('#feed');const s=[...f.querySelectorAll('.slide.yt')].find(x=>Math.abs(x.getBoundingClientRect().top-f.getBoundingClientRect().top)<60);return s&&s.dataset.id})()")
+    check('current slide is world video', bool(cur))
+    pg.click('#feed .slide[data-id="%s"] [data-act=more]' % cur); W(400)
+    rep = pg.locator('#moreOpts [data-mact^="yrep:"]').first
+    check('world video menu has report', rep.count() == 1)
+    rep.click(); W(1000)
+    check('report sends feedback row', any('Reported YouTube video' in (f or '') for f in feedback))
+    hidden = pg.evaluate("JSON.parse(localStorage.getItem('ch_ybad')||'[]')")
+    check('reported video hidden on device', cur[1:] in hidden)
+
+    # mood picker
+    pg.click('#topics [data-act=mood]'); W(400)
+    check('mood picker opens', pg.locator('#moreOpts [data-mood=laugh]').count() == 1)
+    pg.click('#moreOpts [data-mood=laugh]'); W(1500)
+    check('mood fills feed', pg.locator('#feed .slide').count() >= 5)
+
+    # search (logged out)
+    pg.click('#bnav [data-nav=search]'); W(300)
+    pg.fill('#sq', 'cat'); pg.press('#sq', 'Enter'); W(1500)
+    body = pg.inner_text('#sbody')
+    check('search shows Chatter result', 'Funny cat' in body or pg.locator('#sbody [data-gv="1"]').count() > 0)
+    check('search shows world results', pg.locator('#sbody [data-gv^="y"]').count() > 0)
+    pg.locator('#sbody [data-gv^="y"]').first.click(); W(1500)
+    check('opening search result plays', pg.locator('#feed iframe[src*="youtube-nocookie"]').count() == 1)
+    pg.click('#bnav [data-nav=search]'); W(300)
+    pg.fill('#sq', 'porn'); pg.press('#sq', 'Enter'); W(500)
+    check('bad search blocked', 'blocked' in pg.inner_text('#sbody'))
+
+    # under-13 sign-up blocked
+    pg.click('#bnav [data-nav=me]'); W(600)
+    pg.locator('#meBody [data-open=signup]').first.click(); W(300)
+    pg.fill('#a-dob', '2016-05-05'); pg.fill('#a-user', 'kiddo'); pg.fill('#a-email', 'k@x.com'); pg.fill('#a-pass', 'secret123'); pg.check('#a-agree')
+    pg.click('#authGo'); W(500)
+    check('under-13 sign-up blocked', '13 or older' in pg.inner_text('#authMsg'))
+    pg.evaluate("localStorage.removeItem('ch_u13')"); closeModals()
+
+    # log in
+    pg.locator('#meBody [data-open=login]').first.click(); W(300)
+    pg.fill('#a-email', 't@x.com'); pg.fill('#a-pass', 'secret123'); pg.click('#authGo'); W(1500)
+    check('Me page after login', 'tester' in pg.inner_text('#meBody').lower())
+
+    # comments on someone else's video: load/post/kindness nudge, no Pin for non-owner
+    pg.goto('about:blank'); pg.goto(base + '#v1'); W(2500); closeModals()
+    first = pg.eval_on_selector('#feed .slide', 'e=>e.dataset.id')
+    check('#v<id> deep link opens video 1', first == '1')
+    pg.click('#feed .slide[data-id="1"] [data-act=comments]'); W(800)
+    check('comments load', pg.locator('#cmList .cm').count() == 2)
+    check('no Pin button on others\' video', pg.locator('#cmList [data-cact=pin]').count() == 0)
+    pg.fill('#cmIn', 'you are stupid'); pg.click('#cmGo'); W(400)
+    check('kindness nudge', 'might hurt' in pg.inner_text('#cmMsg'))
+    pg.fill('#cmIn', 'Lovely video!'); pg.click('#cmGo'); W(600)
+    check('comment posts', pg.locator('#cmList .cm', has_text='Lovely video!').count() == 1)
+    closeModals()
+
+    # pin a comment on own video
+    pg.goto('about:blank'); pg.goto(base + '#v3'); W(2500); closeModals()
+    pg.click('#feed .slide[data-id="3"] [data-act=comments]'); W(800)
+    check('owner sees Pin buttons', pg.locator('#cmList [data-cact=pin]').count() == 2)
+    pg.click('#cmList .cm[data-cid="14"] [data-cact=pin]'); W(600)
+    check('pinned comment moves to top', pg.eval_on_selector('#cmList .cm', 'e=>e.dataset.cid') == '14' and pg.locator('#cmList .pintag').count() == 1)
+    check('pin saved in edits', pg.evaluate("__DB.videos.find(v=>v.id===3).edits") == {'pin': 14})
+    closeModals(); pg.click('#feed .slide[data-id="3"] [data-act=comments]'); W(800)
+    check('pin persists on reopen', pg.eval_on_selector('#cmList .cm', 'e=>e.dataset.cid') == '14')
+    pg.click('#cmList .cm[data-cid="14"] [data-cact=pin]'); W(600)
+    check('unpin works', pg.locator('#cmList .pintag').count() == 0 and pg.evaluate("__DB.videos.find(v=>v.id===3).edits") is None)
+    pg.click('#cmList .cm[data-cid="13"] [data-cact=pin]'); W(600); closeModals()
+    # edit after posting keeps pin
+    pg.click('#feed .slide[data-id="3"] [data-act=more]'); W(300)
+    pg.click('#moreOpts [data-mact=edit]'); W(1500)
+    pg.click('#upGo'); W(1200)
+    check('edit after posting keeps pin', (pg.evaluate("__DB.videos.find(v=>v.id===3).edits") or {}).get('pin') == 13)
+
+    # upload + editor, post saves edits
+    pg.click('#bnav [data-nav=upload]'); W(500)
+    pg.set_input_files('#upFile', os.path.join(WORK, 'up.webm')); W(5000)
+    check('upload passes safety check', 'Ready to post' in pg.inner_text('#upBody'))
+    pg.fill('#edTxtIn', 'My caption text'); pg.click('[data-act=edaddtxt]'); W(300)
+    pg.fill('#cap', 'Hello #world'); pg.click('#upTopics [data-uptopic=funny]'); pg.check('#upAgree'); pg.click('#upGo'); W(2500)
+    nv = pg.evaluate("__DB.videos.find(v=>v.caption==='Hello #world')")
+    check('post saves video with edits', bool(nv) and any(t['t'] == 'My caption text' for t in (nv.get('edits') or {}).get('texts', [])))
+
+    # Me page
+    pg.click('#bnav [data-nav=me]'); W(800)
+    check('Me page renders', pg.locator('#meBody').inner_text().strip() != '')
+
+    check('zero page errors', not errs)
+    if errs: print('\n'.join(errs[:10]))
+    b.close()
+srv.shutdown()
+print('FAILED: %s' % fails if fails else 'ALL PASS')
+sys.exit(1 if fails else 0)

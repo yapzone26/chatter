@@ -188,6 +188,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .cmb{flex:1;min-width:0}.cmb small{color:var(--mute)}.cmb p{margin:3px 0 4px;font-size:15px;line-height:1.35;word-wrap:break-word}
 .cma button{border:0;background:none;color:var(--mute);font-size:13px;font-weight:700;padding:2px 10px 2px 0}
 .cmb .men{color:var(--teal);font-weight:700}
+.cm.pinned{background:rgba(255,214,10,.10);border-radius:12px;padding:10px 8px;margin:0 -8px}.pintag{display:block;font-size:12px;font-weight:800;color:var(--mute);margin-bottom:2px}
 #cmForm{display:flex;gap:8px;margin-top:8px}#cmForm .inp{flex:1}
 .msg.kind{color:#ffd60a}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:700}.switch input{width:22px;height:22px}
@@ -755,7 +756,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.8 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.9 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -967,6 +968,7 @@ function cleanEdits(e) {
   if (FILTERS.some(f => f[0] === e.filter) && e.filter !== 'none') o.filter = e.filter;
   if (Array.isArray(e.trim) && e.trim.length === 2 && +e.trim[1] > +e.trim[0]) o.trim = [Math.max(0, +e.trim[0]), +e.trim[1]];
   if ([0.5, 1.5, 2].includes(+e.speed)) o.speed = +e.speed;
+  if (Number.isSafeInteger(+e.pin) && +e.pin > 0) o.pin = +e.pin;
   return o;
 }
 function ovlHTML(e, edit) {
@@ -1081,8 +1083,10 @@ const menHTML = t => esc(t).replace(/(^|\s)@([A-Za-z0-9_.]{2,30})/g, '$1<span cl
 function renderComments(rows) {
   cmRows = rows;
   const canDel = c => c.user_id === me || (cmVid && cmVid.user_id === me) || (myProfile && myProfile.is_admin);
-  $('#cmList').innerHTML = rows.length ? rows.map(c => `<div class="cm" data-cid="${c.id}">${avHTML(c.user_id, nameOf(c))}<div class="cmb"><b>${esc(nameOf(c))}</b> <small>@${esc(prof(c).username || '')} · ${ago(c.created_at)}</small><p>${menHTML(c.text)}</p>
-    <div class="cma">${prof(c).username ? `<button data-cact="re" aria-label="Reply to @${esc(prof(c).username)}">Reply</button>` : ''}<button data-cact="tr">Translate</button>${c.user_id !== me ? '<button data-cact="rep">Report</button>' : ''}${canDel(c) ? '<button data-cact="del">Delete</button>' : ''}</div></div></div>`).join('') : '<p class="note" style="text-align:center;padding:20px 0">No comments yet. Say something nice! 💬</p>';
+  const owner = !!(me && cmVid && cmVid.user_id === me), pin = cleanEdits(cmVid && cmVid.edits).pin || 0;
+  const shown = pin ? rows.filter(c => c.id === pin).concat(rows.filter(c => c.id !== pin)) : rows;
+  $('#cmList').innerHTML = rows.length ? shown.map(c => `<div class="cm${c.id === pin ? ' pinned' : ''}" data-cid="${c.id}">${avHTML(c.user_id, nameOf(c))}<div class="cmb">${c.id === pin ? '<span class="pintag">📌 Pinned by creator</span>' : ''}<b>${esc(nameOf(c))}</b> <small>@${esc(prof(c).username || '')} · ${ago(c.created_at)}</small><p>${menHTML(c.text)}</p>
+    <div class="cma">${prof(c).username ? `<button data-cact="re" aria-label="Reply to @${esc(prof(c).username)}">Reply</button>` : ''}${owner ? `<button data-cact="pin" aria-label="${c.id === pin ? 'Unpin this comment' : 'Pin this comment to the top'}">${c.id === pin ? 'Unpin' : '📌 Pin'}</button>` : ''}<button data-cact="tr">Translate</button>${c.user_id !== me ? '<button data-cact="rep">Report</button>' : ''}${canDel(c) ? '<button data-cact="del">Delete</button>' : ''}</div></div></div>`).join('') : '<p class="note" style="text-align:center;padding:20px 0">No comments yet. Say something nice! 💬</p>';
   $('#cmTitle').textContent = rows.length + ' comment' + (rows.length === 1 ? '' : 's');
 }
 async function postComment() {
@@ -1113,6 +1117,17 @@ async function commentAct(a, id) {
     return;
   }
   if (needLogin()) return;
+  if (a === 'pin') {
+    if (!cmVid || cmVid.user_id !== me) return;
+    const v = cmVid, E = cleanEdits(v.edits), was = E.pin;
+    if (was === id) delete E.pin; else E.pin = id;
+    const edits = Object.keys(E).length ? E : null;
+    const { error } = await sb.from('videos').update({ edits }).eq('id', v.id).eq('user_id', me);
+    if (error) { toast('Could not pin. Try again.'); return; }
+    for (const x of [...pool, ...feedList]) if (x.id === v.id) x.edits = edits;
+    v.edits = edits; if (cmVid === v) renderComments(cmRows);
+    toast(E.pin ? '📌 Pinned to the top' : 'Unpinned'); return;
+  }
   if (a === 'rep') { const { error } = await sb.from('video_comment_reports').insert({ comment_id: id }); toast(error ? (/duplicate/.test(error.message) ? 'You already reported this comment.' : 'Could not report.') : 'Thanks. Comments with several reports are hidden.'); return; }
   if (a === 'del') {
     const { error } = await sb.from('video_comments').delete().eq('id', id);
