@@ -100,6 +100,10 @@ a{color:var(--blue)}
 .inp{width:100%;font-size:16px;padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:#fff}
 textarea.inp{resize:vertical;min-height:80px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.taghead{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 4px}
+.taghead .th-ic{flex:none;width:52px;height:52px;border-radius:14px;background:var(--sun);color:#0b1020;font-size:30px;font-weight:900;display:grid;place-items:center}
+.taghead .th-t{flex:1;min-width:0}.taghead .th-t b{display:block;font-size:20px;overflow-wrap:anywhere}.taghead .th-t span{font-size:13px;opacity:.75}
+.taghead .go{flex:none;padding:10px 14px;min-height:44px;font-size:15px}
 .sugg{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;text-align:center}
 .sg{flex:0 0 132px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .sgw{border:0;background:none;color:inherit;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;font:inherit}
@@ -690,13 +694,15 @@ function runSearch(q) {
     const hay = [(v.caption || ''), (v.tags || []).join(' '), v.topic, (TOPICS.find(t => t[0] === v.topic) || [0, ''])[1], prof(v).username || '', prof(v).display_name || ''].join(' ').toLowerCase();
     return words.every(w => hay.includes(w));
   };
-  const res = pool.filter(v => !v.hidden && hit(v)).sort((a, b) => score(b) - score(a));
+  const isTag = /^#[\p{L}\p{N}_]{1,30}$/u.test(q), tag = q.toLowerCase();
+  const res = pool.filter(v => !v.hidden && (isTag ? (v.tags || []).includes(tag) || hit(v) : hit(v))).sort((a, b) => isTag ? ((b.tags || []).includes(tag) - (a.tags || []).includes(tag)) || score(b) - score(a) : score(b) - score(a));
   const users = {}; for (const v of pool) if (!v.hidden && ((prof(v).username || '').includes(words[0] || '') || (prof(v).display_name || '').toLowerCase().includes(words[0] || ''))) users[v.user_id] = v;
   gridLists.res = res;
   const ul = Object.values(users).slice(0, 6);
-  body.innerHTML = (ul.length && words[0] ? `<h3>People</h3><div class="chips">${ul.map(v => `<button data-act="profile" data-u="${esc(v.user_id)}">@${esc(prof(v).username)}</button>`).join('')}</div>` : '')
+  const tagHead = isTag ? `<div class="taghead"><div class="th-ic" aria-hidden="true">#</div><div class="th-t"><b>${esc(tag)}</b><span>${res.length ? res.length + ' Chatter video' + (res.length === 1 ? '' : 's') : 'No Chatter videos yet'} · plus videos from around the world</span></div>${res.length ? '<button class="go" data-act="playtag">▶ Play all</button>' : `<button class="go" data-nav="upload" data-ptag="${esc(tag)}">+ Post one</button>`}</div>` : '';
+  body.innerHTML = tagHead + (!isTag && ul.length && words[0] ? `<h3>People</h3><div class="chips">${ul.map(v => `<button data-act="profile" data-u="${esc(v.user_id)}">@${esc(prof(v).username)}</button>`).join('')}</div>` : '')
     + (res.length ? `<h3>On Chatter: ${res.length} video${res.length === 1 ? '' : 's'}</h3>` + gridHTML(res, 'res') : '')
-    + `<h3>🌍 Videos about "${esc(q)}"</h3><div id="sytres"><div class="empty" style="height:auto;padding:30px 0"><div class="spin"></div></div></div>`;
+    + `<h3>🌍 ${isTag ? 'World videos for' : 'Videos about'} "${esc(q)}"</h3><div id="sytres"><div class="empty" style="height:auto;padding:30px 0"><div class="spin"></div></div></div>`;
   const tok = ++searchTok;
   ytFetch('q=' + encodeURIComponent(q)).then(items => {
     if (tok !== searchTok || !$('#sytres')) return;
@@ -749,7 +755,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.7 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.8 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1393,7 +1399,7 @@ document.addEventListener('click', async e => {
     if (n === 'home') { if (view === 'home' && feedMode !== 'following' && feedMode !== 'list') { await refresh(); return; } feedMode = 'topic'; goHome(); }
     else if (n === 'following') { if (!me) { openAuth(true); return; } goHome('following'); }
     else if (n === 'search') { show('search'); runSearch($('#sq').value); }
-    else if (n === 'upload') { show('upload'); renderUpload(); }
+    else if (n === 'upload') { show('upload'); renderUpload(); const pt = nav.dataset.ptag, c = $('#cap'); if (pt && c && !(up && up.editId) && !c.value.toLowerCase().includes(pt)) c.value = (c.value ? c.value.trim() + ' ' : '') + pt + ' '; }
     else if (n === 'me') { show('me'); renderMe(null); }
     return;
   }
@@ -1430,6 +1436,7 @@ document.addEventListener('click', async e => {
   if (act === 'breaktake') { $('#breakModal').hidden = true; toast('Enjoy your break 🌿'); return; }
   if (act === 'share' && v) { shareVid(v); return; }
   if (act === 'more' && v) { moreMenu(v); return; }
+  if (act === 'playtag') { const tg = ($('#sq').value || '').trim().toLowerCase(); if (gridLists.res && gridLists.res.length) openList(gridLists.res, null, tg); return; }
   if (act === 'exitlist') { feedMode = 'topic'; goHome(); return; }
   if (act === 'back') { if (feedList.length && feedMode === 'list') { show('home'); } else { show('search'); runSearch($('#sq').value); } return; }
   if (act === 'editbio') { $('#bioText').value = b.dataset.bio || ''; $('#bioCount').textContent = $('#bioText').value.length + '/160'; $('#bioMsg').textContent = ''; $('#bioModal').hidden = false; $('#bioText').focus(); return; }
