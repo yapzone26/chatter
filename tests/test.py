@@ -97,6 +97,12 @@ with sync_playwright() as pw:
     check('holiday card matches today', (pg.locator('#moreOpts .holi').count() == 1) == bool(pg.evaluate('!!holidayFor(new Date())')))
     pg.click('#moreOpts [data-mood=laugh]'); W(1500)
     check('mood fills feed', pg.locator('#feed .slide').count() >= 5)
+    # world videos language: 10 choices incl. Türkçe; choosing one asks the shorts function for that language
+    pg.click('#topics [data-act=mood]'); W(400)
+    check('language choices', pg.locator('#moreOpts [data-wlang]').count() == 10 and pg.locator('#moreOpts [data-wlang=tr]').inner_text() == 'Türkçe')
+    n0 = len(shorts_calls); pg.click('#moreOpts [data-wlang=tr]'); W(1500)
+    check('language Türkçe sent to shorts', any('lang=tr' in u for u in shorts_calls[n0:]) and pg.locator('#feed .slide').count() >= 3)
+    pg.click('#topics [data-act=mood]'); W(400); pg.click('#moreOpts [data-wlang=""]'); W(1200)
 
     # search (logged out)
     pg.click('#bnav [data-nav=search]'); W(300)
