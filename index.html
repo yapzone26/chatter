@@ -186,6 +186,7 @@ textarea.inp{resize:vertical;min-height:80px}
 #cmList{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .cm{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.cm .av{width:36px;height:36px;font-size:15px;flex:none;border-width:1px}
 .cmb{flex:1;min-width:0}.cmb small{color:var(--mute)}.cmb p{margin:3px 0 4px;font-size:15px;line-height:1.35;word-wrap:break-word}
+.cmwho{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 4px;font-size:13px;font-weight:800;color:var(--mute)}.cmwho button{border:1px solid var(--line);background:none;color:inherit;border-radius:999px;padding:5px 11px;font-weight:800;font-size:13px}.cmwho button[aria-pressed=true]{background:var(--sun);color:#0b1020;border-color:var(--sun)}.cmclosed{text-align:center;padding:8px 0 2px;color:var(--mute);font-weight:700;font-size:14px}
 .cma button{border:0;background:none;color:var(--mute);font-size:13px;font-weight:700;padding:2px 10px 2px 0}
 .cmb .men{color:var(--teal);font-weight:700}
 .cm.pinned{background:rgba(255,214,10,.10);border-radius:12px;padding:10px 8px;margin:0 -8px}.pintag{display:block;font-size:12px;font-weight:800;color:var(--mute);margin-bottom:2px}
@@ -316,6 +317,7 @@ textarea.inp{resize:vertical;min-height:80px}
 
 <div class="modal" id="cmModal" hidden>
   <div class="sheet cmsheet" role="dialog" aria-labelledby="cmTitle"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="cmTitle" style="margin:0">Comments</h2><button class="linkbtn" data-close aria-label="Close comments">✕</button></div>
+    <div id="cmWho" role="group" aria-label="Who can comment" hidden></div>
     <div id="cmList"></div>
     <p class="msg" id="cmMsg" role="status" style="margin:4px 0;min-height:0"></p>
     <form id="cmForm" autocomplete="off"><input id="cmIn" class="inp" maxlength="300" placeholder="Add a kind comment…" aria-label="Write a comment"><button class="go" id="cmGo">Post</button></form>
@@ -756,7 +758,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.9 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v3.0 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -969,6 +971,7 @@ function cleanEdits(e) {
   if (Array.isArray(e.trim) && e.trim.length === 2 && +e.trim[1] > +e.trim[0]) o.trim = [Math.max(0, +e.trim[0]), +e.trim[1]];
   if ([0.5, 1.5, 2].includes(+e.speed)) o.speed = +e.speed;
   if (Number.isSafeInteger(+e.pin) && +e.pin > 0) o.pin = +e.pin;
+  if (e.cm === 'follow' || e.cm === 'off') o.cm = e.cm;
   return o;
 }
 function ovlHTML(e, edit) {
@@ -1072,6 +1075,7 @@ async function openComments(v) {
   $('#cmTitle').textContent = (v.comments_count || 0) + ' comment' + (v.comments_count === 1 ? '' : 's');
   $('#cmList').innerHTML = cmSkel(); $('#cmMsg').textContent = '';
   $('#cmIn').placeholder = me ? 'Add a kind comment…' : 'Log in to comment';
+  cmGate(v);
   $('#cmModal').hidden = false;
   const { data, error } = await sb.from('video_comments').select('id,user_id,text,created_at,hidden,profiles!video_comments_user_id_fkey(username,display_name)').eq('video_id', v.id).order('created_at', { ascending: true }).limit(300);
   if (cmVid !== v) return;
@@ -1079,6 +1083,37 @@ async function openComments(v) {
   renderComments(data || []);
 }
 let cmRows = [];
+/* who can comment: everyone (default), people the creator follows, or nobody; the database checks it too */
+const CM_WHO = [['all', 'Everyone'], ['follow', 'People I follow'], ['off', 'Nobody']];
+let cmAllowed = true;
+async function cmGate(v) {
+  const who = cleanEdits(v.edits).cm || 'all', owner = !!(me && v.user_id === me), box = $('#cmWho'), form = $('#cmForm'), inp = $('#cmIn');
+  box.hidden = !owner;
+  if (owner) box.innerHTML = '<span>Who can comment:</span>' + CM_WHO.map(([k, l]) => `<button type="button" data-cmwho="${k}" aria-pressed="${k === who}">${l}</button>`).join('');
+  box.className = 'cmwho';
+  let ok = owner || who === 'all', why = '';
+  if (!ok && who === 'off') why = '🔒 The creator turned off comments for this video.';
+  if (!ok && who === 'follow') {
+    why = '🔒 Only people the creator follows can comment.';
+    cmAllowed = false; form.hidden = true;
+    if (me) { const { count } = await sb.from('follows').select('follower_id', { count: 'exact', head: true }).eq('follower_id', v.user_id).eq('followee_id', me); if (cmVid !== v) return; ok = (count || 0) > 0; }
+  }
+  cmAllowed = ok;
+  form.hidden = !ok; inp.disabled = !ok;
+  let n = $('#cmClosed'); if (!n) { n = document.createElement('p'); n.id = 'cmClosed'; n.className = 'cmclosed'; form.after(n); }
+  n.textContent = ok ? '' : why; n.hidden = ok;
+}
+async function setCmWho(k) {
+  const v = cmVid; if (!v || !me || v.user_id !== me) return;
+  const E = cleanEdits(v.edits); if (k === 'all') delete E.cm; else E.cm = k;
+  const edits = Object.keys(E).length ? E : null;
+  const { error } = await sb.from('videos').update({ edits }).eq('id', v.id).eq('user_id', me);
+  if (error) { toast('Could not save. Try again.'); return; }
+  for (const x of [...pool, ...feedList]) if (x.id === v.id) x.edits = edits;
+  v.edits = edits; if (cmVid === v) cmGate(v);
+  toast(k === 'off' ? '🔒 Comments turned off' : k === 'follow' ? 'Only people you follow can comment' : 'Everyone can comment');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-cmwho]'); if (b) setCmWho(b.dataset.cmwho); });
 const menHTML = t => esc(t).replace(/(^|\s)@([A-Za-z0-9_.]{2,30})/g, '$1<span class="men">@$2</span>');
 function renderComments(rows) {
   cmRows = rows;
@@ -1093,12 +1128,13 @@ async function postComment() {
   const inp = $('#cmIn'), t = inp.value.trim(), msg = $('#cmMsg'); msg.className = 'msg';
   if (!t || !cmVid) return;
   if (needLogin()) return;
+  if (!cmAllowed) return;
   if (BAD.test(t)) { msg.textContent = 'That comment has words that are not allowed.'; return; }
   if (MEAN.test(t) && cmKindOk !== t) { cmKindOk = t; msg.className = 'msg kind'; msg.textContent = '💛 This might hurt someone. Change it, or tap Post again to post anyway.'; return; }
   const btn = $('#cmGo'); btn.disabled = true;
   const { data, error } = await sb.from('video_comments').insert({ video_id: cmVid.id, text: t }).select('id,user_id,text,created_at,hidden,profiles!video_comments_user_id_fkey(username,display_name)').single();
   btn.disabled = false;
-  if (error) { msg.textContent = /not allowed/.test(error.message) ? 'That comment has words that are not allowed.' : 'Could not post your comment.'; return; }
+  if (error) { msg.textContent = /not allowed/.test(error.message) ? 'That comment has words that are not allowed.' : /comments_closed/.test(error.message) ? '🔒 The creator limited who can comment.' : 'Could not post your comment.'; return; }
   inp.value = ''; cmKindOk = ''; msg.textContent = '';
   cmVid.comments_count = (cmVid.comments_count || 0) + 1; updCmCount(cmVid);
   renderComments(cmRows.concat(data)); const l = $('#cmList'); l.scrollTop = l.scrollHeight;
