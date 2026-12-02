@@ -100,6 +100,12 @@ a{color:var(--blue)}
 .inp{width:100%;font-size:16px;padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:#fff}
 textarea.inp{resize:vertical;min-height:80px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.sugg{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;text-align:center}
+.sg{flex:0 0 132px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.sgw{border:0;background:none;color:inherit;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;font:inherit}
+.sgw b{font-size:14px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sgw small{font-size:12px;opacity:.75;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg .go{padding:8px 16px;min-height:38px;font-size:14px}
+.empty .sugg{max-width:100%;width:100%}.empty h3{margin:8px 0 0}
 .chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;min-height:40px}
 .chips button.on{background:#fff;color:#000}
 .wlang{margin-top:14px}.wlang>b{display:block;margin-bottom:8px}
@@ -507,7 +513,7 @@ const cmSkel = () => '<div role="status" aria-label="Loading comments">' + [70, 
 function emptyHTML() {
   if (!sb) return skelHTML('Loading…');
   if (curTopics().some(tp => ytT[tp] && ytT[tp].busy)) return skelHTML('Finding great videos…');
-  if (feedMode === 'following') return `<div class="empty"><b>No videos from people you follow</b><p>${me ? 'Tap the + on someone\'s picture to follow them.' : 'Log in and follow people to see their videos here.'}</p><button class="go" data-nav="home">Watch For You</button></div>`;
+  if (feedMode === 'following') return `<div class="empty"><b>No videos from people you follow</b><p>${me ? 'Tap the + on someone\'s picture to follow them.' : 'Log in and follow people to see their videos here.'}</p><button class="go" data-nav="home">Watch For You</button>${suggestHTML()}</div>`;
   if (feedMode === 'mood') { const md = MOODS.find(m => m[0] === mood) || ['', '', '']; return `<div class="empty"><b>No ${esc(md[1] + ' ' + md[2])} videos yet</b><p>Try another mood, or post the first one!</p><button class="go" data-act="mood">Pick another mood</button><button class="ghost" data-nav="upload">+ Post a video</button></div>`; }
   const tl = (TOPICS.find(t => t[0] === topic) || [0, ''])[1];
   return `<div class="empty"><b>${topic === 'foryou' || feedMode !== 'topic' ? 'No videos yet' : 'No ' + esc(tl) + ' videos yet'}</b><p>Be the first! Post a short video you made: funny, food, sports, faith, anything.</p><button class="go" data-nav="upload">+ Post a video</button>${topic !== 'foryou' && feedMode === 'topic' ? '<button class="ghost" data-topic="foryou">See all videos</button>' : ''}</div>`;
@@ -724,6 +730,7 @@ async function renderMe(uid) {
     <div class="row">${mine ? '<button class="go" data-nav="upload">+ Post a video</button><button class="ghost" data-act="logout">Log out</button>' : me ? `<button class="go" data-act="follow" data-u="${esc(id)}">${following.has(id) ? 'Following ✓' : 'Follow'}</button>` : '<button class="go" data-open="signup">Sign up to follow</button>'}</div></div>
     <h3>${mine ? 'My videos' : 'Videos'}</h3>${gridHTML(vids, 'prof')}
     ${mine ? '<p class="note">To delete one of your videos, open it and tap ⋯ → Delete.</p>' : ''}
+    ${mine ? suggestHTML() : ''}
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + inviteHTML() : ''}
     ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label>` : ''}
@@ -731,10 +738,18 @@ async function renderMe(uid) {
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
 }
 function savedHTML() { const l = savedList(); gridLists.saved = l; return `<h3>🔖 Saved (${l.length})</h3>` + (l.length ? gridHTML(l, 'saved') : '<p class="note">Tap the bookmark on any video to save it here. Saved videos stay on this phone.</p>'); }
+function suggestHTML() {
+  if (!me) return '';
+  const by = new Map();
+  for (const v of pool) { if (v.hidden || !v.user_id || v.user_id === me || following.has(v.user_id)) continue; const o = by.get(v.user_id) || { id: v.user_id, p: prof(v), n: 0, l: 0 }; o.n++; o.l += v.likes_count || 0; by.set(v.user_id, o); }
+  const top = [...by.values()].sort((a, b) => (b.n * 3 + b.l) - (a.n * 3 + a.l)).slice(0, 6);
+  if (!top.length) return '';
+  return `<h3>🤝 People to follow</h3><div class="sugg" role="list">${top.map(o => { const nm = o.p.display_name || o.p.username || 'user'; return `<div class="sg" role="listitem"><button class="sgw" data-act="profile" data-u="${esc(o.id)}" aria-label="Open ${esc(nm)}'s profile">${avHTML(o.id, nm)}<b>${esc(nm)}</b><small>@${esc(o.p.username || 'user')} · ${o.n} video${o.n > 1 ? 's' : ''}</small></button><button class="go" data-act="follow" data-u="${esc(o.id)}" aria-label="Follow ${esc(nm)}">Follow</button></div>`; }).join('')}</div>`;
+}
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.6 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v2.7 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1293,6 +1308,7 @@ async function toggleFollow(uid) {
   toast(on ? 'Unfollowed' : 'Following! Their videos show in Following.');
   document.querySelectorAll(`.folpill[data-u="${CSS.escape(uid)}"]`).forEach(p => { if (!on) p.remove(); });
   if (view === 'me') renderMe();
+  else if (!on && view === 'home' && feedMode === 'following') goHome('following');
 }
 function shareVid(v) { bump(v, 2); shareSheet(v); }
 function moreMenu(v) {
