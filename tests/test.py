@@ -95,6 +95,13 @@ with sync_playwright() as pw:
     check('mood picker opens', pg.locator('#moreOpts [data-mood=laugh]').count() == 1)
     check('holiday dates', pg.evaluate("[holidayFor(new Date(2026,11,16,12))[1], holidayFor(new Date(2027,2,1,12))[1], holidayFor(new Date(2027,2,10,12))[1], holidayFor(new Date(2026,6,7,12))]") == ['Happy Victory Day!', 'Ramadan Mubarak!', 'Eid Mubarak!', None])
     check('holiday card matches today', (pg.locator('#moreOpts .holi').count() == 1) == bool(pg.evaluate('!!holidayFor(new Date())')))
+    # daily kind challenge: I did it / streak / undo (on device only)
+    pg.click('#moreOpts [data-chaldone]'); W(200)
+    check('challenge marked done', 'Done today' in pg.inner_text('#moreOpts [data-chaldone]') and pg.evaluate("JSON.parse(localStorage.getItem('chalDone')||'[]').length") == 1 and not pg.locator('#moreModal').is_hidden())
+    pg.evaluate("(()=>{const d=new Date();d.setDate(d.getDate()-1);localStorage.setItem('chalDone',JSON.stringify([dayKey(d),dayKey()]));})()")
+    check('challenge streak', pg.evaluate('chalStreak()') == 2 and '2 days in a row' in pg.evaluate('challengeHTML()'))
+    pg.click('#moreOpts [data-chaldone]'); W(200)
+    check('challenge undo', 'I did it' in pg.inner_text('#moreOpts [data-chaldone]') and pg.evaluate('chalStreak()') == 1 and 'yesterday too' in pg.inner_text('#moreOpts .chal'))
     pg.click('#moreOpts [data-mood=laugh]'); W(1500)
     check('mood fills feed', pg.locator('#feed .slide').count() >= 5)
     # world videos language: 10 choices incl. Türkçe; choosing one asks the shorts function for that language
