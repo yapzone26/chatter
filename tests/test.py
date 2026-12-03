@@ -399,6 +399,16 @@ with sync_playwright() as pw:
     check('too-short muted word refused', pg.evaluate("ls.get('ch_mutew',[]).length") == 1)
     pg.click('#meBody [data-unmute]'); W(300)
     check('muted word removed', pg.evaluate("ls.get('ch_mutew',[]).length") == 0 and pg.locator('#meBody [data-unmute]').count() == 0)
+    # gratitude jar: add, bad words refused, pick, remove
+    pg.fill('#gratIn', 'My mum made tea'); pg.press('#gratIn', 'Enter'); W(400)
+    check('gratitude saved', pg.evaluate("ls.get('ch_grat',[]).length") == 1 and pg.locator('#meBody .grat li').count() == 1 and 'Today' in pg.locator('#meBody .grat li').first.inner_text())
+    pg.fill('#gratIn', 'porn'); pg.click('#meBody [data-gratadd]'); W(300)
+    check('gratitude bad word refused', pg.evaluate("ls.get('ch_grat',[]).length") == 1)
+    pg.fill('#gratIn', '<b>sun</b>'); pg.click('#meBody [data-gratadd]'); W(300)
+    check('gratitude escaped', pg.locator('#meBody .grat b').count() == 0 and pg.locator('#meBody .grat li').count() == 2)
+    pg.click('#meBody [data-gratpick]'); W(300)
+    pg.click('#meBody [data-gratdel]'); W(300)
+    check('gratitude removed', pg.evaluate("ls.get('ch_grat',[]).length") == 1 and pg.locator('#meBody .grat li').count() == 1)
     pg.click('#bnav [data-nav=home]'); W(500)
 
     # recently watched: videos you opened are listed on the Me page (on device only), with a clear button

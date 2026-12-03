@@ -113,6 +113,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .empty .sugg{max-width:100%;width:100%}.empty h3{margin:8px 0 0}
 .chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;min-height:40px}
 .chips button.on{background:#fff;color:#000}
+.grat{list-style:none;margin:8px 0;padding:0}.grat li{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:10px 12px;margin:6px 0}.grat li span{flex:1;min-width:0;overflow-wrap:anywhere}.grat li small{opacity:.65;white-space:nowrap}.grat li button{background:none;border:0;color:inherit;font-size:16px;padding:4px 6px;cursor:pointer}
 .muterow{justify-content:flex-start;flex-wrap:nowrap;margin:8px 0}.muterow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:10px 12px;font-size:16px}
 [data-htopic].off{opacity:.55;text-decoration:line-through}
 .wlang{margin-top:14px}.wlang>b{display:block;margin-bottom:8px}
@@ -377,6 +378,9 @@ const hasMutedW = s => { const w = muteW(); if (!w.length) return false; const t
 const vMuted = v => !!v && v.user_id !== me && hasMutedW(v.yt ? v.title : [v.caption || '', (v.tags || []).join(' ')].join(' '));
 const myMuteHTML = () => { const w = muteW(); return `<h3>🔇 Muted words</h3><p class="note">Add words you don't want to see (for example a spoiler, a name or a sad subject). Videos and comments with them stay hidden on this phone. Saved only here, nothing sent.</p><div class="row muterow"><input id="muteIn" maxlength="30" placeholder="Add a word" aria-label="Word to mute" autocomplete="off"><button type="button" class="go" data-muteadd="1">Mute</button></div>${w.length ? `<div class="chips" role="group" aria-label="Muted words">${w.map(x => `<button type="button" data-unmute="${esc(x)}" class="off" aria-label="Stop muting ${esc(x)}">🔇 ${esc(x)} ✕</button>`).join('')}</div>` : ''}`; };
 const myChansHTML = () => { const l = ls.get('ch_ybch', []); return Array.isArray(l) && l.length ? `<h3>🚫 Hidden channels</h3><p class="note">You chose not to see world videos from these channels. Tap one to see it again.</p><div class="chips" role="group" aria-label="Hidden channels">${l.map(n => `<button type="button" data-unch="${esc(n)}" class="off" aria-label="Show videos from ${esc(n)} again">🚫 ${esc(n)}</button>`).join('')}</div>` : ''; };
+const gratL = () => { const l = ls.get('ch_grat', []); return Array.isArray(l) ? l.filter(x => x && typeof x.t === 'string' && typeof x.d === 'string') : []; };
+const gratDay = d => { if (d === dayKey()) return 'Today'; try { return new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return d; } };
+const gratHTML = () => { const l = gratL(), td = l.some(x => x.d === dayKey()); return `<h3>🫙 Gratitude jar</h3><p class="note">Write one small thing you are thankful for today (a person, a meal, a sunny moment). Saved only on this phone, nothing sent.</p><div class="row muterow"><input id="gratIn" maxlength="120" placeholder="${td ? 'Something else I am thankful for…' : 'Today I am thankful for…'}" aria-label="Something you are thankful for" autocomplete="off"><button type="button" class="go" data-gratadd="1">Add</button></div>${l.length ? `<ul class="grat" aria-label="Your gratitude jar">${l.slice(-7).reverse().map(x => `<li><span>${esc(x.t)}</span><small>${esc(gratDay(x.d))}</small><button type="button" data-gratdel="${esc(String(x.id))}" aria-label="Remove: ${esc(x.t)}">✕</button></li>`).join('')}</ul><div class="row" style="justify-content:flex-start;align-items:center;gap:10px"><button type="button" class="ghost" data-gratpick="1">🎲 Pick a happy memory</button><span class="note">🌟 ${l.length} thankful moment${l.length === 1 ? '' : 's'} in your jar</span></div>` : ''}`; };
 const myTopicsHTML = () => { const h = hidT(); return myChansHTML() + myMuteHTML() + `<h3>🧭 My topics</h3><p class="note">Tap a topic to hide it from the topic bar and For You (for example News or Politics if you want a calmer feed). Tap again to bring it back. Saved only on this phone.</p><div class="chips" role="group" aria-label="Topics to show">${POST_TOPICS.map(([k, l]) => `<button type="button" data-htopic="${k}" class="${h.includes(k) ? 'off' : 'on'}" aria-pressed="${!h.includes(k)}" aria-label="${l}: ${h.includes(k) ? 'hidden' : 'shown'}">${h.includes(k) ? '🚫 ' : '✓ '}${l}</button>`).join('')}</div>`; };
 const SEL = 'id,user_id,path,poster,caption,topic,tags,duration,created_at,views,likes_count,comments_count,edits,hidden,profiles!videos_user_id_fkey(username,display_name)';
 const BAD = /\b(porn\w*|xxx|nsfw|nude\w*|naked|sex|sexy|sexual|erotic\w*|onlyfans|hentai|fetish|milf|blowjob|handjob|boob\w*|nipple\w*|topless|strip\s?tease|stripper|escort|camgirl|lingerie|18\+|uncensored|orgasm|masturbat\w*|nudist|xvideos|xnxx|pornhub|playboy|lewd|hookup|incest|bdsm|cum|dick|pussy|anal|rape|kill yourself|kys)\b/i;
@@ -774,7 +778,7 @@ async function renderMe(uid) {
   if (uid !== undefined) profileUid = uid;
   const id = profileUid || me, body = $('#meBody');
   if (!id) {
-    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${histHTML()}${bigTogHTML()}${warmTogHTML()}${saverTogHTML()}${ccTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
+    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${histHTML()}${gratHTML()}${bigTogHTML()}${warmTogHTML()}${saverTogHTML()}${ccTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
     return;
   }
   const mine = id === me;
@@ -794,7 +798,7 @@ async function renderMe(uid) {
     ${mine ? suggestHTML() : ''}
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + histHTML() + inviteHTML() : ''}
-    ${mine ? wtHTML() + myTopicsHTML() : ''}
+    ${mine ? wtHTML() + gratHTML() + myTopicsHTML() : ''}
     ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>${bigTogHTML()}${warmTogHTML()}${saverTogHTML()}${ccTogHTML()}` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
@@ -811,7 +815,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.8 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.9 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1761,6 +1765,10 @@ document.addEventListener('click', async e => {
     htb.className = hide ? 'off' : 'on'; htb.setAttribute('aria-pressed', !hide); htb.setAttribute('aria-label', l + ': ' + (hide ? 'hidden' : 'shown')); htb.textContent = (hide ? '🚫 ' : '✓ ') + l;
     renderTopics(); toast(hide ? '🚫 ' + l + ' hidden' : '✓ ' + l + ' is back'); return; }
   if (t.closest('[data-muteadd]')) { muteAdd(); return; }
+  if (t.closest('[data-gratadd]')) { gratAdd(); return; }
+  const gdb = t.closest('[data-gratdel]');
+  if (gdb) { const id = gdb.dataset.gratdel; ls.set('ch_grat', gratL().filter(x => String(x.id) !== id)); renderMe(); toast('Removed from your jar'); return; }
+  if (t.closest('[data-gratpick]')) { const l = gratL(); if (l.length) { const x = l[Math.floor(Math.random() * l.length)]; toast('🫙 ' + gratDay(x.d) + ': ' + x.t); } return; }
   const umb = t.closest('[data-unmute]');
   if (umb) { const w = umb.dataset.unmute; ls.set('ch_mutew', muteW().filter(x => x !== w)); umb.remove(); toast('🔊 "' + w + '" is no longer muted'); return; }
   const unb = t.closest('[data-unch]');
@@ -1856,6 +1864,15 @@ $('#feed').addEventListener('touchend', e => {
   }
 }, { passive: true });
 /* keyboard on computers */
+function gratAdd() {
+  const inp = $('#gratIn'); if (!inp) return;
+  const t = inp.value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  if (t.length < 2) { toast('Write a few words first'); inp.focus(); return; }
+  if (BAD.test(t)) { toast('Those words are not allowed.'); return; }
+  const l = gratL(); l.push({ id: Date.now(), t, d: dayKey() });
+  const n = l.filter(x => x.d === dayKey()).length;
+  ls.set('ch_grat', l.slice(-100)); inp.value = ''; renderMe(); toast(n === 1 ? '🫙 Added to your jar. Thank you for noticing something good 💛' : '🫙 Added to your jar 💛');
+}
 function muteAdd() {
   const inp = $('#muteIn'); if (!inp) return;
   const w = inp.value.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 30);
@@ -1866,6 +1883,7 @@ function muteAdd() {
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'muteIn') { e.preventDefault(); muteAdd(); return; }
+  if (e.key === 'Enter' && e.target && e.target.id === 'gratIn') { e.preventDefault(); gratAdd(); return; }
   if (view !== 'home' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('#authModal').hidden) return;
   const feed = $('#feed'), h = feed.clientHeight;
   if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); feed.scrollBy({ top: h, behavior: 'smooth' }); }
