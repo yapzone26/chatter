@@ -801,7 +801,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.3 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.4 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1247,10 +1247,16 @@ function edClick(t) {
 /* ---------- comments (with a kindness check) ---------- */
 const MEAN = /\b(stupid|idiot|dumb|ugly|loser|shut up|hate you|fat|trash|pathetic|worthless|nobody likes you|retard\w*|moron|clown|go away)\b/i;
 let cmVid = null, cmKindOk = '';
+/* unfinished comments are kept per video (only while Chatter is open), never carried to another video */
+const cmDrafts = new Map();
 async function openComments(v) {
+  const inp0 = $('#cmIn');
+  if (cmVid && cmVid.id != null) { const d = inp0.value.trim(); if (d) cmDrafts.set(cmVid.id, inp0.value); else cmDrafts.delete(cmVid.id); }
+  const draft = cmDrafts.get(v.id) || '';
+  inp0.value = draft;
   cmVid = v; cmKindOk = '';
   $('#cmTitle').textContent = (v.comments_count || 0) + ' comment' + (v.comments_count === 1 ? '' : 's');
-  $('#cmList').innerHTML = cmSkel(); $('#cmMsg').textContent = '';
+  $('#cmList').innerHTML = cmSkel(); $('#cmMsg').className = 'msg'; $('#cmMsg').textContent = draft ? '📝 Your unfinished comment is still here.' : '';
   $('#cmIn').placeholder = me ? 'Add a kind comment…' : 'Log in to comment';
   cmGate(v);
   $('#cmModal').hidden = false;
@@ -1321,7 +1327,7 @@ async function postComment() {
   const { data, error } = await sb.from('video_comments').insert({ video_id: cmVid.id, text: t }).select('id,user_id,text,created_at,hidden,profiles!video_comments_user_id_fkey(username,display_name)').single();
   btn.disabled = false;
   if (error) { msg.textContent = /not allowed/.test(error.message) ? 'That comment has words that are not allowed.' : /comments_closed/.test(error.message) ? '🔒 The creator limited who can comment.' : 'Could not post your comment.'; return; }
-  inp.value = ''; cmKindOk = ''; msg.textContent = '';
+  inp.value = ''; cmKindOk = ''; msg.textContent = ''; cmDrafts.delete(cmVid.id);
   cmVid.comments_count = (cmVid.comments_count || 0) + 1; updCmCount(cmVid);
   renderComments(cmRows.concat(data)); const l = $('#cmList'); l.scrollTop = l.scrollHeight;
   bump(cmVid, 2);

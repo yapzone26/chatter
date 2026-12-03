@@ -152,6 +152,15 @@ with sync_playwright() as pw:
     check('quick comment fills box', pg.input_value('#cmIn') == '😂 So funny!')
     pg.click('#cmGo'); W(600)
     check('quick comment posts', pg.locator('#cmList .cm', has_text='So funny!').count() == 1)
+    pg.fill('#cmIn', 'Half typed thought'); closeModals()
+    pg.evaluate("openComments(__DB.videos.find(v=>v.id===3))"); W(600)
+    check('draft not carried to another video', pg.input_value('#cmIn') == '')
+    closeModals(); pg.click('#feed .slide[data-id="1"] [data-act=comments]'); W(600)
+    check('draft kept for its own video', pg.input_value('#cmIn') == 'Half typed thought' and 'unfinished' in pg.inner_text('#cmMsg'))
+    pg.fill('#cmIn', 'Draft done!'); pg.click('#cmGo'); W(600); closeModals()
+    pg.evaluate("openComments(__DB.videos.find(v=>v.id===3))"); W(400); closeModals()
+    pg.click('#feed .slide[data-id="1"] [data-act=comments]'); W(600)
+    check('draft cleared after posting', pg.input_value('#cmIn') == '')
     closeModals()
 
     # pin a comment on own video
