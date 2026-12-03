@@ -293,6 +293,17 @@ with sync_playwright() as pw:
     pg.click('#saverTog'); W(200)
     check('data saver off', pg.evaluate("ls.get('ch_saver',true)===false && !saverOn()"))
 
+    # subtitles on world videos: switch on Me page adds YouTube's caption option to the embed
+    check('subtitles toggle on Me page', pg.locator('#ccTog').count() == 1 and not pg.is_checked('#ccTog'))
+    pg.click('#ccTog'); W(200)
+    check('subtitles on', pg.evaluate("ls.get('ch_cc',false)===true && ccOn()"))
+    pg.click('#bnav [data-nav=home]'); W(1500)
+    ifr = pg.evaluate("[...document.querySelectorAll('.ytbox iframe')].map(f=>f.src)")
+    check('subtitles: one player with captions', len(ifr) <= 1 and all('cc_load_policy=1' in s for s in ifr))
+    pg.click('#bnav [data-nav=me]'); W(600)
+    pg.click('#ccTog'); W(200)
+    check('subtitles off', pg.evaluate("ls.get('ch_cc',true)===false && !ccOn()"))
+
     # my topics: hide a topic from the topic bar and For You, bring it back
     check('my topics on Me page', pg.locator('#meBody [data-htopic]').count() == 20)
     pg.click('#meBody [data-htopic=politics]'); W(200); pg.click('#meBody [data-htopic=news]'); W(200)
