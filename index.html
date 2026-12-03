@@ -398,6 +398,12 @@ document.documentElement.classList.toggle('warm', warmOn());
 const saverOn = () => ls.get('ch_saver', !!(navigator.connection && navigator.connection.saveData));
 const ccOn = () => ls.get('ch_cc', false);
 const ccLang = () => ((ls.get('ch_wlang', '') || navigator.language || 'en') + '').slice(0, 2).toLowerCase().replace(/[^a-z]/g, '') || 'en';
+const autoOn = () => ls.get('ch_auto', false);
+const autoTogHTML = () => `<label class="switch"><span>⏭ Auto-scroll: go to the next video when one finishes (hands-free)</span><input type="checkbox" id="autoTog" ${autoOn() ? 'checked' : ''}></label>`;
+function autoNext(el) {
+  if (!autoOn() || cur !== el || view !== 'home' || el.dataset.autoed || document.hidden || document.querySelector('.modal:not([hidden])')) return false;
+  el.dataset.autoed = '1'; const feed = $('#feed'); feed.scrollBy({ top: feed.clientHeight, behavior: 'smooth' }); return true;
+}
 const ccTogHTML = () => `<label class="switch"><span>💬 Subtitles on world videos (when the video has them)</span><input type="checkbox" id="ccTog" ${ccOn() ? 'checked' : ''}></label>`;
 const saverTogHTML = () => `<label class="switch"><span>📶 Data saver: use less mobile data (lower video quality, no loading ahead)</span><input type="checkbox" id="saverTog" ${saverOn() ? 'checked' : ''}></label>`;
 const warmTogHTML = () => `<label class="switch"><span>🌅 Warm screen (softer, less blue light for the evening)</span><input type="checkbox" id="warmTog" ${warmOn() ? 'checked' : ''}></label>`;
@@ -540,6 +546,8 @@ window.addEventListener('message', e => {
   if (d.event === 'onError') { const v = vidOf(cur); if (v) { ytBad.add(v.vid); ls.set('ch_ybad', [...ytBad].slice(-500)); } const feed = $('#feed'); feed.scrollBy({ top: feed.clientHeight, behavior: 'smooth' }); return; }
   const info = d.info || {};
   if (info.duration) cur.dataset.dur = info.duration;
+  if (info.playerState === 0) autoNext(cur);
+  if (info.currentTime != null) { const lt = Number(cur.dataset.lt || 0), dd = Number(cur.dataset.dur || 0); if (dd && lt > dd - 2.5 && info.currentTime < lt - 1) autoNext(cur); cur.dataset.lt = info.currentTime; }
   if (info.currentTime != null && cur.dataset.dur) cur.querySelector('.prog i').style.width = Math.min(100, info.currentTime / cur.dataset.dur * 100) + '%';
 });
 function P(el) {
@@ -619,7 +627,7 @@ function activate(el) {
   const nearEnd = () => { let n = 0, s = el; while ((s = s.nextElementSibling) && n < 3) n++; if (n < 3 && feedMode !== 'list') moreSlides(); };
   if (el.classList.contains('yt')) {
     Music.stop(); if (!saverOn()) load(el.nextElementSibling);
-    const yv = vidOf(el); el.dataset.start = Date.now();
+    const yv = vidOf(el); el.dataset.start = Date.now(); el.dataset.autoed = ''; el.dataset.lt = '';
     if (yv && view === 'home') ytActivate(el, yv);
     nearEnd(); return;
   }
@@ -632,11 +640,11 @@ function activate(el) {
   vEl.onpause = () => { if (cur === el) Music.stop(); };
   if (!E.music) Music.stop();
   let lastT = t0;
-  el.dataset.start = Date.now();
+  el.dataset.start = Date.now(); el.dataset.autoed = ''; vEl.loop = !autoOn(); vEl.onended = () => { if (!autoNext(el) && cur === el) { vEl.currentTime = t0; vEl.play().catch(() => {}); } };
   if (view === 'home') vEl.play().catch(() => { vEl.muted = true; setMuted(true); vEl.play().catch(() => {}); });
   const p = el.querySelector('.prog i');
   vEl.ontimeupdate = () => {
-    if (E.trim && vEl.currentTime >= E.trim[1]) { vEl.currentTime = E.trim[0]; lastT = E.trim[0]; if (E.music) Music.play(E.music, E.mvol); return; }
+    if (E.trim && vEl.currentTime >= E.trim[1]) { if (autoNext(el)) return; vEl.currentTime = E.trim[0]; lastT = E.trim[0]; if (E.music) Music.play(E.music, E.mvol); return; }
     if (vEl.currentTime < lastT - 0.5 && E.music) Music.play(E.music, E.mvol);
     lastT = vEl.currentTime; timeTexts(el, vEl.currentTime); if (vs && cur === el) voSync(vEl, E.vo, vs);
     if (vEl.duration) p.style.width = (vEl.currentTime / vEl.duration * 100) + '%'; const v = vidOf(el); if (v && !viewed.has(v.id) && vEl.currentTime > 2) { viewed.add(v.id); if (sb) sb.rpc('video_view', { vid: v.id }).then(() => {}, () => {}); } };
@@ -778,7 +786,7 @@ async function renderMe(uid) {
   if (uid !== undefined) profileUid = uid;
   const id = profileUid || me, body = $('#meBody');
   if (!id) {
-    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${histHTML()}${gratHTML()}${bigTogHTML()}${warmTogHTML()}${saverTogHTML()}${ccTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
+    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${histHTML()}${gratHTML()}${bigTogHTML()}${warmTogHTML()}${saverTogHTML()}${ccTogHTML()}${autoTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
     return;
   }
   const mine = id === me;
@@ -799,7 +807,7 @@ async function renderMe(uid) {
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + histHTML() + inviteHTML() : ''}
     ${mine ? wtHTML() + gratHTML() + myTopicsHTML() : ''}
-    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>${bigTogHTML()}${warmTogHTML()}${saverTogHTML()}${ccTogHTML()}` : ''}
+    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>${bigTogHTML()}${warmTogHTML()}${saverTogHTML()}${ccTogHTML()}${autoTogHTML()}` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
 }
@@ -815,7 +823,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.9 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v6.0 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1849,7 +1857,7 @@ document.addEventListener('click', async e => {
 $('#sound').addEventListener('click', () => { setMuted(!muted); if (cur) P(cur).play(); });
 document.addEventListener('change', e => { if (e.target.id === 'upFile' && e.target.files[0]) pickFile(e.target.files[0]); });
 $('#cmForm').addEventListener('submit', e => { e.preventDefault(); postComment(); });
-document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } if (e.target.id === 'calmTog') { ls.set('ch_calm', e.target.checked); toast(e.target.checked ? 'Calm mode on: numbers hidden' : 'Calm mode off: numbers shown'); if (e.target.checked) document.querySelectorAll('.slide .lc').forEach(x => { if (/^[\d.]+[KM]?$/.test(x.textContent)) x.textContent = ''; }); } if (e.target.id === 'bigTog') { ls.set('ch_big', e.target.checked); document.documentElement.classList.toggle('bigtext', e.target.checked); toast(e.target.checked ? 'Bigger text on' : 'Normal text size'); } if (e.target.id === 'warmTog') { ls.set('ch_warm', e.target.checked); document.documentElement.classList.toggle('warm', e.target.checked); toast(e.target.checked ? '🌅 Warm screen on: softer colours' : 'Warm screen off'); } if (e.target.id === 'ccTog') { ls.set('ch_cc', e.target.checked); toast(e.target.checked ? '💬 Subtitles on for world videos (when the video has them)' : 'Subtitles off'); } if (e.target.id === 'saverTog') { ls.set('ch_saver', e.target.checked); toast(e.target.checked ? '📶 Data saver on: lower quality, nothing loads ahead' : 'Data saver off: best quality'); } if (e.target.id === 'nightTog') { ls.set('ch_night', e.target.checked); toast(e.target.checked ? 'Bedtime reminder on' : 'Bedtime reminder off'); } });
+document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } if (e.target.id === 'calmTog') { ls.set('ch_calm', e.target.checked); toast(e.target.checked ? 'Calm mode on: numbers hidden' : 'Calm mode off: numbers shown'); if (e.target.checked) document.querySelectorAll('.slide .lc').forEach(x => { if (/^[\d.]+[KM]?$/.test(x.textContent)) x.textContent = ''; }); } if (e.target.id === 'bigTog') { ls.set('ch_big', e.target.checked); document.documentElement.classList.toggle('bigtext', e.target.checked); toast(e.target.checked ? 'Bigger text on' : 'Normal text size'); } if (e.target.id === 'warmTog') { ls.set('ch_warm', e.target.checked); document.documentElement.classList.toggle('warm', e.target.checked); toast(e.target.checked ? '🌅 Warm screen on: softer colours' : 'Warm screen off'); } if (e.target.id === 'ccTog') { ls.set('ch_cc', e.target.checked); toast(e.target.checked ? '💬 Subtitles on for world videos (when the video has them)' : 'Subtitles off'); } if (e.target.id === 'saverTog') { ls.set('ch_saver', e.target.checked); toast(e.target.checked ? '📶 Data saver on: lower quality, nothing loads ahead' : 'Data saver off: best quality'); } if (e.target.id === 'autoTog') { ls.set('ch_auto', e.target.checked); toast(e.target.checked ? '⏭ Auto-scroll on: the next video starts by itself' : 'Auto-scroll off: videos repeat'); } if (e.target.id === 'nightTog') { ls.set('ch_night', e.target.checked); toast(e.target.checked ? 'Bedtime reminder on' : 'Bedtime reminder off'); } });
 $('#sform').addEventListener('submit', e => { e.preventDefault(); $('#sq').blur(); runSearch($('#sq').value); });
 $('#sq').addEventListener('input', e => { if (!e.target.value.trim()) runSearch(''); });
 
