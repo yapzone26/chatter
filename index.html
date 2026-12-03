@@ -81,6 +81,8 @@ html.nocm .slide [data-act="comments"]{display:none!important}html.hc{--mute:#ff
 .prog i{display:block;height:100%;width:0;background:var(--sun)}
 .heart{position:absolute;z-index:5;font-size:90px;pointer-events:none;animation:pop .8s ease-out forwards}
 @keyframes pop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1) translateY(-60px);opacity:0}}
+body.clean #topbar,body.clean #bnav,body.clean #sound,body.clean #swipehint,body.clean #xback,body.clean .slide .rail,body.clean .slide .info,body.clean .slide .rxpick,body.clean .frame::after{display:none!important}
+#cleanX{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:40;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;font-size:15px}
 #sound{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:12px;z-index:21;border:0;background:rgba(0,0,0,.45);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
 #swipehint{position:fixed;left:50%;bottom:calc(var(--nav) + 90px);transform:translateX(-50%);z-index:21;background:rgba(0,0,0,.7);border-radius:14px;padding:10px 16px;font-weight:700;font-size:15px;pointer-events:none;text-align:center}
 .empty{height:calc(100dvh - var(--nav) - var(--top));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px;scroll-snap-align:start}
@@ -724,8 +726,16 @@ async function refresh(keepPlace) {
 }
 
 /* ---------- views ---------- */
+/* clean view: hide buttons, words and bars to just watch the video; one tap on "Show buttons" (or Esc) brings them back */
+function setClean(on) {
+  document.body.classList.toggle('clean', !!on);
+  let b = $('#cleanX');
+  if (on && !b) { document.body.insertAdjacentHTML('beforeend', '<button id="cleanX" data-act="cleanoff" aria-label="Show buttons and words again">👁 Show buttons</button>'); toast('👁 Clean view. Tap "Show buttons" to bring them back.'); }
+  if (!on && b) b.remove();
+}
 function show(v) {
   view = v;
+  if (v !== 'home') setClean(false);
   $('#pSearch').hidden = v !== 'search'; $('#pUpload').hidden = v !== 'upload'; $('#pMe').hidden = v !== 'me';
   $('#topbar').hidden = v !== 'home';
   const onNav = v === 'home' && feedMode === 'following' ? 'following' : v;
@@ -833,7 +843,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v6.5 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v6.6 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1682,7 +1692,7 @@ function shareVid(v) { bump(v, 2); shareSheet(v); }
 function moreMenu(v) {
   if (v.yt) {
     $('#moreTitle').textContent = 'Video options';
-    $('#moreOpts').innerHTML = `<button data-mact="yopen">▶ Open on YouTube</button><button data-mact="wa">💬 Share on WhatsApp</button><button data-mact="tr">🌐 Translate title</button>${canSay() ? '<button data-mact="say">🔊 Read title aloud</button>' : ''}<button data-mact="notint">🙈 Not interested (show fewer like this)</button>${v.source && v.source !== 'Shared video' ? `<button data-mact="ych">🚫 Don't show videos from ${esc(v.source)}</button>` : ''}
+    $('#moreOpts').innerHTML = `<button data-mact="yopen">▶ Open on YouTube</button><button data-mact="wa">💬 Share on WhatsApp</button><button data-mact="tr">🌐 Translate title</button>${canSay() ? '<button data-mact="say">🔊 Read title aloud</button>' : ''}<button data-mact="clean">👁 Clean view (hide buttons and words)</button><button data-mact="notint">🙈 Not interested (show fewer like this)</button>${v.source && v.source !== 'Shared video' ? `<button data-mact="ych">🚫 Don't show videos from ${esc(v.source)}</button>` : ''}
       <button data-mact="yrep:Nudity or sexual">🚩 Report and hide: nudity or sexual</button><button data-mact="yrep:Violence or dangerous">🚩 Report and hide: violence or dangerous</button><button data-mact="yrep:Hate or bullying">🚩 Report and hide: hate or bullying</button><button data-mact="yrep:Child safety">🚩 Report and hide: child safety</button><button data-mact="yrep:Spam or false information">🚩 Report and hide: spam or false info</button>`;
     $('#moreModal').dataset.id = v.id; $('#moreModal').hidden = false; return;
   }
@@ -1693,6 +1703,7 @@ function moreMenu(v) {
     ${v.caption ? '<button data-mact="tr">🌐 Translate caption</button>' : ''}
     ${canSay() && sayText(v) ? '<button data-mact="say">🔊 Read words aloud</button>' : ''}
     ${spdRowHTML()}
+    <button data-mact="clean">👁 Clean view (hide buttons and words)</button>
     <button data-mact="notint">🙈 Not interested (show fewer like this)</button>
     ${!mine ? `<button data-mact="r:Nudity or sexual">🚩 Report: nudity or sexual</button><button data-mact="r:Violence or dangerous">🚩 Report: violence or dangerous</button><button data-mact="r:Hate or bullying">🚩 Report: hate or bullying</button><button data-mact="r:Child safety">🚩 Report: child safety</button><button data-mact="r:Spam or scam">🚩 Report: spam or scam</button><button data-mact="r:Copyright">©️ Report: copyright (my content)</button><button data-mact="r:False information">🚩 Report: false information</button>` : ''}`;
   $('#moreModal').dataset.id = v.id; $('#moreModal').hidden = false;
@@ -1722,6 +1733,7 @@ function sayAloud(v) {
 function sayStop() { try { if (canSay()) speechSynthesis.cancel(); } catch (e) {} }
 let delArm = 0;
 async function moreAct(a, v) {
+  if (a === 'clean') { setClean(true); return true; }
   if (a === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent((v.caption || v.title || 'Watch this on Chatter').slice(0, 150) + '\n' + linkOf(v)), '_blank', 'noopener'); return true; }
   if (a === 'tr') { window.open(trUrl(v.caption || v.title || ''), '_blank', 'noopener'); return true; }
   if (a === 'say') { sayAloud(v); return true; }
@@ -1850,6 +1862,7 @@ document.addEventListener('click', async e => {
   if (act === 'invite') { shareSheet(null); return; }
   if (act === 'comments' && v) { openComments(v); return; }
   if (act === 'mood') { moodSheet(); return; }
+  if (act === 'cleanoff') { setClean(false); return; }
   if (act === 'breathe') { Breathe.start(); return; }
   if (act === 'bridea') { brIdea(); return; }
   if (act === 'breakskip') { Breathe.stop(); $('#breakModal').hidden = true; if (cur) P(cur).play(); return; }
@@ -1912,6 +1925,7 @@ function muteAdd() {
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'muteIn') { e.preventDefault(); muteAdd(); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'gratIn') { e.preventDefault(); gratAdd(); return; }
+  if (e.key === 'Escape' && document.body.classList.contains('clean')) { setClean(false); return; }
   if (view !== 'home' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('#authModal').hidden) return;
   const feed = $('#feed'), h = feed.clientHeight;
   if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); feed.scrollBy({ top: h, behavior: 'smooth' }); }

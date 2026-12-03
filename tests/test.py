@@ -486,6 +486,23 @@ with sync_playwright() as pw:
     pg.evaluate("(()=>{const s=[...document.querySelectorAll('#feed .slide')].find(x=>!x.classList.contains('yt')&&x!==cur);$('#feed').scrollTop=s.offsetTop})()"); W(900)
     check('upload loops again when auto-scroll is off', pg.evaluate("!cur.classList.contains('yt') && cur.querySelector('video').loop") is True)
 
+    # clean view: hide buttons and words from the ⋯ menu (world and Chatter videos), Show buttons / Esc / leaving brings them back
+    pg.evaluate("(()=>{const y=document.querySelector('#feed .slide.yt');$('#feed').scrollTop=y.offsetTop})()"); W(800)
+    pg.locator('.slide.yt [data-act=more]').first.evaluate("b=>cur.querySelector('[data-act=more]').click()"); W(300)
+    pg.click('#moreOpts [data-mact=clean]'); W(300)
+    check('clean view hides buttons', pg.evaluate("document.body.classList.contains('clean') && getComputedStyle(cur.querySelector('.rail')).display==='none' && getComputedStyle(document.getElementById('bnav')).display==='none' && document.getElementById('moreModal').hidden"))
+    pg.click('#cleanX'); W(300)
+    check('show buttons again', pg.evaluate("!document.body.classList.contains('clean') && !document.getElementById('cleanX') && getComputedStyle(cur.querySelector('.rail')).display!=='none'"))
+    pg.evaluate("(()=>{const s=[...document.querySelectorAll('#feed .slide')].find(x=>!x.classList.contains('yt'));$('#feed').scrollTop=s.offsetTop})()"); W(800)
+    pg.evaluate("cur.querySelector('[data-act=more]').click()"); W(300)
+    check('clean view in Chatter video menu', pg.locator('#moreOpts [data-mact=clean]').count() == 1)
+    pg.click('#moreOpts [data-mact=clean]'); W(300)
+    pg.keyboard.press('Escape'); W(200)
+    check('Esc leaves clean view', pg.evaluate("!document.body.classList.contains('clean')"))
+    pg.evaluate("setClean(true)"); pg.evaluate("show('me')"); W(200)
+    check('leaving home leaves clean view', pg.evaluate("!document.body.classList.contains('clean') && !document.getElementById('cleanX')"))
+    pg.evaluate("show('home')"); W(300)
+
     check('zero page errors', not errs)
     if errs: print('\n'.join(errs[:10]))
     b.close()
