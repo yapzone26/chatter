@@ -517,6 +517,14 @@ with sync_playwright() as pw:
     check('leaving home leaves clean view', pg.evaluate("!document.body.classList.contains('clean') && !document.getElementById('cleanX')"))
     pg.evaluate("show('home')"); W(300)
 
+    # how to use Chatter: link at the bottom of the Me page opens the guide in the rules sheet
+    pg.click('#bnav [data-nav=me]'); W(600)
+    check('how-to link on Me page', pg.locator('#meBody [data-open=howto]').count() == 1)
+    pg.click('#meBody [data-open=howto]'); W(400)
+    check('how-to guide opens', pg.evaluate("!$('#rulesModal').hidden && $('#howTo').getBoundingClientRect().top < innerHeight && $('#rulesModal').innerText.includes('swipe up')"))
+    pg.click('#rulesModal [data-close]'); W(200)
+    pg.click('#bnav [data-nav=home]'); W(400)
+
     check('zero page errors', not errs)
     if errs: print('\n'.join(errs[:10]))
     b.close()

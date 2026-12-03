@@ -314,6 +314,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
       <li><b>Privacy:</b> we store your email, username, your videos, likes and follows. We do not sell your data and show no ads. What you watch is used to pick videos for you, and that is kept only on your device. To delete your account, use Report a problem and we will remove it.</li>
       <li>Chatter is provided as is. Videos are posted by users and are their own views.</li>
     </ul>
+    <h2 id="howTo" style="margin-top:18px">❓ How to use Chatter</h2>
+    <ul>
+      <li><b>Next video:</b> swipe up. Swipe down to go back.</li>
+      <li><b>Change topic:</b> swipe left or right, or tap a topic at the top (Funny, Food, Sports…).</li>
+      <li><b>Pick a feeling:</b> tap ✨ at the top to choose a mood, a holiday, or world videos in your language.</li>
+      <li><b>Buttons on the side:</b> ❤️ like, 💬 comments, 🔖 save for later, and Share to send it to a friend.</li>
+      <li><b>More choices:</b> tap ⋯ on a video to read the words aloud, hide the buttons, say <b>Not interested</b>, or <b>Report and hide</b> it.</li>
+      <li><b>Find something:</b> tap 🔍 at the bottom and type a word, a #tag or a @name.</li>
+      <li><b>Post your own video:</b> tap <b>+</b> at the bottom. Add words, stickers, Chatter Sounds and filters before posting.</li>
+      <li><b>Your settings:</b> tap the person icon at the bottom (Me) for your saved videos, watch time, break and bedtime reminders, sleep timer, bigger text and more.</li>
+    </ul>
     <h2 id="parentTips" style="margin-top:18px">👪 Tips for parents</h2>
     <ul>
       <li>Chatter is for ages 13+. Younger children should not have an account.</li>
@@ -850,7 +861,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v6.7 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v6.8 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1838,7 +1849,7 @@ document.addEventListener('click', async e => {
   if (md && !md.dataset.mood) { feedMode = 'topic'; topic = 'foryou'; $('#moreModal').hidden = true; goHome(); return; }
   if (md) { mood = md.dataset.mood; feedMode = 'mood'; $('#moreModal').hidden = true; goHome(); const m = MOODS.find(x => x[0] === mood); toast(m[1] + ' ' + m[2]); return; }
   const ca = t.closest('[data-cact]'); if (ca) { commentAct(ca.dataset.cact, Number(ca.closest('.cm').dataset.cid)); return; }
-  const op = t.closest('[data-open]'); if (op) { e.preventDefault(); const k = op.dataset.open; if (k === 'rules' || k === 'parents') { $('#rulesModal').hidden = false; const pt = $('#parentTips'); if (k === 'parents' && pt) pt.scrollIntoView(); else $('#rulesModal .sheet').scrollTop = 0; } else openAuth(k === 'signup'); return; }
+  const op = t.closest('[data-open]'); if (op) { e.preventDefault(); const k = op.dataset.open; if (k === 'rules' || k === 'parents' || k === 'howto') { $('#rulesModal').hidden = false; const pt = $(k === 'howto' ? '#howTo' : '#parentTips'); if (k !== 'rules' && pt) pt.scrollIntoView(); else $('#rulesModal .sheet').scrollTop = 0; } else openAuth(k === 'signup'); return; }
   if (t.closest('[data-close]')) { t.closest('.modal').hidden = true; return; }
   if (t.classList.contains('modal')) { t.hidden = true; return; }
   const ma = t.closest('[data-mact]');
