@@ -379,6 +379,7 @@ const BAD = /\b(porn\w*|xxx|nsfw|nude\w*|naked|sex|sexy|sexual|erotic\w*|onlyfan
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let watched = ls.get('ch_watched', []); /* recently watched, on this phone only */
 const pubUrl = p => SUPABASE_URL + '/storage/v1/object/public/videos/' + p.split('/').map(encodeURIComponent).join('/');
 const calmOn = () => ls.get('ch_calm', false);
 const bigOn = () => ls.get('ch_big', false);
@@ -602,6 +603,7 @@ function activate(el) {
   if (cur === el) return;
   if (cur) { leave(cur); sayStop(); }
   cur = el;
+  noteWatched(vidOf(el));
   const nearEnd = () => { let n = 0, s = el; while ((s = s.nextElementSibling) && n < 3) n++; if (n < 3 && feedMode !== 'list') moreSlides(); };
   if (el.classList.contains('yt')) {
     Music.stop(); if (!saverOn()) load(el.nextElementSibling);
@@ -764,7 +766,7 @@ async function renderMe(uid) {
   if (uid !== undefined) profileUid = uid;
   const id = profileUid || me, body = $('#meBody');
   if (!id) {
-    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${bigTogHTML()}${saverTogHTML()}${ccTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
+    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${histHTML()}${bigTogHTML()}${saverTogHTML()}${ccTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
     return;
   }
   const mine = id === me;
@@ -783,7 +785,7 @@ async function renderMe(uid) {
     ${mine ? '<p class="note">To delete one of your videos, open it and tap ⋯ → Delete.</p>' : ''}
     ${mine ? suggestHTML() : ''}
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
-    ${mine ? savedHTML() + inviteHTML() : ''}
+    ${mine ? savedHTML() + histHTML() + inviteHTML() : ''}
     ${mine ? wtHTML() + myTopicsHTML() : ''}
     ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>${bigTogHTML()}${saverTogHTML()}${ccTogHTML()}` : ''}
     ${mine ? footHTML() : ''}`;
@@ -801,7 +803,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.4 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.5 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1493,6 +1495,20 @@ function toggleSave(v) {
   document.querySelectorAll(`.slide[data-id="${v.id}"] [data-act=save]`).forEach(b => b.outerHTML = saveBtnHTML(v));
   toast(on ? 'Removed from Saved' : '🔖 Saved. Find it on your Me page.');
 }
+/* recently watched: last 30 videos opened, kept only on this phone */
+function noteWatched(v) {
+  if (!v || v.id == null || v.hidden) return;
+  watched = watched.filter(x => String(x.id) !== String(v.id));
+  watched.unshift(v.yt ? { id: v.id, yt: true, vid: v.vid, title: v.title, source: v.source, topic: v.topic } : { id: v.id });
+  watched = watched.slice(0, 30); ls.set('ch_watched', watched);
+}
+function histList() {
+  return watched.map(x => { if (x.yt) { ytAdd(x, x.topic || 'funny'); return ytMap.get(x.id); } return pool.find(p => p.id === x.id); }).filter(v => v && !v.hidden);
+}
+function histHTML() {
+  const l = histList(); gridLists.hist = l;
+  return `<h3>👀 Recently watched (${l.length})</h3>` + (l.length ? gridHTML(l, 'hist') + '<button class="linkbtn" data-act="histclear">🧹 Clear the list</button><p class="note">Kept only on this phone, never sent anywhere.</p>' : '<p class="note">Videos you watch show here, so you can find one you scrolled past. Kept only on this phone.</p>');
+}
 function savedList() {
   return saved.map(x => { if (x.yt) { ytAdd(x, x.topic || 'funny'); return ytMap.get(x.id); } return pool.find(p => p.id === x.id); }).filter(Boolean);
 }
@@ -1796,6 +1812,7 @@ document.addEventListener('click', async e => {
   if (act === 'breaktake') { Breathe.stop(); $('#breakModal').hidden = true; toast('Enjoy your break 🌿'); return; }
   if (act === 'share' && v) { shareVid(v); return; }
   if (act === 'more' && v) { moreMenu(v); return; }
+  if (act === 'histclear') { watched = []; ls.set('ch_watched', []); renderMe(); toast('Recently watched list cleared'); return; }
   if (act === 'playtag') { const tg = ($('#sq').value || '').trim().toLowerCase(); if (gridLists.res && gridLists.res.length) openList(gridLists.res, null, tg); return; }
   if (act === 'exitlist') { feedMode = 'topic'; goHome(); return; }
   if (act === 'back') { if (feedList.length && feedMode === 'list') { show('home'); } else { show('search'); runSearch($('#sq').value); } return; }

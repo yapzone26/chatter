@@ -377,6 +377,18 @@ with sync_playwright() as pw:
     check('channel shown again', pg.evaluate("(n)=>ls.get('ch_ybch',[]).length===0 && !ytBlockCh.has(chKey(n))", chn) and pg.locator('#meBody [data-unch]').count() == 0)
     pg.click('#bnav [data-nav=home]'); W(500)
 
+    # recently watched: videos you opened are listed on the Me page (on device only), with a clear button
+    hl = pg.evaluate("[watched.length, watched.some(x=>x.yt), watched.some(x=>!x.yt)]")
+    check('recently watched recorded', hl[0] >= 2 and hl[1] and hl[2])
+    pg.click('#bnav [data-nav=me]'); W(600)
+    check('recently watched on Me page', pg.locator('#meBody [data-grid=hist] [data-gv]').count() >= 2)
+    pg.locator('#meBody [data-grid=hist] [data-gv]').first.click(); W(800)
+    check('recently watched opens a video', pg.evaluate("view") == 'home' and pg.evaluate("!!cur"))
+    pg.click('#bnav [data-nav=me]'); W(600)
+    pg.click('#meBody [data-act=histclear]'); W(400)
+    check('recently watched cleared', pg.evaluate("ls.get('ch_watched',[]).length") == 0 and pg.locator('#meBody [data-grid=hist]').count() == 0)
+    pg.click('#bnav [data-nav=home]'); W(500)
+
     # break card: 1-minute guided breathing
     pg.evaluate("document.getElementById('breakModal').hidden=false"); W(200)
     pg.click('#brBtn'); W(300)
