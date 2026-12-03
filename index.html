@@ -113,6 +113,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .empty .sugg{max-width:100%;width:100%}.empty h3{margin:8px 0 0}
 .chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;min-height:40px}
 .chips button.on{background:#fff;color:#000}
+.muterow{justify-content:flex-start;flex-wrap:nowrap;margin:8px 0}.muterow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:10px 12px;font-size:16px}
 [data-htopic].off{opacity:.55;text-decoration:line-through}
 .wlang{margin-top:14px}.wlang>b{display:block;margin-bottom:8px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -371,8 +372,12 @@ const POST_TOPICS = TOPICS.filter(t => t[0] !== 'foryou');
 const hidT = () => { const h = ls.get('ch_hidetopics', []); return Array.isArray(h) ? h : []; };
 const visTopics = () => { const h = hidT(); return TOPICS.filter(t => t[0] === 'foryou' || !h.includes(t[0])); };
 const chKey = n => String(n || '').trim().toLowerCase().slice(0, 60);
+const muteW = () => { const l = ls.get('ch_mutew', []); return Array.isArray(l) ? l.filter(x => typeof x === 'string' && x.length > 1).slice(0, 30) : []; };
+const hasMutedW = s => { const w = muteW(); if (!w.length) return false; const t = String(s || '').toLowerCase(); return w.some(x => t.includes(x)); };
+const vMuted = v => !!v && v.user_id !== me && hasMutedW(v.yt ? v.title : [v.caption || '', (v.tags || []).join(' ')].join(' '));
+const myMuteHTML = () => { const w = muteW(); return `<h3>🔇 Muted words</h3><p class="note">Add words you don't want to see (for example a spoiler, a name or a sad subject). Videos and comments with them stay hidden on this phone. Saved only here, nothing sent.</p><div class="row muterow"><input id="muteIn" maxlength="30" placeholder="Add a word" aria-label="Word to mute" autocomplete="off"><button type="button" class="go" data-muteadd="1">Mute</button></div>${w.length ? `<div class="chips" role="group" aria-label="Muted words">${w.map(x => `<button type="button" data-unmute="${esc(x)}" class="off" aria-label="Stop muting ${esc(x)}">🔇 ${esc(x)} ✕</button>`).join('')}</div>` : ''}`; };
 const myChansHTML = () => { const l = ls.get('ch_ybch', []); return Array.isArray(l) && l.length ? `<h3>🚫 Hidden channels</h3><p class="note">You chose not to see world videos from these channels. Tap one to see it again.</p><div class="chips" role="group" aria-label="Hidden channels">${l.map(n => `<button type="button" data-unch="${esc(n)}" class="off" aria-label="Show videos from ${esc(n)} again">🚫 ${esc(n)}</button>`).join('')}</div>` : ''; };
-const myTopicsHTML = () => { const h = hidT(); return myChansHTML() + `<h3>🧭 My topics</h3><p class="note">Tap a topic to hide it from the topic bar and For You (for example News or Politics if you want a calmer feed). Tap again to bring it back. Saved only on this phone.</p><div class="chips" role="group" aria-label="Topics to show">${POST_TOPICS.map(([k, l]) => `<button type="button" data-htopic="${k}" class="${h.includes(k) ? 'off' : 'on'}" aria-pressed="${!h.includes(k)}" aria-label="${l}: ${h.includes(k) ? 'hidden' : 'shown'}">${h.includes(k) ? '🚫 ' : '✓ '}${l}</button>`).join('')}</div>`; };
+const myTopicsHTML = () => { const h = hidT(); return myChansHTML() + myMuteHTML() + `<h3>🧭 My topics</h3><p class="note">Tap a topic to hide it from the topic bar and For You (for example News or Politics if you want a calmer feed). Tap again to bring it back. Saved only on this phone.</p><div class="chips" role="group" aria-label="Topics to show">${POST_TOPICS.map(([k, l]) => `<button type="button" data-htopic="${k}" class="${h.includes(k) ? 'off' : 'on'}" aria-pressed="${!h.includes(k)}" aria-label="${l}: ${h.includes(k) ? 'hidden' : 'shown'}">${h.includes(k) ? '🚫 ' : '✓ '}${l}</button>`).join('')}</div>`; };
 const SEL = 'id,user_id,path,poster,caption,topic,tags,duration,created_at,views,likes_count,comments_count,edits,hidden,profiles!videos_user_id_fkey(username,display_name)';
 const BAD = /\b(porn\w*|xxx|nsfw|nude\w*|naked|sex|sexy|sexual|erotic\w*|onlyfans|hentai|fetish|milf|blowjob|handjob|boob\w*|nipple\w*|topless|strip\s?tease|stripper|escort|camgirl|lingerie|18\+|uncensored|orgasm|masturbat\w*|nudist|xvideos|xnxx|pornhub|playboy|lewd|hookup|incest|bdsm|cum|dick|pussy|anal|rape|kill yourself|kys)\b/i;
 
@@ -446,7 +451,7 @@ function renderTopics() {
 
 /* ---------- build feed ---------- */
 function buildList() {
-  let list = pool.filter(v => !v.hidden);
+  let list = pool.filter(v => !v.hidden && !vMuted(v));
   if (feedMode === 'following') list = list.filter(v => following.has(v.user_id));
   else if (feedMode === 'list') return feedList;
   else if (feedMode === 'mood') { const md = MOODS.find(m => m[0] === mood); if (md) list = list.filter(v => md[3].includes(v.topic)); }
@@ -454,7 +459,7 @@ function buildList() {
   else { const h = hidT(); if (h.length) list = list.filter(v => !h.includes(v.topic)); }
   if (feedMode === 'following') return list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   const mine = list.map(v => [score(v), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
-  const yts = curTopics().flatMap(tp => (ytT[tp] || { items: [] }).items).filter(x => !ytBad.has(x.vid) && !ytBlockCh.has(chKey(x.source))).map(v => [score(v), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  const yts = curTopics().flatMap(tp => (ytT[tp] || { items: [] }).items).filter(x => !ytBad.has(x.vid) && !ytBlockCh.has(chKey(x.source)) && !vMuted(x)).map(v => [score(v), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
   const out = []; let a = 0, b = 0;
   while (a < mine.length || b < yts.length) { if (a < mine.length && (out.length % 3 === 0 || b >= yts.length)) out.push(mine[a++]); else out.push(yts[b++]); }
   return out;
@@ -745,7 +750,7 @@ function runSearch(q) {
     return words.every(w => hay.includes(w));
   };
   const isTag = /^#[\p{L}\p{N}_]{1,30}$/u.test(q), tag = q.toLowerCase();
-  const res = pool.filter(v => !v.hidden && (isTag ? (v.tags || []).includes(tag) || hit(v) : hit(v))).sort((a, b) => isTag ? ((b.tags || []).includes(tag) - (a.tags || []).includes(tag)) || score(b) - score(a) : score(b) - score(a));
+  const res = pool.filter(v => !v.hidden && !vMuted(v) && (isTag ? (v.tags || []).includes(tag) || hit(v) : hit(v))).sort((a, b) => isTag ? ((b.tags || []).includes(tag) - (a.tags || []).includes(tag)) || score(b) - score(a) : score(b) - score(a));
   const users = {}; for (const v of pool) if (!v.hidden && ((prof(v).username || '').includes(words[0] || '') || (prof(v).display_name || '').toLowerCase().includes(words[0] || ''))) users[v.user_id] = v;
   gridLists.res = res;
   const ul = Object.values(users).slice(0, 6);
@@ -756,7 +761,7 @@ function runSearch(q) {
   const tok = ++searchTok;
   ytFetch('q=' + encodeURIComponent(q)).then(items => {
     if (tok !== searchTok || !$('#sytres')) return;
-    const arr = []; items.forEach(x => ytAdd(x, 'search', arr));
+    let arr = []; items.forEach(x => ytAdd(x, 'search', arr)); arr = arr.filter(x => !vMuted(x));
     gridLists.ytres = arr;
     $('#sytres').innerHTML = arr.length ? gridHTML(arr, 'ytres') : '<p class="note">No videos found. Try other words.</p>';
   });
@@ -806,7 +811,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.7 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.8 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1316,9 +1321,10 @@ function renderComments(rows) {
   cmRows = rows;
   const canDel = c => c.user_id === me || (cmVid && cmVid.user_id === me) || (myProfile && myProfile.is_admin);
   const owner = !!(me && cmVid && cmVid.user_id === me), pin = cleanEdits(cmVid && cmVid.edits).pin || 0;
-  const shown = pin ? rows.filter(c => c.id === pin).concat(rows.filter(c => c.id !== pin)) : rows;
+  const vis = rows.filter(c => c.user_id === me || !hasMutedW(c.text)), nMut = rows.length - vis.length;
+  const shown = pin ? vis.filter(c => c.id === pin).concat(vis.filter(c => c.id !== pin)) : vis;
   $('#cmList').innerHTML = rows.length ? shown.map(c => `<div class="cm${c.id === pin ? ' pinned' : ''}" data-cid="${c.id}">${avHTML(c.user_id, nameOf(c))}<div class="cmb">${c.id === pin ? '<span class="pintag">📌 Pinned by creator</span>' : ''}<b>${esc(nameOf(c))}</b> <small>@${esc(prof(c).username || '')} · ${ago(c.created_at)}</small><p>${menHTML(c.text)}</p>
-    <div class="cma">${prof(c).username ? `<button data-cact="re" aria-label="Reply to @${esc(prof(c).username)}">Reply</button>` : ''}${owner ? `<button data-cact="pin" aria-label="${c.id === pin ? 'Unpin this comment' : 'Pin this comment to the top'}">${c.id === pin ? 'Unpin' : '📌 Pin'}</button>` : ''}<button data-cact="tr">Translate</button>${c.user_id !== me ? '<button data-cact="rep">Report</button>' : ''}${canDel(c) ? '<button data-cact="del">Delete</button>' : ''}</div></div></div>`).join('') : '<p class="note" style="text-align:center;padding:20px 0">No comments yet. Say something nice! 💬</p>';
+    <div class="cma">${prof(c).username ? `<button data-cact="re" aria-label="Reply to @${esc(prof(c).username)}">Reply</button>` : ''}${owner ? `<button data-cact="pin" aria-label="${c.id === pin ? 'Unpin this comment' : 'Pin this comment to the top'}">${c.id === pin ? 'Unpin' : '📌 Pin'}</button>` : ''}<button data-cact="tr">Translate</button>${c.user_id !== me ? '<button data-cact="rep">Report</button>' : ''}${canDel(c) ? '<button data-cact="del">Delete</button>' : ''}</div></div></div>`).join('') + (nMut ? `<p class="note mutednote" style="text-align:center;padding:10px 0">🔇 ${nMut} comment${nMut === 1 ? '' : 's'} hidden because of your muted words</p>` : '') : '<p class="note" style="text-align:center;padding:20px 0">No comments yet. Say something nice! 💬</p>';
   $('#cmTitle').textContent = rows.length + ' comment' + (rows.length === 1 ? '' : 's');
 }
 async function postComment() {
@@ -1754,6 +1760,9 @@ document.addEventListener('click', async e => {
     h = hide ? [...h, k] : h.filter(x => x !== k); ls.set('ch_hidetopics', h); if (hide && topic === k) { topic = 'foryou'; ls.set('ch_topic', topic); }
     htb.className = hide ? 'off' : 'on'; htb.setAttribute('aria-pressed', !hide); htb.setAttribute('aria-label', l + ': ' + (hide ? 'hidden' : 'shown')); htb.textContent = (hide ? '🚫 ' : '✓ ') + l;
     renderTopics(); toast(hide ? '🚫 ' + l + ' hidden' : '✓ ' + l + ' is back'); return; }
+  if (t.closest('[data-muteadd]')) { muteAdd(); return; }
+  const umb = t.closest('[data-unmute]');
+  if (umb) { const w = umb.dataset.unmute; ls.set('ch_mutew', muteW().filter(x => x !== w)); umb.remove(); toast('🔊 "' + w + '" is no longer muted'); return; }
   const unb = t.closest('[data-unch]');
   if (unb) { const n = unb.dataset.unch; ls.set('ch_ybch', (ls.get('ch_ybch', []) || []).filter(x => chKey(x) !== chKey(n))); ytBlockCh.delete(chKey(n)); unb.remove(); toast('✓ Videos from ' + n + ' can show again'); return; }
   const wlb = t.closest('[data-wlang]');
@@ -1847,7 +1856,16 @@ $('#feed').addEventListener('touchend', e => {
   }
 }, { passive: true });
 /* keyboard on computers */
+function muteAdd() {
+  const inp = $('#muteIn'); if (!inp) return;
+  const w = inp.value.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 30);
+  if (w.length < 2) { toast('Type a word (2 letters or more)'); inp.focus(); return; }
+  const l = muteW(); if (l.includes(w)) { toast('Already muted'); inp.value = ''; return; }
+  if (l.length >= 30) { toast('You can mute up to 30 words'); return; }
+  ls.set('ch_mutew', [...l, w]); inp.value = ''; renderMe(); toast('🔇 Muted "' + w + '". Videos and comments with it stay hidden');
+}
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && e.target.id === 'muteIn') { e.preventDefault(); muteAdd(); return; }
   if (view !== 'home' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('#authModal').hidden) return;
   const feed = $('#feed'), h = feed.clientHeight;
   if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); feed.scrollBy({ top: h, behavior: 'smooth' }); }

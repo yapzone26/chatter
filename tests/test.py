@@ -388,6 +388,17 @@ with sync_playwright() as pw:
     check('hidden channels listed on Me page', uc.count() == 1)
     if uc.count(): uc.click(); W(300)
     check('channel shown again', pg.evaluate("(n)=>ls.get('ch_ybch',[]).length===0 && !ytBlockCh.has(chKey(n))", chn) and pg.locator('#meBody [data-unch]').count() == 0)
+    # muted words: add on the Me page, hides world videos, Chatter videos and comments with that word
+    pg.fill('#muteIn', 'Video 3'); pg.press('#muteIn', 'Enter'); W(400)
+    check('muted word saved', pg.evaluate("JSON.stringify(ls.get('ch_mutew',[]))") == '["video 3"]' and pg.locator('#meBody [data-unmute]').count() == 1)
+    check('muted word hides world videos', pg.evaluate("(()=>{const fm=feedMode; feedMode='topic'; const l=buildList(); feedMode=fm; return l.length>0 && !l.some(v=>v.yt&&v.title.toLowerCase().includes('video 3'))})()"))
+    check('muted word hides Chatter videos', pg.evaluate("vMuted({caption:'my VIDEO 3 here',tags:[],user_id:'someone-else'}) && !vMuted({caption:'ok',tags:['#fun'],user_id:'someone-else'})"))
+    pg.evaluate("renderComments([{id:901,user_id:'o1',text:'this has video 3 in it',created_at:new Date().toISOString()},{id:902,user_id:'o2',text:'lovely',created_at:new Date().toISOString()}])")
+    check('muted word hides comments', pg.locator('#cmList [data-cid]').count() == 1 and pg.locator('#cmList .mutednote').count() == 1)
+    pg.fill('#muteIn', 'x'); pg.click('#meBody [data-muteadd]'); W(200)
+    check('too-short muted word refused', pg.evaluate("ls.get('ch_mutew',[]).length") == 1)
+    pg.click('#meBody [data-unmute]'); W(300)
+    check('muted word removed', pg.evaluate("ls.get('ch_mutew',[]).length") == 0 and pg.locator('#meBody [data-unmute]').count() == 0)
     pg.click('#bnav [data-nav=home]'); W(500)
 
     # recently watched: videos you opened are listed on the Me page (on device only), with a clear button
