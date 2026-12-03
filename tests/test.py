@@ -188,8 +188,11 @@ with sync_playwright() as pw:
     # edit after posting keeps pin
     pg.click('#feed .slide[data-id="3"] [data-act=more]'); W(300)
     pg.click('#moreOpts [data-mact=edit]'); W(1500)
+    check('description field in edit mode', pg.locator('#upBody #alt').count() == 1)
+    pg.fill('#alt', 'A cat playing'); W(100)
     pg.click('#upGo'); W(1200)
     check('edit after posting keeps pin', (pg.evaluate("__DB.videos.find(v=>v.id===3).edits") or {}).get('pin') == 13)
+    check('edit after posting saves description', (pg.evaluate("__DB.videos.find(v=>v.id===3).edits") or {}).get('alt') == 'A cat playing')
 
     # upload + editor, post saves edits
     pg.click('#bnav [data-nav=upload]'); W(500)
@@ -223,9 +226,13 @@ with sync_playwright() as pw:
     pg.evaluate("document.querySelector('#edVid').play()")
     pg.fill('#cap', 'you are stupid'); pg.click('#upTopics [data-uptopic=funny]'); pg.check('#upAgree'); pg.click('#upGo'); W(600)
     check('caption kindness nudge', 'might hurt' in pg.inner_text('#upMsg') and pg.evaluate("!__DB.videos.some(v=>v.caption==='you are stupid')"))
-    pg.fill('#cap', 'Hello #world'); pg.click('#upGo'); W(2500)
+    pg.fill('#alt', 'call me 0123 456 7890'); pg.fill('#cap', 'Hello #world'); pg.click('#upGo'); W(600)
+    check('description blocks phone numbers', 'phone' in pg.inner_text('#upMsg') and pg.evaluate("!__DB.videos.some(v=>v.caption==='Hello #world')"))
+    pg.fill('#alt', 'Blue screen with  music'); pg.click('#upGo'); W(2500)
     nv = pg.evaluate("__DB.videos.find(v=>v.caption==='Hello #world')")
     check('post saves video with edits', bool(nv) and any(t['t'] == 'My caption text' for t in (nv.get('edits') or {}).get('texts', [])))
+    check('post saves description', bool(nv) and (nv.get('edits') or {}).get('alt') == 'Blue screen with music')
+    check('description in slide label', pg.locator('#feed .slide[aria-label*="Shows: Blue screen with music"]').count() >= 1)
     check('post saves new sound', bool(nv) and (nv.get('edits') or {}).get('music') == 'musicbox')
     check('post saves voice-over', bool(nv) and bool(re.match(r'^u-me/[\w-]+-voice\.webm$', (((nv.get('edits') or {}).get('vo') or {}).get('p') or ''))))
     W(1200)
@@ -325,6 +332,7 @@ with sync_playwright() as pw:
     check('read aloud speaks', bool(pg.evaluate("window._said")))
     st = pg.evaluate("sayText({id:9,caption:'ভালো দিন #food @rahim https://x.y',edits:{texts:[{t:'Hello'},{t:'😀'}]}}) + '|' + sayLang('ভালো')")
     check('read aloud text', st == 'Hello. ভালো দিন food rahim|bn-BD')
+    check('read aloud includes description', pg.evaluate("sayText({id:9,caption:'Hi',edits:{alt:'A dog runs'}})") == 'A dog runs. Hi')
     closeModals()
 
     # viewer playback speed on Chatter uploads (not on world videos)

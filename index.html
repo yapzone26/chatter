@@ -537,7 +537,7 @@ function P(el) {
 function slideHTML(v, i) {
   if (v.yt) return ytSlideHTML(v, i);
   const mine = v.user_id === me, fol = following.has(v.user_id), e = cleanEdits(v.edits), fc = filterCss(e.filter);
-  return `<article class="slide" data-id="${v.id}" data-i="${i}" aria-label="Video by ${esc(nameOf(v))}"><div class="frame">
+  return `<article class="slide" data-id="${v.id}" data-i="${i}" aria-label="Video by ${esc(nameOf(v))}${e.alt ? '. Shows: ' + esc(e.alt) : ''}"><div class="frame">
     <div class="bgwrap"><div class="bg" ${v.poster ? `style="background-image:url('${esc(pubUrl(v.poster))}')"` : ''}></div></div>
     <video playsinline loop muted preload="${i < 2 && !saverOn() ? 'auto' : 'none'}" ${v.poster ? `poster="${esc(pubUrl(v.poster))}"` : ''} data-src="${esc(pubUrl(v.path))}"${fc ? ` style="filter:${fc}"` : ''}></video>${ovlHTML(e)}
     <div class="tapzone" data-act="tap"></div>
@@ -801,7 +801,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.2 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.3 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -829,7 +829,7 @@ async function getModel() {
 }
 async function isUnsafe(c) { const m = await getModel(); const pr = Object.fromEntries((await m.classify(c)).map(x => [x.className, x.probability])); return (pr.Porn || 0) > 0.35 || (pr.Hentai || 0) > 0.35 || (pr.Sexy || 0) > 0.6; }
 function frame(v, max) { const s = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(v.videoWidth * s)); c.height = Math.max(1, Math.round(v.videoHeight * s)); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c; }
-let upTopic = '';
+let upTopic = '', upAlt = '';
 function renderUpload() {
   const b = $('#upBody');
   if (!me) { b.innerHTML = `<p class="note">Log in to post videos. You must be 13 or older.</p><div class="row" style="justify-content:flex-start;margin-top:12px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div>`; return; }
@@ -839,6 +839,9 @@ function renderUpload() {
     b.innerHTML = `<h3 style="margin-top:0">✏️ Change your posted video</h3><p class="note">Change words, stickers, music, voice-over, filter, trim, speed or volume. Your video file stays the same.</p>${edPrevHTML()}
     <label for="cap" style="display:block;font-weight:700;margin:16px 0 6px">Caption</label>
     <textarea id="cap" class="inp" maxlength="300" aria-label="Caption" placeholder="Say something. Add #tags so people can find it">${esc(up.cap || '')}</textarea>
+    <label for="alt" style="display:block;font-weight:700;margin:14px 0 6px">📝 Describe your video <small style="font-weight:400;color:var(--mute)">(optional)</small></label>
+    <textarea id="alt" class="inp" maxlength="200" rows="2" aria-label="Describe your video for people who cannot see it" placeholder="What happens in the video? e.g. A grandmother cooking biryani in her kitchen">${esc(upAlt)}</textarea>
+    <p class="note" style="margin-top:4px">Helps people who are blind or cannot see well: screen readers and "Read aloud" say it.</p>
     <p class="msg" id="upMsg" role="alert"></p>
     <button class="go" style="width:100%" id="upGo" data-act="post">Save changes</button>
     <button class="ghost" style="width:100%;margin-top:10px" data-act="edcancel">Cancel</button>`;
@@ -848,6 +851,9 @@ function renderUpload() {
     ${st}${up ? '<div class="row" style="justify-content:flex-start"><button class="ghost" data-act="pick">Choose another</button></div>' : ''}
     <label for="cap" style="display:block;font-weight:700;margin:16px 0 6px">Caption</label>
     <textarea id="cap" class="inp" maxlength="300" aria-label="Caption" placeholder="Say something. Add #tags so people can find it">${esc(($('#cap') || {}).value || '')}</textarea>
+    <label for="alt" style="display:block;font-weight:700;margin:14px 0 6px">📝 Describe your video <small style="font-weight:400;color:var(--mute)">(optional)</small></label>
+    <textarea id="alt" class="inp" maxlength="200" rows="2" aria-label="Describe your video for people who cannot see it" placeholder="What happens in the video? e.g. A grandmother cooking biryani in her kitchen">${esc(upAlt)}</textarea>
+    <p class="note" style="margin-top:4px">Helps people who are blind or cannot see well: screen readers and "Read aloud" say it.</p>
     <h3>Topic</h3><div class="chips" id="upTopics">${POST_TOPICS.map(([k, l]) => `<button type="button" data-uptopic="${k}" class="${upTopic === k ? 'on' : ''}" aria-pressed="${upTopic === k}">${l}</button>`).join('')}</div>
     <label class="check"><input type="checkbox" id="upAgree" ${($('#upAgree') || {}).checked ? 'checked' : ''}><span>I made this video or have the right to share it. It has no nudity, violence or hate, and follows the <button type="button" class="linkbtn" data-open="rules" style="padding:0">rules</button>.</span></label>
     <div class="bar" id="upBar" hidden><i></i></div>
@@ -896,8 +902,15 @@ function xhrUpload(path, blob, type, onProg) {
 }
 /* kindness nudge for captions and words on the video: first tap shows a gentle note, tapping again posts anyway */
 let upKindOk = '';
+function altBad(msg) {
+  const a = upAlt.trim();
+  if (BAD.test(a)) { msg.textContent = 'Your video description has words that are not allowed. Please change it.'; return true; }
+  if (/https?:\/\/|www\.|\b\d[\d\s-]{8,}\d\b/i.test(a)) { msg.textContent = 'Please leave out links and phone numbers in the description.'; return true; }
+  if (ed) ed.alt = a;
+  return false;
+}
 function upKindStop(cap, msg) {
-  const t = [cap, ...((ed && ed.texts) || []).map(x => x.t)].join('\n');
+  const t = [cap, upAlt, ...((ed && ed.texts) || []).map(x => x.t)].join('\n');
   if (MEAN.test(t) && upKindOk !== t) { upKindOk = t; msg.className = 'msg kind'; msg.textContent = '💛 Some words in your caption or on your video might hurt someone. Change them, or tap again to post anyway.'; return true; }
   return false;
 }
@@ -906,6 +919,7 @@ async function saveEditsAfterPost() {
   msg.className = 'msg'; msg.textContent = '';
   if (BAD.test(cap)) { msg.textContent = 'Your caption has words that are not allowed. Please change it.'; return; }
   if (voRec) { msg.textContent = 'Stop the voice recording first.'; return; }
+  if (altBad(msg)) return;
   if (upKindStop(cap, msg)) return;
   const btn = $('#upGo'); btn.disabled = true; btn.textContent = 'Saving…';
   try { await voUpload(`${me}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`); } catch (e) { msg.textContent = 'Could not upload your voice. Try again.'; btn.disabled = false; btn.textContent = 'Save changes'; return; }
@@ -915,7 +929,7 @@ async function saveEditsAfterPost() {
   if (up.oldVo && up.oldVo !== (E.vo || {}).p) { try { await sb.storage.from('videos').remove([up.oldVo]); } catch (e) {} }
   let v = null;
   for (const x of [...pool, ...feedList]) if (x.id === id) { x.caption = cap; x.tags = tagsIn(cap); x.edits = edits; v = v || x; }
-  up = null; ed = null; Music.stop();
+  up = null; ed = null; upAlt = ''; Music.stop();
   toast('Saved ✓');
   if (v) openList([v, ...buildList().filter(x => x.id !== id)], id, 'Your video'); else goHome();
 }
@@ -928,6 +942,7 @@ async function postVideo() {
   if (BAD.test(cap)) { msg.textContent = 'Your caption has words that are not allowed. Please change it.'; return; }
   if (!$('#upAgree').checked) { msg.textContent = 'Please confirm the video is yours and follows the rules.'; return; }
   if (voRec) { msg.textContent = 'Stop the voice recording first.'; return; }
+  if (altBad(msg)) return;
   if (upKindStop(cap, msg)) return;
   const btn = $('#upGo'); btn.disabled = true; btn.textContent = 'Posting…';
   const bar = $('#upBar'); bar.hidden = false;
@@ -942,7 +957,7 @@ async function postVideo() {
     if (error) { try { await sb.storage.from('videos').remove([base + '.' + ext, base + '.jpg'].concat(ed && ed.vo && ed.vo.p ? [ed.vo.p] : [])); } catch (e) {} throw error; }
     bar.firstElementChild.style.width = '100%';
     if (up.url) URL.revokeObjectURL(up.url);
-    up = null; ed = null; upTopic = ''; $('#cap').value = ''; Music.stop();
+    up = null; ed = null; upTopic = ''; upAlt = ''; $('#cap').value = ''; Music.stop();
     pool.unshift(data);
     toast('Posted! 🎉');
     openList([data, ...buildList().filter(x => x.id !== data.id)], data.id, 'Your video');
@@ -1089,6 +1104,7 @@ function cleanEdits(e) {
   if ([0.5, 1.5, 2].includes(+e.speed)) o.speed = +e.speed;
   if (Number.isSafeInteger(+e.pin) && +e.pin > 0) o.pin = +e.pin;
   if (e.cm === 'follow' || e.cm === 'off') o.cm = e.cm;
+  if (typeof e.alt === 'string') { const a = e.alt.replace(/\s+/g, ' ').trim().slice(0, 200); if (a) o.alt = a; }
   if (e.vo && typeof e.vo.p === 'string' && /^[\w-]{1,64}\/[\w-]{1,80}\.(webm|mp4)$/.test(e.vo.p)) { o.vo = { p: e.vo.p, t: Math.max(0, Math.min(3600, Math.round((+e.vo.t || 0) * 10) / 10)) }; if (e.vo.v != null && +e.vo.v !== 1) o.vo.v = Math.max(0, Math.min(1, +e.vo.v)); }
   return o;
 }
@@ -1168,7 +1184,7 @@ document.addEventListener('pointermove', e => {
 });
 document.addEventListener('pointerup', () => { drag = null; });
 document.addEventListener('input', e => {
-  const id = e.target.id; if (!ed) return;
+  const id = e.target.id; if (id === 'alt') upAlt = e.target.value; if (!ed) return;
   if (id === 'trimA' || id === 'trimB') {
     let a = +$('#trimA').value, b = +$('#trimB').value;
     if (b - a < 1) { if (id === 'trimA') a = Math.max(0, b - 1); else b = Math.min(up.dur, a + 1); $('#trimA').value = a; $('#trimB').value = b; }
@@ -1622,8 +1638,8 @@ function moreMenu(v) {
 const canSay = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
 function sayText(v) {
   if (v.yt) return String(v.title || '').trim();
-  const on = (cleanEdits(v.edits).texts || []).map(t => t.t).filter(t => /[\p{L}\p{N}]/u.test(t));
-  return [...on, v.caption || ''].join('. ').replace(/#(\S+)/g, '$1').replace(/@(\w+)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  const E = cleanEdits(v.edits), on = (E.texts || []).map(t => t.t).filter(t => /[\p{L}\p{N}]/u.test(t));
+  return [...(E.alt ? [E.alt] : []), ...on, v.caption || ''].join('. ').replace(/#(\S+)/g, '$1').replace(/@(\w+)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 600);
 }
 function sayLang(t) {
   if (/[\u0980-\u09FF]/.test(t)) return 'bn-BD';
@@ -1665,7 +1681,7 @@ async function moreAct(a, v) {
     if (up && up.url && !up.editId) URL.revokeObjectURL(up.url);
     Music.stop();
     up = { editId: v.id, url: pubUrl(v.path), dur: +v.duration || 10, ok: true, cap: v.caption || '', oldVo: (cleanEdits(v.edits).vo || {}).p };
-    ed = Object.assign(newEdits(), JSON.parse(JSON.stringify(cleanEdits(v.edits)))); edTab = 'text';
+    ed = Object.assign(newEdits(), JSON.parse(JSON.stringify(cleanEdits(v.edits)))); edTab = 'text'; upAlt = ed.alt || '';
     show('upload'); renderUpload(); return true;
   }
   if (a === 'ych') {
@@ -1781,7 +1797,7 @@ document.addEventListener('click', async e => {
   if (act === 'logout') { await sb.auth.signOut(); toast('Logged out.'); return; }
   if (act === 'feedback') { $('#fbMsg').textContent = ''; $('#fbModal').hidden = false; return; }
   if (act === 'clearhist') { ls.set('ch_hist', []); runSearch(''); return; }
-  if (act === 'edcancel') { up = null; ed = null; Music.stop(); renderUpload(); return; }
+  if (act === 'edcancel') { up = null; ed = null; upAlt = ''; Music.stop(); renderUpload(); return; }
   if (act === 'pick') { $('#upFile').click(); return; }
   if (act === 'post') { postVideo(); return; }
   if (act === 'akeep') { const { error } = await sb.rpc('admin_video', { vid: Number(b.dataset.id), hide: false }); toast(error ? 'Failed.' : 'Kept and un-hidden.'); loadAdmin(); return; }
