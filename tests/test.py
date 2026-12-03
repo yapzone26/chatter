@@ -317,6 +317,13 @@ with sync_playwright() as pw:
     check('warm screen on', wm == [True, True, 'none', 'fixed'])
     pg.click('#warmTog'); W(200)
     check('warm screen off', pg.evaluate("!document.documentElement.classList.contains('warm') && ls.get('ch_warm',true)===false"))
+    # hide comments: switch on Me page adds html.nocm and hides the 💬 buttons on slides
+    check('hide comments toggle on Me page', pg.locator('#nocmTog').count() == 1 and not pg.is_checked('#nocmTog'))
+    pg.click('#nocmTog'); W(300)
+    nc = pg.evaluate("[document.documentElement.classList.contains('nocm'), ls.get('ch_nocm',false), [...document.querySelectorAll('.slide [data-act=comments]')].every(b => getComputedStyle(b).display === 'none'), document.querySelectorAll('.slide [data-act=comments]').length > 0]")
+    check('hide comments on', nc == [True, True, True, True])
+    pg.click('#nocmTog'); W(200)
+    check('hide comments off', pg.evaluate("!document.documentElement.classList.contains('nocm') && ls.get('ch_nocm',true)===false && [...document.querySelectorAll('.slide [data-act=comments]')].some(b => getComputedStyle(b).display !== 'none')"))
 
     # data saver: switch on Me page, lower YouTube quality, no preloading of next uploads
     check('data saver toggle on Me page', pg.locator('#saverTog').count() == 1 and not pg.is_checked('#saverTog'))
