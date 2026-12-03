@@ -219,6 +219,10 @@ with sync_playwright() as pw:
     check('caption faded outside its time in preview', pg.evaluate("document.querySelector('#edPrev .otx').classList.contains('off')"))
     # voice-over: record with the (fake) microphone; saved with the post and played in the feed
     # new Chatter Sounds tracks: pick Ocean Waves, then Music Box (kept for the post)
+    pg.click('[data-edtab=sticker]'); W(300)
+    check('new stickers listed', pg.locator('.stk [data-stk="🕌"]').count() == 1 and pg.locator('.stk [data-stk="🦋"]').count() == 1 and pg.locator('.stk button').count() == 49)
+    pg.click('.stk [data-stk="🦋"]'); W(300)
+    check('new sticker added', pg.evaluate("ed.texts.some(t=>t.t==='🦋')"))
     pg.click('[data-edtab=music]'); W(300)
     check('new sounds listed', pg.locator('[data-snd=ocean]').count() == 1 and pg.locator('[data-snd=musicbox]').count() == 1)
     pg.click('[data-snd=ocean]'); W(900); pg.click('[data-snd=musicbox]'); W(900)
@@ -242,6 +246,7 @@ with sync_playwright() as pw:
     check('post saves video with edits', bool(nv) and any(t['t'] == 'My caption text' for t in (nv.get('edits') or {}).get('texts', [])))
     check('post saves description', bool(nv) and (nv.get('edits') or {}).get('alt') == 'Blue screen with music')
     check('description in slide label', pg.locator('#feed .slide[aria-label*="Shows: Blue screen with music"]').count() >= 1)
+    check('post saves new sticker', bool(nv) and any(t['t'] == '🦋' for t in (nv.get('edits') or {}).get('texts', [])))
     check('post saves new sound', bool(nv) and (nv.get('edits') or {}).get('music') == 'musicbox')
     check('post saves voice-over', bool(nv) and bool(re.match(r'^u-me/[\w-]+-voice\.webm$', (((nv.get('edits') or {}).get('vo') or {}).get('p') or ''))))
     W(1200)

@@ -806,7 +806,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.6 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v5.7 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1132,7 +1132,7 @@ function ovlHTML(e, edit) {
 }
 
 /* ---------- editor ---------- */
-const STICKERS = ['😀', '😂', '🥰', '😍', '😎', '🤩', '🥳', '😢', '🙏', '❤️', '💛', '👍', '👏', '🔥', '✨', '🌟', '🎉', '🎂', '🌸', '🌙', '☀️', '🌧️', '⚽', '🏏', '🍛', '🍔', '🐱', '🐶'];
+const STICKERS = ['😀', '😂', '🥰', '😍', '😎', '🤩', '🥳', '😢', '🙏', '❤️', '💛', '👍', '👏', '🔥', '✨', '🌟', '🎉', '🎂', '🌸', '🌙', '☀️', '🌧️', '⚽', '🏏', '🍛', '🍔', '🐱', '🐶', '🤲', '🕌', '🇧🇩', '🌈', '🦋', '🌻', '🌴', '🍰', '☕', '🍉', '🎈', '🎁', '🏆', '📚', '🎵', '💪', '🤝', '🌍', '✈️', '🚗', '😇'];
 let ed = null, edTab = 'text', edTxt = { c: '#ffffff', b: 'none', s: 2 };
 function newEdits() { return { texts: [], music: null, mvol: 0.8, vvol: 1, filter: 'none', trim: null, speed: 1 }; }
 function edPrevHTML() {
