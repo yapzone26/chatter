@@ -161,6 +161,11 @@ with sync_playwright() as pw:
     pg.evaluate("openComments(__DB.videos.find(v=>v.id===3))"); W(400); closeModals()
     pg.click('#feed .slide[data-id="1"] [data-act=comments]'); W(600)
     check('draft cleared after posting', pg.input_value('#cmIn') == '')
+    first = pg.eval_on_selector('#cmList .cm', 'e=>e.dataset.cid'); last = pg.eval_on_selector_all('#cmList .cm', 'es=>es[es.length-1].dataset.cid')
+    pg.click('#cmSort'); W(300)
+    check('comment sort newest first', pg.eval_on_selector('#cmList .cm', 'e=>e.dataset.cid') == last and 'Newest' in pg.inner_text('#cmSort') and pg.evaluate("localStorage.getItem('cmNewest')") == 'true')
+    pg.click('#cmSort'); W(300)
+    check('comment sort back to oldest', pg.eval_on_selector('#cmList .cm', 'e=>e.dataset.cid') == first and 'Oldest' in pg.inner_text('#cmSort'))
     closeModals()
 
     # pin a comment on own video
