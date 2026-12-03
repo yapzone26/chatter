@@ -210,6 +210,8 @@ with sync_playwright() as pw:
     pg.click('[data-edtab=music]'); W(300)
     check('new sounds listed', pg.locator('[data-snd=ocean]').count() == 1 and pg.locator('[data-snd=musicbox]').count() == 1)
     pg.click('[data-snd=ocean]'); W(900); pg.click('[data-snd=musicbox]'); W(900)
+    check('lullaby and flute listed', pg.locator('[data-snd=lullaby]').count() == 1 and pg.locator('[data-snd=flute]').count() == 1)
+    pg.click('[data-snd=lullaby]'); W(900); pg.click('[data-snd=flute]'); W(900); pg.click('[data-snd=musicbox]'); W(900)
     check('music box chosen', pg.evaluate("ed.music") == 'musicbox')
     pg.click('[data-edtab=voice]'); W(300)
     pg.click('[data-act=vorec]'); W(1800)
