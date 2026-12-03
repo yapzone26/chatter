@@ -450,7 +450,11 @@ with sync_playwright() as pw:
     pg.click('#bnav [data-nav=home]'); W(500)
 
     # break card: 1-minute guided breathing
-    pg.evaluate("document.getElementById('breakModal').hidden=false"); W(200)
+    pg.evaluate("brIdea(); document.getElementById('breakModal').hidden=false"); W(200)
+    i1 = pg.evaluate("document.getElementById('brIdea').textContent")
+    check('break idea shown', pg.evaluate("BR_IDEAS.includes(document.getElementById('brIdea').textContent)"))
+    pg.click('#breakModal [data-act=bridea]'); W(200)
+    check('another break idea', pg.evaluate("document.getElementById('brIdea').textContent") != i1 and pg.evaluate("BR_IDEAS.includes(document.getElementById('brIdea').textContent)"))
     pg.click('#brBtn'); W(300)
     check('breathing starts', pg.evaluate("!document.getElementById('brBox').hidden && document.getElementById('brTxt').textContent==='Breathe in…' && document.getElementById('brBtn').hidden"))
     W(4300)
