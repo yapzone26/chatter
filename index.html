@@ -201,7 +201,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .cmquick{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}.cmquick::-webkit-scrollbar{display:none}.cmquick button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:7px 12px;font-weight:800;font-size:14px}
 #cmForm{display:flex;gap:8px;margin-top:8px}#cmForm .inp{flex:1}
 .msg.kind{color:#ffd60a}
-.wt{background:var(--card);border-radius:12px;padding:12px 14px}.wt p{margin:0 0 8px}.wtb{display:flex;gap:6px;align-items:flex-end;height:80px}.wtb div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}.wtb i{display:block;width:100%;max-width:28px;border-radius:6px 6px 2px 2px;background:var(--mute);opacity:.6}.wtb i.on{background:var(--sun);opacity:1}.wtb small{color:var(--mute);font-size:11px}
+.wt,.slpbox{background:var(--card);border-radius:12px;padding:12px 14px}.wt p{margin:0 0 8px}.slpbox{margin-top:12px}.wtb{display:flex;gap:6px;align-items:flex-end;height:80px}.wtb div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}.wtb i{display:block;width:100%;max-width:28px;border-radius:6px 6px 2px 2px;background:var(--mute);opacity:.6}.wtb i.on{background:var(--sun);opacity:1}.wtb small{color:var(--mute);font-size:11px}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:700}.switch input{width:22px;height:22px}
 .moodchip{background:linear-gradient(90deg,var(--sun),var(--teal))!important;color:#0b1020!important;border-radius:999px;border:0!important}
 @media (min-width:700px){
@@ -341,6 +341,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     <p class="note" style="font-size:15px">Good sleep makes tomorrow brighter. Put the phone down, rest your eyes, and Chatter will be here in the morning.</p>
     <div class="row" style="margin-top:14px"><button class="go" data-act="nighttake">Good night 🌙</button><button class="ghost" data-act="nightskip">A few more minutes</button></div>
     <p class="note" style="margin-top:12px">You can turn this off on your Me page.</p>
+  </div>
+</div>
+<div class="modal" id="sleepModal" hidden>
+  <div class="sheet" style="text-align:center" role="dialog" aria-labelledby="slpTitle"><div style="font-size:54px">😴</div><h2 id="slpTitle">Sleep timer finished</h2>
+    <p class="note" style="font-size:15px">Chatter paused your video. Rest well and sweet dreams.</p>
+    <div class="row" style="margin-top:14px"><button class="go" data-act="slpdone">Good night 🌙</button><button class="ghost" data-act="slpmore">15 more minutes</button></div>
+    <p class="note" style="margin-top:12px">You can set the sleep timer again on your Me page.</p>
   </div>
 </div>
 <div class="modal" id="limitModal" hidden>
@@ -806,7 +813,7 @@ async function renderMe(uid) {
   if (uid !== undefined) profileUid = uid;
   const id = profileUid || me, body = $('#meBody');
   if (!id) {
-    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${histHTML()}${gratHTML()}${bigTogHTML()}${warmTogHTML()}${hcTogHTML()}${stillTogHTML()}${nocmTogHTML()}${saverTogHTML()}${ccTogHTML()}${autoTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
+    body.innerHTML = `<div class="prof"><h2>Your profile</h2><p class="note">Log in to post videos, like, follow and see your videos here.</p><div class="row" style="margin-top:14px"><button class="go" data-open="signup">Sign up</button><button class="ghost" data-open="login">Log in</button></div></div>${savedHTML()}${histHTML()}${sleepHTML()}${gratHTML()}${bigTogHTML()}${warmTogHTML()}${hcTogHTML()}${stillTogHTML()}${nocmTogHTML()}${saverTogHTML()}${ccTogHTML()}${autoTogHTML()}${myTopicsHTML()}${inviteHTML()}${footHTML()}`;
     return;
   }
   const mine = id === me;
@@ -826,7 +833,7 @@ async function renderMe(uid) {
     ${mine ? suggestHTML() : ''}
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + histHTML() + inviteHTML() : ''}
-    ${mine ? wtHTML() + gratHTML() + myTopicsHTML() : ''}
+    ${mine ? wtHTML() + sleepHTML() + gratHTML() + myTopicsHTML() : ''}
     ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>${bigTogHTML()}${warmTogHTML()}${hcTogHTML()}${stillTogHTML()}${nocmTogHTML()}${saverTogHTML()}${ccTogHTML()}${autoTogHTML()}` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
@@ -843,7 +850,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v6.6 · short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v6.7 · short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1452,6 +1459,7 @@ let brIdeaI = -1;
 function brIdea() { let i; do { i = Math.floor(Math.random() * BR_IDEAS.length); } while (i === brIdeaI && BR_IDEAS.length > 1); brIdeaI = i; const el = $('#brIdea'); if (el) el.textContent = BR_IDEAS[i]; }
 let watchSec = 0;
 setInterval(() => {
+  slpCheck();
   if (view !== 'home' || !cur || document.hidden) return;
   if (P(cur).paused) return;
   watchSec += 5; wtAdd(5);
@@ -1485,6 +1493,16 @@ function limCheck() {
   P(cur).pause(); Music.stop();
   $('#limTxt').textContent = `You chose to watch up to ${limLabel(m)} a day${extra ? ` (plus ${extra} more minutes)` : ''}. Well done for keeping balance. Maybe a walk, a book or a chat with someone you love?`;
   $('#limitModal').hidden = false;
+}
+/* sleep timer: pause after 15/30/60 minutes (clock time), only for this visit, never saved or sent */
+const SLPS = [[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour']];
+let slpEnd = 0, slpSet = 0;
+const slpNote = () => slpEnd ? `Chatter will pause at ${new Date(slpEnd).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Good for falling asleep.` : 'Falling asleep with videos on? Chatter can pause them for you.';
+function sleepHTML() { return `<div class="slpbox"><p style="margin:0 0 6px"><b>😴 Sleep timer</b></p><div class="chips" role="group" aria-label="Sleep timer">${SLPS.map(([k, l]) => `<button type="button" data-slp="${k}" class="${slpSet === k ? 'on' : ''}" aria-pressed="${slpSet === k}">${l}</button>`).join('')}</div><p class="note" style="margin-top:6px" id="slpNote">${slpNote()}</p></div>`; }
+function slpCheck(now = Date.now()) {
+  if (!slpEnd || now < slpEnd) return;
+  if (document.querySelector('.modal:not([hidden])')) return;
+  slpEnd = 0; slpSet = 0; if (cur) P(cur).pause(); Music.stop(); $('#sleepModal').hidden = false;
 }
 /* 1-minute guided breathing on the break card: in 4s, hold 2s, out 4s, x6 */
 const Breathe = (() => { let t = null, step = 0; const PH = [['Breathe in…', 1.9, 4000], ['Hold…', 1.9, 2000], ['Breathe out…', .6, 4000]];
@@ -1795,6 +1813,8 @@ document.addEventListener('click', async e => {
   if (t.closest('[data-chaldone]')) { chalToggle(); const c = t.closest('.chal'); if (c) { c.outerHTML = challengeHTML(); const b = $('#moreOpts [data-chaldone]'); if (b) b.focus(); } return; }
   const chb = t.closest('[data-chal]');
   if (chb) { $('#moreModal').hidden = true; show('search'); $('#sq').value = chb.dataset.chal; runSearch(chb.dataset.chal); return; }
+  const spb = t.closest('[data-slp]');
+  if (spb) { const m = +spb.dataset.slp || 0; slpSet = m; slpEnd = m ? Date.now() + m * 60e3 : 0; document.querySelectorAll('[data-slp]').forEach(b => { const on = +b.dataset.slp === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const n = $('#slpNote'); if (n) n.textContent = slpNote(); toast(m ? `😴 Sleep timer: ${(SLPS.find(x => x[0] === m) || [])[1]}` : 'Sleep timer off'); return; }
   const lmb = t.closest('[data-lim]');
   if (lmb) { const m = +lmb.dataset.lim || 0; ls.set('ch_lim', m); document.querySelectorAll('[data-lim]').forEach(b => { const on = +b.dataset.lim === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const n = lmb.parentElement.nextElementSibling; if (n) n.textContent = m ? `Chatter will gently stop you after ${limLabel(m)} of watching today.` : 'Choose how long you want to watch each day. Chatter will gently remind you.'; toast(m ? `⏳ Daily limit: ${limLabel(m)}` : 'Daily limit off'); return; }
   const htb = t.closest('[data-htopic]');
@@ -1867,6 +1887,8 @@ document.addEventListener('click', async e => {
   if (act === 'bridea') { brIdea(); return; }
   if (act === 'breakskip') { Breathe.stop(); $('#breakModal').hidden = true; if (cur) P(cur).play(); return; }
   if (act === 'limmore') { const s = ls.get('ch_lim_snz', {}) || {}, k = dayKey(); ls.set('ch_lim_snz', { d: k, x: (s.d === k ? (+s.x || 0) : 0) + 15 }); $('#limitModal').hidden = true; if (cur) P(cur).play(); return; }
+  if (act === 'slpmore') { slpSet = 15; slpEnd = Date.now() + 15 * 60e3; $('#sleepModal').hidden = true; if (cur) P(cur).play(); return; }
+  if (act === 'slpdone') { $('#sleepModal').hidden = true; toast('Sleep well 🌙'); return; }
   if (act === 'limdone') { $('#limitModal').hidden = true; toast('See you tomorrow 👋'); return; }
   if (act === 'nightskip') { $('#nightModal').hidden = true; if (cur) P(cur).play(); return; }
   if (act === 'nighttake') { $('#nightModal').hidden = true; toast('Sleep well 🌙'); return; }

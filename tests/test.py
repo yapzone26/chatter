@@ -291,6 +291,20 @@ with sync_playwright() as pw:
     check('daily limit card rules', lm == [True, False, True, True, True, False, True, True])
     pg.click('#meBody [data-lim="0"]'); W(200)
     check('daily limit off', pg.evaluate("ls.get('ch_lim',1)") == 0)
+    # sleep timer: off by default; chip sets it; card shows when time is up; 15 more minutes restarts; off works; not saved
+    check('sleep timer chips, off by default', pg.locator('#meBody [data-slp]').count() == 4 and pg.locator('#meBody [data-slp="0"].on').count() == 1)
+    pg.click('#meBody [data-slp="30"]'); W(200)
+    check('sleep timer set', pg.evaluate("slpSet===30 && slpEnd>Date.now()+29*60e3 && !localStorage.getItem('ch_slp')") and pg.locator('#meBody [data-slp="30"].on').count() == 1 and 'pause at' in pg.inner_text('#slpNote'))
+    sl = pg.evaluate("""(()=>{const r=[]; const M=document.querySelector('#sleepModal');
+      slpCheck(Date.now()); r.push(M.hidden);
+      slpCheck(slpEnd+1000); r.push(M.hidden); r.push(slpEnd===0);
+      document.querySelector('[data-act=slpmore]').click(); r.push(M.hidden); r.push(slpEnd>Date.now()+14*60e3);
+      slpCheck(slpEnd+1); r.push(M.hidden);
+      document.querySelector('[data-act=slpdone]').click(); r.push(M.hidden); return r})()""")
+    check('sleep timer card rules', sl == [True, False, True, True, True, False, True])
+    pg.evaluate("renderMe()"); W(300)
+    pg.click('#meBody [data-slp="15"]'); W(100); pg.click('#meBody [data-slp="0"]'); W(200)
+    check('sleep timer off', pg.evaluate("slpEnd===0 && slpSet===0") and 'Falling asleep' in pg.inner_text('#slpNote'))
 
     # calm mode: hides like/view/follower numbers, toggle saved on device
     check('calm toggle on Me page', pg.locator('#calmTog').count() == 1 and not pg.is_checked('#calmTog'))
