@@ -300,6 +300,14 @@ with sync_playwright() as pw:
     pg.click('#bigTog'); W(200)
     check('bigger text off', pg.evaluate("!document.documentElement.classList.contains('bigtext') && ls.get('ch_big',true)===false"))
 
+    # warm screen: switch on Me page adds html.warm (warm overlay that does not block taps), saved on device
+    check('warm screen toggle on Me page', pg.locator('#warmTog').count() == 1 and not pg.is_checked('#warmTog'))
+    pg.click('#warmTog'); W(300)
+    wm = pg.evaluate("[document.documentElement.classList.contains('warm'), ls.get('ch_warm',false), getComputedStyle(document.body,'::after').pointerEvents, getComputedStyle(document.body,'::after').position]")
+    check('warm screen on', wm == [True, True, 'none', 'fixed'])
+    pg.click('#warmTog'); W(200)
+    check('warm screen off', pg.evaluate("!document.documentElement.classList.contains('warm') && ls.get('ch_warm',true)===false"))
+
     # data saver: switch on Me page, lower YouTube quality, no preloading of next uploads
     check('data saver toggle on Me page', pg.locator('#saverTog').count() == 1 and not pg.is_checked('#saverTog'))
     pg.click('#saverTog'); W(300)
