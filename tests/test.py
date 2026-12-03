@@ -317,6 +317,13 @@ with sync_playwright() as pw:
     check('warm screen on', wm == [True, True, 'none', 'fixed'])
     pg.click('#warmTog'); W(200)
     check('warm screen off', pg.evaluate("!document.documentElement.classList.contains('warm') && ls.get('ch_warm',true)===false"))
+    # high contrast: switch on Me page adds html.hc (white notes, focus outline), saved on device
+    check('high contrast toggle on Me page', pg.locator('#hcTog').count() == 1 and not pg.is_checked('#hcTog'))
+    pg.click('#hcTog'); W(300)
+    hc = pg.evaluate("[document.documentElement.classList.contains('hc'), ls.get('ch_hc',false), getComputedStyle(document.documentElement).getPropertyValue('--mute').trim()]")
+    check('high contrast on', hc == [True, True, '#fff'])
+    pg.click('#hcTog'); W(200)
+    check('high contrast off', pg.evaluate("!document.documentElement.classList.contains('hc') && ls.get('ch_hc',true)===false"))
     # less motion: switch on Me page adds html.still (animations/transitions off), saved on device
     check('less motion toggle on Me page', pg.locator('#stillTog').count() == 1 and not pg.is_checked('#stillTog'))
     pg.click('#stillTog'); W(300)
