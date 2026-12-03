@@ -243,11 +243,26 @@ with sync_playwright() as pw:
       nightSec=60; nightCheck(late); r.push(document.querySelector('#nightModal').hidden);
       nightSec=200; nightCheck(late); r.push(document.querySelector('#nightModal').hidden); document.querySelector('#nightModal').hidden=true;
       nightSec=999; nightCheck(early); r.push(document.querySelector('#nightModal').hidden);
-      localStorage.removeItem('ch_night_seen'); ls.set('ch_night', false); nightSec=999; nightCheck(late); r.push(document.querySelector('#nightModal').hidden); ls.set('ch_night', true); return r})()""")
+      localStorage.removeItem('ch_night_seen'); ls.set('ch_night', false); nightSec=999; nightCheck(late); r.push(document.querySelector('#nightModal').hidden); ls.set('ch_night', true); ls.set('ch_night_seen', nightKey()); nightSec=0; return r})()""")
     check('bedtime reminder rules', nb == [True, True, False, True, True])
     # watch time card: counts seconds per day, shows today's minutes and 7 bars
     wt = pg.evaluate("(()=>{localStorage.removeItem('ch_wt'); for(let i=0;i<36;i++) wtAdd(5); const d=document.createElement('div'); d.innerHTML=wtHTML(); return [d.querySelector('.wt b').textContent, d.querySelectorAll('.wtb i').length, d.querySelectorAll('.wtb i.on').length]})()")
     check('watch time card', wt == ['3 min', 7, 1] and pg.locator('#meBody .wt').count() == 1)
+    # daily limit: off by default; chip sets it; card shows at the limit; 15 more minutes snoozes
+    check('daily limit chips, off by default', pg.locator('#meBody [data-lim]').count() == 5 and pg.locator('#meBody [data-lim="0"].on').count() == 1)
+    pg.click('#meBody [data-lim="30"]'); W(200)
+    check('daily limit set', pg.evaluate("ls.get('ch_lim',0)") == 30 and pg.locator('#meBody [data-lim="30"].on').count() == 1)
+    lm = pg.evaluate("""(()=>{const r=[]; const M=document.querySelector('#limitModal'); localStorage.removeItem('ch_lim_snz');
+      const w={}; w[dayKey()]=29*60; ls.set('ch_wt',w); limCheck(); r.push(M.hidden);
+      w[dayKey()]=30*60; ls.set('ch_wt',w); limCheck(); r.push(M.hidden); r.push(document.querySelector('#limTxt').textContent.includes('30 min'));
+      document.querySelector('[data-act=limmore]').click(); r.push(M.hidden);
+      w[dayKey()]=40*60; ls.set('ch_wt',w); limCheck(); r.push(M.hidden);
+      w[dayKey()]=45*60; ls.set('ch_wt',w); limCheck(); r.push(M.hidden);
+      document.querySelector('[data-act=limdone]').click(); r.push(M.hidden);
+      ls.set('ch_lim',0); limCheck(); r.push(M.hidden); return r})()""")
+    check('daily limit card rules', lm == [True, False, True, True, True, False, True, True])
+    pg.click('#meBody [data-lim="0"]'); W(200)
+    check('daily limit off', pg.evaluate("ls.get('ch_lim',1)") == 0)
 
     # calm mode: hides like/view/follower numbers, toggle saved on device
     check('calm toggle on Me page', pg.locator('#calmTog').count() == 1 and not pg.is_checked('#calmTog'))
