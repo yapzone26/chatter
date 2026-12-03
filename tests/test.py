@@ -317,6 +317,13 @@ with sync_playwright() as pw:
     check('warm screen on', wm == [True, True, 'none', 'fixed'])
     pg.click('#warmTog'); W(200)
     check('warm screen off', pg.evaluate("!document.documentElement.classList.contains('warm') && ls.get('ch_warm',true)===false"))
+    # less motion: switch on Me page adds html.still (animations/transitions off), saved on device
+    check('less motion toggle on Me page', pg.locator('#stillTog').count() == 1 and not pg.is_checked('#stillTog'))
+    pg.click('#stillTog'); W(300)
+    sm = pg.evaluate("[document.documentElement.classList.contains('still'), ls.get('ch_still',false), getComputedStyle(document.querySelector('.switch')).transitionDuration, getComputedStyle(document.querySelector('.switch')).animationName]")
+    check('less motion on', sm[0] is True and sm[1] is True and sm[2] in ('0s','0s, 0s') and sm[3] == 'none')
+    pg.click('#stillTog'); W(200)
+    check('less motion off', pg.evaluate("!document.documentElement.classList.contains('still') && ls.get('ch_still',true)===false"))
     # hide comments: switch on Me page adds html.nocm and hides the 💬 buttons on slides
     check('hide comments toggle on Me page', pg.locator('#nocmTog').count() == 1 and not pg.is_checked('#nocmTog'))
     pg.click('#nocmTog'); W(300)
