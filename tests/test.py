@@ -95,6 +95,11 @@ with sync_playwright() as pw:
     check('mood picker opens', pg.locator('#moreOpts [data-mood=laugh]').count() == 1)
     check('holiday dates', pg.evaluate("[holidayFor(new Date(2026,11,16,12))[1], holidayFor(new Date(2027,2,1,12))[1], holidayFor(new Date(2027,2,10,12))[1], holidayFor(new Date(2026,6,7,12))]") == ['Happy Victory Day!', 'Ramadan Mubarak!', 'Eid Mubarak!', None])
     check('holiday card matches today', (pg.locator('#moreOpts .holi').count() == 1) == bool(pg.evaluate('!!holidayFor(new Date())')))
+    # kind thought for today
+    t1 = pg.inner_text('#moreOpts .thought p')
+    pg.click('#moreOpts [data-thought]'); W(150)
+    t2 = pg.inner_text('#moreOpts .thought p')
+    check('kind thought shows and changes', len(t1) > 10 and t2 != t1 and not pg.locator('#moreModal').is_hidden())
     # daily kind challenge: I did it / streak / undo (on device only)
     pg.click('#moreOpts [data-chaldone]'); W(200)
     check('challenge marked done', 'Done today' in pg.inner_text('#moreOpts [data-chaldone]') and pg.evaluate("JSON.parse(localStorage.getItem('chalDone')||'[]').length") == 1 and not pg.locator('#moreModal').is_hidden())
