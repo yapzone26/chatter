@@ -242,6 +242,8 @@ with sync_playwright() as pw:
     pg.click('[data-snd=ocean]'); W(900); pg.click('[data-snd=musicbox]'); W(900)
     check('lullaby and flute listed', pg.locator('[data-snd=lullaby]').count() == 1 and pg.locator('[data-snd=flute]').count() == 1)
     pg.click('[data-snd=lullaby]'); W(900); pg.click('[data-snd=flute]'); W(900); pg.click('[data-snd=musicbox]'); W(900)
+    check('sunrise and garden listed', pg.locator('[data-snd=sunrise]').count() == 1 and pg.locator('[data-snd=garden]').count() == 1)
+    pg.click('[data-snd=sunrise]'); W(900); pg.click('[data-snd=garden]'); W(900); pg.click('[data-snd=musicbox]'); W(900)
     check('music box chosen', pg.evaluate("ed.music") == 'musicbox')
     pg.click('[data-edtab=filter]'); W(300)
     check('new filters listed', pg.locator('[data-flt=golden]').count() == 1 and pg.locator('[data-flt=crisp]').count() == 1 and pg.locator('[data-flt]').count() == 12)
