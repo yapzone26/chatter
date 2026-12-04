@@ -109,9 +109,12 @@ with sync_playwright() as pw:
     check('challenge undo', 'I did it' in pg.inner_text('#moreOpts [data-chaldone]') and pg.evaluate('chalStreak()') == 1 and 'yesterday too' in pg.inner_text('#moreOpts .chal'))
     pg.click('#moreOpts [data-mood=laugh]'); W(1500)
     check('mood fills feed', pg.locator('#feed .slide').count() >= 5)
-    # world videos language: 10 choices incl. Türkçe; choosing one asks the shorts function for that language
+    # world videos language: 13 choices incl. Türkçe and Kiswahili; choosing one asks the shorts function for that language
     pg.click('#topics [data-act=mood]'); W(400)
-    check('language choices', pg.locator('#moreOpts [data-wlang]').count() == 10 and pg.locator('#moreOpts [data-wlang=tr]').inner_text() == 'Türkçe')
+    check('language choices', pg.locator('#moreOpts [data-wlang]').count() == 13 and pg.locator('#moreOpts [data-wlang=tr]').inner_text() == 'Türkçe' and pg.locator('#moreOpts [data-wlang=ne]').inner_text() == 'नेपाली')
+    n0 = len(shorts_calls); pg.click('#moreOpts [data-wlang=sw]'); W(1500)
+    check('language Kiswahili sent to shorts', any('lang=sw' in u for u in shorts_calls[n0:]) and pg.locator('#feed .slide').count() >= 3)
+    pg.click('#topics [data-act=mood]'); W(400)
     n0 = len(shorts_calls); pg.click('#moreOpts [data-wlang=tr]'); W(1500)
     check('language Türkçe sent to shorts', any('lang=tr' in u for u in shorts_calls[n0:]) and pg.locator('#feed .slide').count() >= 3)
     pg.click('#topics [data-act=mood]'); W(400); pg.click('#moreOpts [data-wlang=""]'); W(1200)
