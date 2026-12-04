@@ -111,12 +111,15 @@ with sync_playwright() as pw:
     check('mood fills feed', pg.locator('#feed .slide').count() >= 5)
     # world videos language: 13 choices incl. Türkçe and Kiswahili; choosing one asks the shorts function for that language
     pg.click('#topics [data-act=mood]'); W(400)
-    check('language choices', pg.locator('#moreOpts [data-wlang]').count() == 13 and pg.locator('#moreOpts [data-wlang=tr]').inner_text() == 'Türkçe' and pg.locator('#moreOpts [data-wlang=ne]').inner_text() == 'नेपाली')
+    check('language choices', pg.locator('#moreOpts [data-wlang]').count() == 16 and pg.locator('#moreOpts [data-wlang=ta]').inner_text() == 'தமிழ்' and pg.locator('#moreOpts [data-wlang=de]').inner_text() == 'Deutsch' and pg.locator('#moreOpts [data-wlang=tr]').inner_text() == 'Türkçe' and pg.locator('#moreOpts [data-wlang=ne]').inner_text() == 'नेपाली')
     n0 = len(shorts_calls); pg.click('#moreOpts [data-wlang=sw]'); W(1500)
     check('language Kiswahili sent to shorts', any('lang=sw' in u for u in shorts_calls[n0:]) and pg.locator('#feed .slide').count() >= 3)
     pg.click('#topics [data-act=mood]'); W(400)
     n0 = len(shorts_calls); pg.click('#moreOpts [data-wlang=tr]'); W(1500)
     check('language Türkçe sent to shorts', any('lang=tr' in u for u in shorts_calls[n0:]) and pg.locator('#feed .slide').count() >= 3)
+    pg.click('#topics [data-act=mood]'); W(400)
+    n0 = len(shorts_calls); pg.click('#moreOpts [data-wlang=fil]'); W(1500)
+    check('language Filipino sent to shorts', any('lang=fil' in u for u in shorts_calls[n0:]) and pg.locator('#feed .slide').count() >= 3)
     pg.click('#topics [data-act=mood]'); W(400); pg.click('#moreOpts [data-wlang=""]'); W(1200)
 
     # search (logged out)
