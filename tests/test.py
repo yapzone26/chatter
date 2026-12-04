@@ -460,6 +460,16 @@ with sync_playwright() as pw:
     pg.click('#meBody [data-gratpick]'); W(300)
     pg.click('#meBody [data-gratdel]'); W(300)
     check('gratitude removed', pg.evaluate("ls.get('ch_grat',[]).length") == 1 and pg.locator('#meBody .grat li').count() == 1)
+    # what For You learned: interests shown on the Me page, forget one, start fresh
+    pg.evaluate("aff={'t:food':9,'#cricket':4,'t:news':-3,'u:x':5}; ls.set('ch_aff',aff); renderMe()"); W(500)
+    fg = pg.locator('#meBody [data-forget]')
+    check('learned interests listed', fg.count() == 2 and 'Food' in fg.first.inner_text())
+    pg.locator('#meBody [data-forget="#cricket"]').click(); W(300)
+    check('forget one interest', pg.evaluate("!('#cricket' in ls.get('ch_aff',{})) && ls.get('ch_aff',{})['t:food']===9") and pg.locator('#meBody [data-forget]').count() == 1)
+    pg.click('#meBody [data-act=learnreset]'); W(500)
+    check('start For You fresh', pg.evaluate("JSON.stringify(ls.get('ch_aff',null))==='{}' && Object.keys(aff).length===0") and pg.locator('#meBody [data-forget]').count() == 0)
+    pg.evaluate("aff={'<b>x</b>':3,'#<i>y</i>':3}; renderMe()"); W(400)
+    check('learned interests escaped', pg.locator('#meBody [data-forget] i').count() == 0)
     pg.click('#bnav [data-nav=home]'); W(500)
 
     # recently watched: videos you opened are listed on the Me page (on device only), with a clear button
