@@ -610,10 +610,10 @@ function P(el) {
 }
 function slideHTML(v, i) {
   if (v.yt) return ytSlideHTML(v, i);
-  const mine = v.user_id === me, fol = following.has(v.user_id), e = cleanEdits(v.edits), fc = filterCss(e.filter);
+  const mine = v.user_id === me, fol = following.has(v.user_id), e = cleanEdits(v.edits), fc = filterCss(e.filter), vst = (fc ? `filter:${fc};` : '') + (e.flip ? 'transform:scaleX(-1);' : '');
   return `<article class="slide" data-id="${v.id}" data-i="${i}" aria-label="Video by ${esc(nameOf(v))}${e.alt ? '. Shows: ' + esc(e.alt) : ''}"><div class="frame">
     <div class="bgwrap"><div class="bg" ${v.poster ? `style="background-image:url('${esc(pubUrl(v.poster))}')"` : ''}></div></div>
-    <video playsinline loop muted preload="${i < 2 && !saverOn() ? 'auto' : 'none'}" ${v.poster ? `poster="${esc(pubUrl(v.poster))}"` : ''} data-src="${esc(pubUrl(v.path))}"${fc ? ` style="filter:${fc}"` : ''}></video>${ovlHTML(e)}
+    <video playsinline loop muted preload="${i < 2 && !saverOn() ? 'auto' : 'none'}" ${v.poster ? `poster="${esc(pubUrl(v.poster))}"` : ''} data-src="${esc(pubUrl(v.path))}"${vst ? ` style="${vst}"` : ''}></video>${ovlHTML(e)}
     <div class="tapzone" data-act="tap"></div>
     <div class="rail">
       ${rxBtnHTML(v)}
@@ -885,7 +885,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v8.0 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v8.1 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1189,6 +1189,7 @@ function cleanEdits(e) {
   if (SOUNDS.some(s => s[0] === e.music)) { o.music = e.music; o.mvol = Math.max(0, Math.min(1, e.mvol == null ? 0.8 : +e.mvol)); }
   if (e.vvol != null) o.vvol = Math.max(0, Math.min(1, +e.vvol));
   if (FILTERS.some(f => f[0] === e.filter) && e.filter !== 'none') o.filter = e.filter;
+  if (e.flip === true) o.flip = true;
   if (Array.isArray(e.trim) && e.trim.length === 2 && +e.trim[1] > +e.trim[0]) o.trim = [Math.max(0, +e.trim[0]), +e.trim[1]];
   if ([0.5, 1.5, 2].includes(+e.speed)) o.speed = +e.speed;
   if (Number.isSafeInteger(+e.pin) && +e.pin > 0) o.pin = +e.pin;
@@ -1242,7 +1243,8 @@ function edPanelHTML() {
     ${o ? `<div class="row" style="justify-content:flex-start;margin-top:10px"><button type="button" class="ghost" data-act="vohear">▶ Hear it</button><button type="button" class="ghost" data-act="vodel">🗑 Remove voice</button></div><label class="rng">Voice<input type="range" id="vovol" min="0" max="1" step="0.05" value="${o.v == null ? 1 : o.v}"></label>` : ''}
     <p class="note">Be kind: voice-overs follow the same rules as videos and can be reported.</p>`;
   }
-  if (edTab === 'filter') return `<div class="chips">${FILTERS.map(([k, l]) => `<button type="button" data-flt="${k}" class="${ed.filter === k ? 'on' : ''}" aria-pressed="${ed.filter === k}">${l}</button>`).join('')}</div>`;
+  if (edTab === 'filter') return `<div class="chips">${FILTERS.map(([k, l]) => `<button type="button" data-flt="${k}" class="${ed.filter === k ? 'on' : ''}" aria-pressed="${ed.filter === k}">${l}</button>`).join('')}</div>
+    <p class="note">Selfie video looks the wrong way round? Mirror it (words and stickers stay readable).</p><div class="chips"><button type="button" data-act="edflip" class="${ed.flip ? 'on' : ''}" aria-pressed="${!!ed.flip}">↔ Mirror video</button></div>`;
   if (edTab === 'trim') return `<p class="note">Keep only the best part. Showing <b id="trimLbl">${tr[0].toFixed(1)}s – ${tr[1].toFixed(1)}s</b> (${(tr[1] - tr[0]).toFixed(1)} sec)</p>
     <label class="rng">Start<input type="range" id="trimA" min="0" max="${d.toFixed(1)}" step="0.1" value="${tr[0]}"></label><label class="rng">End<input type="range" id="trimB" min="0" max="${d.toFixed(1)}" step="0.1" value="${tr[1]}"></label>`;
   if (edTab === 'speed') return `<div class="chips">${[0.5, 1, 1.5, 2].map(s => `<button type="button" data-spd="${s}" class="${ed.speed === s ? 'on' : ''}" aria-pressed="${ed.speed === s}">${s === 1 ? 'Normal' : s + 'x'}</button>`).join('')}</div>`;
@@ -1250,7 +1252,7 @@ function edPanelHTML() {
 }
 function edApply() {
   const v = $('#edVid'); if (!v) return;
-  v.style.filter = filterCss(ed.filter); v.playbackRate = ed.speed; v.volume = ed.vvol;
+  v.style.filter = filterCss(ed.filter); v.style.transform = ed.flip ? 'scaleX(-1)' : ''; v.playbackRate = ed.speed; v.volume = ed.vvol;
   const o = $('#edPrev .ovl'); if (o) o.outerHTML = ovlHTML(ed, true);
 }
 function edRefresh() { const p = $('#edPanel'); if (p) p.innerHTML = edPanelHTML(); document.querySelectorAll('[data-edtab]').forEach(b => { b.classList.toggle('on', b.dataset.edtab === edTab); b.setAttribute('aria-selected', b.dataset.edtab === edTab); }); edApply(); }
@@ -1325,6 +1327,7 @@ function edClick(t) {
   const dl = t.closest('[data-deltxt]'); if (dl) { ed.texts.splice(+dl.dataset.deltxt, 1); edRefresh(); return true; }
   const sn = t.closest('[data-snd]'); if (sn) { ed.music = sn.dataset.snd || null; Music.unlock(); if (ed.music) Music.play(ed.music, ed.mvol); else Music.stop(); const v = $('#edVid'); if (v && ed.trim) v.currentTime = ed.trim[0]; edRefresh(); return true; }
   const fl = t.closest('[data-flt]'); if (fl) { ed.filter = fl.dataset.flt; edRefresh(); return true; }
+  if (t.closest('[data-act="edflip"]')) { ed.flip = !ed.flip; edRefresh(); return true; }
   const sp = t.closest('[data-spd]'); if (sp) { const was = ed.speed; ed.speed = +sp.dataset.spd; if (ed.vo && was !== ed.speed) toast('Record your voice again so it matches the new speed.'); edRefresh(); return true; }
   if (t.closest('[data-act=edsound]')) {
     const v = $('#edVid'), b = t.closest('[data-act=edsound]'); Music.unlock();
