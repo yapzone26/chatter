@@ -893,7 +893,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v9.1 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v9.2 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1275,6 +1275,7 @@ function ovlHTML(e, edit) {
 /* ---------- editor ---------- */
 const STICKERS = ['😀', '😂', '🥰', '😍', '😎', '🤩', '🥳', '😢', '🙏', '❤️', '💛', '👍', '👏', '🔥', '✨', '🌟', '🎉', '🎂', '🌸', '🌙', '☀️', '🌧️', '⚽', '🏏', '🍛', '🍔', '🐱', '🐶', '🤲', '🕌', '🇧🇩', '🌈', '🦋', '🌻', '🌴', '🍰', '☕', '🍉', '🎈', '🎁', '🏆', '📚', '🎵', '💪', '🤝', '🌍', '✈️', '🚗', '😇'];
 let ed = null, edTab = 'text', edTxt = { c: '#ffffff', b: 'none', s: 2, f: '' };
+const lookChanged = e => !!((e.filter && e.filter !== 'none') || e.lt || e.sat || e.ct || e.wm || e.flip);
 function newEdits() { return { texts: [], music: null, mvol: 0.8, vvol: 1, filter: 'none', trim: null, speed: 1 }; }
 function edPrevHTML() {
   return `<div class="edprev" id="edPrev"><video id="edVid" src="${up.url}" muted playsinline loop autoplay></video>${ovlHTML(ed, true)}<button type="button" class="edplay" data-act="edsound" aria-label="Preview with sound">🔊 Preview with sound</button></div>
@@ -1304,7 +1305,8 @@ function edPanelHTML() {
     <p class="note">☀ Brightness: is your video too dark or too bright?</p><div class="chips" role="group" aria-label="Brightness">${LIGHTS.map(([k, l]) => `<button type="button" data-lit="${k}" class="${(ed.lt || 0) === k ? 'on' : ''}" aria-pressed="${(ed.lt || 0) === k}">${l}</button>`).join('')}</div>
     <p class="note">🌈 Colour: softer, black and white, or richer colours?</p><div class="chips" role="group" aria-label="Colour strength">${COLORS_SAT.map(([k, l]) => `<button type="button" data-sat="${k}" class="${(ed.sat || 0) === k ? 'on' : ''}" aria-pressed="${(ed.sat || 0) === k}">${l}</button>`).join('')}</div>
     <p class="note">◐ Contrast: make a flat, washed-out video clearer, or a harsh one softer.</p><div class="chips" role="group" aria-label="Contrast">${CONTRASTS.map(([k, l]) => `<button type="button" data-ct="${k}" class="${(ed.ct || 0) === k ? 'on' : ''}" aria-pressed="${(ed.ct || 0) === k}">${l}</button>`).join('')}</div>
-    <p class="note">🌡 Warmth: make your video feel cosy and warm, or fresh and cool.</p><div class="chips" role="group" aria-label="Warmth">${WARMTHS.map(([k, l]) => `<button type="button" data-wm="${k}" class="${(ed.wm || 0) === k ? 'on' : ''}" aria-pressed="${(ed.wm || 0) === k}">${l}</button>`).join('')}</div>`;
+    <p class="note">🌡 Warmth: make your video feel cosy and warm, or fresh and cool.</p><div class="chips" role="group" aria-label="Warmth">${WARMTHS.map(([k, l]) => `<button type="button" data-wm="${k}" class="${(ed.wm || 0) === k ? 'on' : ''}" aria-pressed="${(ed.wm || 0) === k}">${l}</button>`).join('')}</div>
+    ${lookChanged(ed) ? `<div class="chips" style="margin-top:12px"><button type="button" data-act="edlookreset">↺ Reset look (back to the original video)</button></div>` : ''}`;
   if (edTab === 'trim') return `<p class="note">Keep only the best part. Showing <b id="trimLbl">${tr[0].toFixed(1)}s – ${tr[1].toFixed(1)}s</b> (${(tr[1] - tr[0]).toFixed(1)} sec)</p>
     <label class="rng">Start<input type="range" id="trimA" min="0" max="${d.toFixed(1)}" step="0.1" value="${tr[0]}"></label><label class="rng">End<input type="range" id="trimB" min="0" max="${d.toFixed(1)}" step="0.1" value="${tr[1]}"></label>`;
   if (edTab === 'speed') return `<div class="chips">${[0.5, 1, 1.5, 2].map(s => `<button type="button" data-spd="${s}" class="${ed.speed === s ? 'on' : ''}" aria-pressed="${ed.speed === s}">${s === 1 ? 'Normal' : s + 'x'}</button>`).join('')}</div>`;
@@ -1392,6 +1394,7 @@ function edClick(t) {
   const sb2 = t.closest("[data-sat]"); if (sb2) { const k = +sb2.dataset.sat; if (k) ed.sat = k; else delete ed.sat; edRefresh(); return true; }
   const wb2 = t.closest("[data-wm]"); if (wb2) { const k = +wb2.dataset.wm; if (k) ed.wm = k; else delete ed.wm; edRefresh(); return true; }
   const cb2 = t.closest("[data-ct]"); if (cb2) { const k = +cb2.dataset.ct; if (k) ed.ct = k; else delete ed.ct; edRefresh(); return true; }
+  if (t.closest('[data-act="edlookreset"]')) { ed.filter = 'none'; ['lt', 'sat', 'ct', 'wm', 'flip'].forEach(k => delete ed[k]); edRefresh(); toast('↺ Look reset to the original video'); return true; }
   if (t.closest('[data-act="edflip"]')) { ed.flip = !ed.flip; edRefresh(); return true; }
   if (t.closest('[data-act="edfade"]')) { ed.fade = !ed.fade; const v = $('#edVid'); Music.setFade(ed.fade && v ? fadeMul(ed, v.currentTime, v.duration) : 1); edRefresh(); toast(ed.fade ? '🌅 Music will fade in and out' : 'Fade off'); return true; }
   const sp = t.closest('[data-spd]'); if (sp) { const was = ed.speed; ed.speed = +sp.dataset.spd; if (ed.vo && was !== ed.speed) toast('Record your voice again so it matches the new speed.'); edRefresh(); return true; }
