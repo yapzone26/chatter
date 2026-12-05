@@ -398,6 +398,13 @@ with sync_playwright() as pw:
     check('warm screen on', wm == [True, True, 'none', 'fixed'])
     pg.click('#warmTog'); W(200)
     check('warm screen off', pg.evaluate("!document.documentElement.classList.contains('warm') && ls.get('ch_warm',true)===false"))
+    # grey screen: switch on Me page adds html.grey (saturation overlay that does not block taps), saved on device
+    check('grey screen toggle on Me page', pg.locator('#greyTog').count() == 1 and not pg.is_checked('#greyTog'))
+    pg.click('#greyTog'); W(300)
+    gy = pg.evaluate("[document.documentElement.classList.contains('grey'), ls.get('ch_grey',false), getComputedStyle(document.body,'::before').pointerEvents, getComputedStyle(document.body,'::before').position, getComputedStyle(document.body,'::before').mixBlendMode]")
+    check('grey screen on', gy == [True, True, 'none', 'fixed', 'saturation'])
+    pg.click('#greyTog'); W(200)
+    check('grey screen off', pg.evaluate("!document.documentElement.classList.contains('grey') && ls.get('ch_grey',true)===false"))
     # high contrast: switch on Me page adds html.hc (white notes, focus outline), saved on device
     check('high contrast toggle on Me page', pg.locator('#hcTog').count() == 1 and not pg.is_checked('#hcTog'))
     pg.click('#hcTog'); W(300)
