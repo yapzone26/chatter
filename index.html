@@ -371,7 +371,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 </div>
 <div class="modal" id="breakModal" hidden>
   <div class="sheet" style="text-align:center"><div style="font-size:54px">🌿</div><h2>Time for a little break?</h2>
-    <p class="note" style="font-size:15px">You have been watching for 25 minutes. Stretch, drink some water, or say hi to someone you love. Chatter will be here when you come back.</p>
+    <p class="note" style="font-size:15px">You have been watching for <span id="brMinTxt">25 minutes</span>. Stretch, drink some water, or say hi to someone you love. Chatter will be here when you come back.</p>
     <div id="brIdeaBox" style="margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08)"><p class="note" style="margin:0 0 2px">💡 Little break idea</p><p id="brIdea" role="status" aria-live="polite" style="font-size:17px;font-weight:700;margin:0">💧 Drink a glass of water.</p><button class="linkbtn" data-act="bridea" style="margin-top:4px">🔄 Another idea</button></div>
     <div class="row" style="margin-top:14px"><button class="go" data-act="breaktake">Take a break</button><button class="ghost" data-act="breakskip">Keep watching</button></div>
     <button class="ghost" data-act="breathe" id="brBtn" style="margin-top:10px;width:100%">🫧 Breathe with me (1 minute)</button>
@@ -849,7 +849,7 @@ async function renderMe(uid) {
     ${mine && myProfile && myProfile.is_admin ? '<h3>Reports to review</h3><div id="adminBox"><p class="note">Loading…</p></div>' : ''}
     ${mine ? savedHTML() + histHTML() + inviteHTML() : ''}
     ${mine ? wtHTML() + sleepHTML() + gratHTML() + myTopicsHTML() : ''}
-    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break after 25 minutes</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label><label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>${bigTogHTML()}${warmTogHTML()}${hcTogHTML()}${stillTogHTML()}${nocmTogHTML()}${saverTogHTML()}${ccTogHTML()}${autoTogHTML()}` : ''}
+    ${mine ? `<label class="switch"><span>🌿 Remind me to take a break</span><input type="checkbox" id="breakTog" ${ls.get('ch_break', true) ? 'checked' : ''}></label>${brMinHTML()}<label class="switch"><span>🌙 Bedtime reminder after 10 pm</span><input type="checkbox" id="nightTog" ${ls.get('ch_night', true) ? 'checked' : ''}></label><label class="switch"><span>🕊️ Calm mode: hide like, view and follower numbers</span><input type="checkbox" id="calmTog" ${calmOn() ? 'checked' : ''}></label>${bigTogHTML()}${warmTogHTML()}${hcTogHTML()}${stillTogHTML()}${nocmTogHTML()}${saverTogHTML()}${ccTogHTML()}${autoTogHTML()}` : ''}
     ${mine ? footHTML() : ''}`;
   if (mine && myProfile && myProfile.is_admin) loadAdmin();
 }
@@ -865,7 +865,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v7.6 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v7.7 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1482,12 +1482,16 @@ const BR_IDEAS = ['💧 Drink a glass of water.', '🙆 Stretch your arms up hig
 let brIdeaI = -1;
 function brIdea() { let i; do { i = Math.floor(Math.random() * BR_IDEAS.length); } while (i === brIdeaI && BR_IDEAS.length > 1); brIdeaI = i; const el = $('#brIdea'); if (el) el.textContent = BR_IDEAS[i]; }
 let watchSec = 0;
+const BRMINS = [15, 25, 45, 60];
+function brMin() { const m = +ls.get('ch_brmin', 25); return BRMINS.includes(m) ? m : 25; }
+function brLabel(m) { return m === 60 ? '1 hour' : m + ' minutes'; }
+function brMinHTML() { const m = brMin(); return `<div style="margin:-2px 0 10px"><p class="note" style="margin:0 0 6px">🌿 Break reminder after:</p><div class="chips" role="group" aria-label="Break reminder after">${BRMINS.map(k => `<button type="button" data-brmin="${k}" class="${m === k ? 'on' : ''}" aria-pressed="${m === k}">${k === 60 ? '1 hour' : k + ' min'}</button>`).join('')}</div></div>`; }
 setInterval(() => {
   slpCheck();
   if (view !== 'home' || !cur || document.hidden) return;
   if (P(cur).paused) return;
   watchSec += 5; wtAdd(5);
-  if (ls.get('ch_break', true) && watchSec >= 25 * 60 && $('#breakModal').hidden) { watchSec = 0; P(cur).pause(); Music.stop(); brIdea(); $('#breakModal').hidden = false; }
+  if (ls.get('ch_break', true) && watchSec >= brMin() * 60 && $('#breakModal').hidden) { watchSec = 0; $('#brMinTxt').textContent = brLabel(brMin()); P(cur).pause(); Music.stop(); brIdea(); $('#breakModal').hidden = false; }
   nightSec += 5; nightCheck(); limCheck();
 }, 5000);
 /* my watch time: seconds watched per day, kept only on this phone (last 14 days) */
@@ -1840,6 +1844,8 @@ document.addEventListener('click', async e => {
   if (chb) { $('#moreModal').hidden = true; show('search'); $('#sq').value = chb.dataset.chal; runSearch(chb.dataset.chal); return; }
   const spb = t.closest('[data-slp]');
   if (spb) { const m = +spb.dataset.slp || 0; slpSet = m; slpEnd = m ? Date.now() + m * 60e3 : 0; document.querySelectorAll('[data-slp]').forEach(b => { const on = +b.dataset.slp === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const n = $('#slpNote'); if (n) n.textContent = slpNote(); toast(m ? `😴 Sleep timer: ${(SLPS.find(x => x[0] === m) || [])[1]}` : 'Sleep timer off'); return; }
+  const bmb = t.closest('[data-brmin]');
+  if (bmb) { const m = +bmb.dataset.brmin || 25; ls.set('ch_brmin', m); document.querySelectorAll('[data-brmin]').forEach(b => { const on = +b.dataset.brmin === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); toast(`🌿 Break reminder after ${brLabel(m)}`); return; }
   const lmb = t.closest('[data-lim]');
   if (lmb) { const m = +lmb.dataset.lim || 0; ls.set('ch_lim', m); document.querySelectorAll('[data-lim]').forEach(b => { const on = +b.dataset.lim === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const n = lmb.parentElement.nextElementSibling; if (n) n.textContent = m ? `Chatter will gently stop you after ${limLabel(m)} of watching today.` : 'Choose how long you want to watch each day. Chatter will gently remind you.'; toast(m ? `⏳ Daily limit: ${limLabel(m)}` : 'Daily limit off'); return; }
   const htb = t.closest('[data-htopic]');

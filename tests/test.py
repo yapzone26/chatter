@@ -106,7 +106,7 @@ with sync_playwright() as pw:
     pg.evaluate("(()=>{const d=new Date();d.setDate(d.getDate()-1);localStorage.setItem('chalDone',JSON.stringify([dayKey(d),dayKey()]));})()")
     check('challenge streak', pg.evaluate('chalStreak()') == 2 and '2 days in a row' in pg.evaluate('challengeHTML()'))
     pg.click('#moreOpts [data-chaldone]'); W(200)
-    check('challenge undo', 'I did it' in pg.inner_text('#moreOpts [data-chaldone]') and pg.evaluate('chalStreak()') == 1 and 'yesterday too' in pg.inner_text('#moreOpts .chal'))
+    check('challenge undo', 'I did it' in pg.inner_text('#moreOpts [data-chaldone]') and pg.evaluate('chalStreak()') == 1 and 'yesterday too' in pg.inner_text('#moreOpts .chal:has([data-chaldone])'))
     pg.click('#moreOpts [data-mood=laugh]'); W(1500)
     check('mood fills feed', pg.locator('#feed .slide').count() >= 5)
     # world videos language: 13 choices incl. Türkçe and Kiswahili; choosing one asks the shorts function for that language
@@ -289,6 +289,11 @@ with sync_playwright() as pw:
     pg.click('#bnav [data-nav=me]'); W(800)
     check('Me page renders', pg.locator('#meBody').inner_text().strip() != '')
     check('bedtime toggle on Me page', pg.locator('#nightTog').count() == 1 and pg.is_checked('#nightTog'))
+    # break reminder interval: 4 chips (25 min default), choice saved on device and used by the reminder
+    check('break interval chips', pg.locator('#meBody [data-brmin]').count() == 4 and pg.get_attribute('#meBody [data-brmin="25"]', 'aria-pressed') == 'true')
+    pg.click('#meBody [data-brmin="45"]'); W(200)
+    check('break interval saved', pg.evaluate("brMin()") == 45 and pg.get_attribute('#meBody [data-brmin="45"]', 'aria-pressed') == 'true' and pg.get_attribute('#meBody [data-brmin="25"]', 'aria-pressed') == 'false')
+    pg.click('#meBody [data-brmin="25"]'); W(200)
     # bedtime reminder: only late at night, after 3 minutes, once per night, and off when toggled off
     nb = pg.evaluate("""(()=>{const r=[]; const day=new Date(2026,11,2,15,0); const late=new Date(2026,11,2,23,10); const early=new Date(2026,11,3,1,0);
       localStorage.removeItem('ch_night_seen'); nightSec=999; nightCheck(day); r.push(document.querySelector('#nightModal').hidden);
