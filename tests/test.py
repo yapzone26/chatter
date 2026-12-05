@@ -99,6 +99,7 @@ with sync_playwright() as pw:
     pg.click('#topics [data-act=mood]'); W(400)
     check('mood picker opens', pg.locator('#moreOpts [data-mood=laugh]').count() == 1)
     check('holiday dates', pg.evaluate("[holidayFor(new Date(2026,11,16,12))[1], holidayFor(new Date(2027,2,1,12))[1], holidayFor(new Date(2027,2,10,12))[1], holidayFor(new Date(2026,6,7,12)), holidayFor(new Date(2026,11,5,12))[1], holidayFor(new Date(2026,10,13,12))[1], holidayFor(new Date(2026,11,10,12))[1]]") == ['Happy Victory Day!', 'Ramadan Mubarak!', 'Eid Mubarak!', None, 'International Volunteer Day', 'World Kindness Day', 'Human Rights Day'])
+    check('hanukkah card', pg.evaluate("[holidayFor(new Date(2026,11,6,12))[1], hanukkahDay(new Date(2026,11,6,12)), hanukkahDay(new Date(2026,11,12,12)), hanukkahDay(new Date(2026,11,13,12)), hanukkahDay(new Date(2025,11,22,12)), hanukkahDay(new Date(2025,11,23,12)), holidayFor(new Date(2026,11,5,12))[1]]") == ['Happy Hanukkah!', 2, 8, 0, 8, 0, 'International Volunteer Day'])
     check('holiday card matches today', (pg.locator('#moreOpts .holi').count() == 1) == bool(pg.evaluate('!!holidayFor(new Date())')))
     # kind thought for today
     t1 = pg.inner_text('#moreOpts .thought p')
