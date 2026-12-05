@@ -153,6 +153,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:14px;padding:6px}
 .top-x{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;z-index:22;border:0;background:rgba(0,0,0,.5);border-radius:999px;padding:8px 14px;font-weight:800}
 /* modal */
+kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid rgba(255,255,255,.35);border-bottom-width:2px;border-radius:6px;font:inherit;font-size:.9em;text-align:center}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}
 .sheet h2{margin:0 0 12px;font-size:21px}
@@ -332,6 +333,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
       <li><b>Post your own video:</b> tap <b>+</b> at the bottom. Add words, stickers, Chatter Sounds and filters before posting.</li>
       <li><b>Your settings:</b> tap the person icon at the bottom (Me) for your saved videos, watch time, break and bedtime reminders, sleep timer, bigger text and more.</li>
     </ul>
+    <p id="keysHelp"><b>⌨ On a computer:</b> <kbd>↓</kbd>/<kbd>↑</kbd> next or previous video · <kbd>←</kbd>/<kbd>→</kbd> change topic · <kbd>Space</kbd> pause or play · <kbd>L</kbd> like · <kbd>C</kbd> comments · <kbd>S</kbd> save for later · <kbd>?</kbd> show this help · <kbd>Esc</kbd> close a window.</p>
     <h2 id="parentTips" style="margin-top:18px">👪 Tips for parents</h2>
     <ul>
       <li>Chatter is for ages 13+. Younger children should not have an account.</li>
@@ -888,7 +890,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v8.4 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v8.5 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -2076,6 +2078,7 @@ function muteAdd() {
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'muteIn') { e.preventDefault(); muteAdd(); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'gratIn') { e.preventDefault(); gratAdd(); return; }
+  if (e.key === 'Escape') { const m = ['#rulesModal', '#cmModal', '#moreModal', '#bioModal', '#fbModal'].map(q => $(q)).find(x => x && !x.hidden), xb = m && m.querySelector('[data-close]'); if (xb) { e.preventDefault(); xb.click(); return; } }
   if (e.key === 'Escape' && document.body.classList.contains('clean')) { setClean(false); return; }
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target && e.target.classList && e.target.classList.contains('prog')) { e.preventDefault(); const sl = e.target.closest('.slide'), t = seekNow(sl); if (t != null) seekTo(sl, t + (e.key === 'ArrowRight' ? 5 : -5)); return; }
   if (view !== 'home' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('#authModal').hidden) return;
@@ -2084,6 +2087,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); feed.scrollBy({ top: -h, behavior: 'smooth' }); }
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (feedMode !== 'topic') return; const VT = visTopics(), i = VT.findIndex(t => t[0] === topic); topic = VT[i < 0 ? 0 : (i + (e.key === 'ArrowRight' ? 1 : -1) + VT.length) % VT.length][0]; goHome(); }
   else if (e.key === ' ' && cur) { e.preventDefault(); const pl = P(cur); pl.paused ? pl.play() : pl.pause(); }
+  else if (e.key === '?') { e.preventDefault(); $('#rulesModal').hidden = false; const kh = $('#keysHelp'); if (kh) kh.scrollIntoView(); }
+  else if (!e.ctrlKey && !e.metaKey && !e.altKey && cur && !document.querySelector('.modal:not([hidden])')) { const k = { l: 'like', c: 'comments', s: 'save' }[e.key.toLowerCase()], b = k && cur.querySelector('[data-act="' + k + '"]'); if (b) { e.preventDefault(); b.click(); } }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) sayStop(); if (document.hidden && cur) P(cur).pause(); else if (!document.hidden && cur && view === 'home') P(cur).play(); });
 window.addEventListener('pagehide', () => { if (cur) leave(cur); });
