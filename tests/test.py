@@ -228,6 +228,10 @@ with sync_playwright() as pw:
     pg.click('#bnav [data-nav=upload]'); W(500)
     pg.set_input_files('#upFile', os.path.join(WORK, 'up.webm')); W(5000)
     check('upload passes safety check', 'Ready to post' in pg.inner_text('#upBody'))
+    check('cover picture shown', pg.locator('#coverImg').count() == 1 and pg.locator('#coverT').count() == 1)
+    c0 = pg.evaluate("up.posterUrl")
+    pg.evaluate("(()=>{const r=$('#coverT'); r.value='2.5'; r.dispatchEvent(new Event('change',{bubbles:true}))})()"); W(1500)
+    check('cover picture moment changes', pg.evaluate("Math.abs(up.coverT-2.5)<0.05 && !!up.poster") and pg.evaluate("up.posterUrl") != c0 and pg.get_attribute('#coverImg', 'src') == pg.evaluate("up.posterUrl") and '0:02' in pg.inner_text('#coverMsg'))
     pg.fill('#edTxtIn', 'My caption text'); pg.click('[data-act=edaddtxt]'); W(300)
     # timed captions: start/end at the preview's current moment
     pg.evaluate("(()=>{const v=document.querySelector('#edVid'); v.pause(); v.currentTime=1.0})()"); W(400)
@@ -286,6 +290,7 @@ with sync_playwright() as pw:
     check('caption draft restored with note', pg.input_value('#cap') == 'Hello #world' and pg.locator('#capDraftNote').count() == 1)
     pg.fill('#alt', 'Blue screen with  music'); pg.click('#upGo'); W(2500)
     nv = pg.evaluate("__DB.videos.find(v=>v.caption==='Hello #world')")
+    check('post saves cover picture', bool(nv) and bool(re.match(r'^u-me/[\w-]+\.jpg$', nv.get('poster') or '')))
     check('post saves video with edits', bool(nv) and any(t['t'] == 'My caption text' for t in (nv.get('edits') or {}).get('texts', [])))
     check('caption draft cleared after post', pg.evaluate("JSON.stringify(ls.get('ch_capdraft',{}))") == '{}')
     check('post saves description', bool(nv) and (nv.get('edits') or {}).get('alt') == 'Blue screen with music')

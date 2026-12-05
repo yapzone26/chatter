@@ -139,6 +139,7 @@ textarea.inp{resize:vertical;min-height:80px}
 .msg{color:#ff8a8a;font-size:14px;min-height:20px;margin:8px 0}
 .msg.ok{color:var(--ok)}
 .note{color:var(--mute);font-size:13px;line-height:1.45}
+.coverbox h3{margin-bottom:4px}.coverrow{display:flex;gap:12px;align-items:center;margin-top:8px}.coverrow img{width:72px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:var(--card);border:2px solid var(--sun);flex:none}.coverrow input[type=range]{width:100%;accent-color:var(--sun);min-height:32px}
 .prevbox{position:relative;max-width:240px;margin:0 auto 12px;aspect-ratio:9/16;background:var(--card);border-radius:12px;overflow:hidden;display:grid;place-items:center}
 .prevbox video{width:100%;height:100%;object-fit:cover}
 .pick{border:2px dashed var(--line);background:var(--card);border-radius:14px;padding:34px 16px;width:100%;font-weight:800;font-size:18px;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -885,7 +886,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v8.2 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v8.3 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -936,7 +937,7 @@ function renderUpload() {
     edApply(); const v = $('#edVid'); if (v) v.ontimeupdate = edTimeCheck; return;
   }
   b.innerHTML = `${up && up.ok && ed ? `<h3 style="margin-top:0">✨ Edit your video</h3>` + edPrevHTML() : up ? `<div class="prevbox"><video src="${up.url}" muted playsinline loop autoplay></video></div>` : `<button class="pick" data-act="pick">📹 Choose a video<small>Hold your phone upright and record in HD for a clear, full-screen video · up to ${MAX_SEC / 60} minutes · max ${MAX_MB} MB</small></button>`}
-    ${st}${up ? '<div class="row" style="justify-content:flex-start"><button class="ghost" data-act="pick">Choose another</button></div>' : ''}
+    ${st}${up ? '<div class="row" style="justify-content:flex-start"><button class="ghost" data-act="pick">Choose another</button></div>' : ''}${coverHTML()}
     <label for="cap" style="display:block;font-weight:700;margin:16px 0 6px">Caption</label>
     <textarea id="cap" class="inp" maxlength="300" aria-label="Caption" placeholder="Say something. Add #tags so people can find it">${esc(capKeep() ? $('#cap').value : (capDraft().c || ''))}</textarea>${!capKeep() && (capDraft().c || capDraft().a) ? '<p class="note" id="capDraftNote" style="margin-top:4px">📝 Your unfinished caption is still here. <button type="button" class="linkbtn" data-act="capclear">Clear</button></p>' : ''}
     <label for="alt" style="display:block;font-weight:700;margin:14px 0 6px">📝 Describe your video <small style="font-weight:400;color:var(--mute)">(optional)</small></label>
@@ -950,8 +951,30 @@ function renderUpload() {
     <input type="file" id="upFile" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>`;
   if (up && up.ok && ed) { edApply(); const v = $('#edVid'); if (v) v.ontimeupdate = edTimeCheck; }
 }
+/* cover picture: pick which moment of your video shows before it plays and in grids (each new moment is safety-checked too) */
+function coverHTML() {
+  if (!up || !up.ok || up.editId || !up.posterUrl || !up.cv) return '';
+  return `<div class="coverbox"><h3>🖼 Cover picture</h3><p class="note">Shows before your video plays and on your profile. Slide to pick your favourite moment.</p><div class="coverrow"><img id="coverImg" src="${up.posterUrl}" alt="Your cover picture"><div style="flex:1;min-width:0"><input type="range" id="coverT" min="0" max="${Math.max(0, up.dur - 0.1).toFixed(1)}" step="0.1" value="${(up.coverT || 0).toFixed(1)}" aria-label="Moment for the cover picture" aria-valuetext="${fmtT(up.coverT || 0)}"><p class="note" id="coverMsg" aria-live="polite">Cover from ${fmtT(up.coverT || 0)}</p></div></div></div>`;
+}
+async function setCover(t) {
+  const u = up; if (!u || !u.ok || !u.cv || u.editId) return;
+  const v = u.cv, job = u.coverJob = (u.coverJob || 0) + 1, msg = () => $('#coverMsg') || {};
+  t = Math.max(0, Math.min(+t || 0, u.dur - 0.1)); msg().textContent = 'Checking this moment…';
+  await new Promise(res => { v.onseeked = res; v.currentTime = t; setTimeout(res, 3000); });
+  if (up !== u || u.coverJob !== job) return;
+  try { if (await isUnsafe(frame(v, 512))) { u.ok = false; u.err = 'Blocked: this video looks like nudity or sexual content. That is not allowed.'; u.poster = null; renderUpload(); return; } }
+  catch (e) { msg().textContent = 'Could not check this moment. Try again.'; return; }
+  const blob = await new Promise(res => frame(v, 1080).toBlob(res, 'image/jpeg', 0.9));
+  if (up !== u || u.coverJob !== job || !blob) return;
+  if (u.posterUrl) URL.revokeObjectURL(u.posterUrl);
+  u.poster = blob; u.coverT = t; u.posterUrl = URL.createObjectURL(blob);
+  const img = $('#coverImg'); if (img) img.src = u.posterUrl;
+  const r = $('#coverT'); if (r) r.setAttribute('aria-valuetext', fmtT(t));
+  msg().textContent = '✓ Cover from ' + fmtT(t);
+}
 async function pickFile(f) {
   if (up && up.url) URL.revokeObjectURL(up.url);
+  if (up && up.posterUrl) URL.revokeObjectURL(up.posterUrl);
   const url = URL.createObjectURL(f);
   voFinish(); up = { file: f, url, busy: true, ok: false }; ed = newEdits(); edTab = 'text'; Music.stop();
   renderUpload();
@@ -969,8 +992,8 @@ async function pickFile(f) {
       if (await isUnsafe(frame(v, 512))) return fail('Blocked: this video looks like nudity or sexual content. That is not allowed.');
     }
     await new Promise(res => { v.onseeked = res; v.currentTime = Math.min(1, v.duration / 3); setTimeout(res, 3000); });
-    up.poster = await new Promise(res => frame(v, 1080).toBlob(res, 'image/jpeg', 0.9));
-    if (up.url === url) { up.busy = false; up.ok = true; renderUpload(); }
+    const pb = await new Promise(res => frame(v, 1080).toBlob(res, 'image/jpeg', 0.9));
+    if (up.url === url) { up.poster = pb; up.coverT = v.currentTime; up.cv = v; if (pb) up.posterUrl = URL.createObjectURL(pb); up.busy = false; up.ok = true; renderUpload(); }
   } catch (e) {
     fail(/load |nsfwjs|fetch|network/i.test(String(e && e.message)) ? 'The safety check could not load. Check your connection and try again.' : 'Could not read this video. Try another one (MP4 works best).');
   }
@@ -1045,6 +1068,7 @@ async function postVideo() {
     if (error) { try { await sb.storage.from('videos').remove([base + '.' + ext, base + '.jpg'].concat(ed && ed.vo && ed.vo.p ? [ed.vo.p] : [])); } catch (e) {} throw error; }
     bar.firstElementChild.style.width = '100%';
     if (up.url) URL.revokeObjectURL(up.url);
+    if (up.posterUrl) URL.revokeObjectURL(up.posterUrl);
     up = null; ed = null; upTopic = ''; upAlt = ''; $('#cap').value = ''; ls.set('ch_capdraft', {}); Music.stop();
     pool.unshift(data);
     toast('Posted! 🎉');
@@ -1977,7 +2001,7 @@ document.addEventListener('click', async e => {
   if (act === 'adel') { const id = Number(b.dataset.id), av = (gridLists.adm || []).find(x => x.id === id); if (av) { $('#moreModal').dataset.id = id; if (await moreAct('del', av)) loadAdmin(); } return; }
 });
 $('#sound').addEventListener('click', () => { setMuted(!muted); if (cur) P(cur).play(); });
-document.addEventListener('change', e => { if (e.target.id === 'upFile' && e.target.files[0]) pickFile(e.target.files[0]); });
+document.addEventListener('change', e => { if (e.target.id === 'upFile' && e.target.files[0]) pickFile(e.target.files[0]); if (e.target.id === 'coverT') setCover(e.target.value); });
 $('#cmForm').addEventListener('submit', e => { e.preventDefault(); postComment(); });
 document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.set('ch_break', e.target.checked); toast(e.target.checked ? 'Break reminder on' : 'Break reminder off'); } if (e.target.id === 'calmTog') { ls.set('ch_calm', e.target.checked); toast(e.target.checked ? 'Calm mode on: numbers hidden' : 'Calm mode off: numbers shown'); if (e.target.checked) document.querySelectorAll('.slide .lc').forEach(x => { if (/^[\d.]+[KM]?$/.test(x.textContent)) x.textContent = ''; }); } if (e.target.id === 'bigTog') { ls.set('ch_big', e.target.checked); document.documentElement.classList.toggle('bigtext', e.target.checked); toast(e.target.checked ? 'Bigger text on' : 'Normal text size'); } if (e.target.id === 'nocmTog') { ls.set('ch_nocm', e.target.checked); document.documentElement.classList.toggle('nocm', e.target.checked); toast(e.target.checked ? '🙈 Comments hidden. Just enjoy the videos' : '💬 Comments shown again'); } if (e.target.id === 'hcTog') { ls.set('ch_hc', e.target.checked); document.documentElement.classList.toggle('hc', e.target.checked); toast(e.target.checked ? '🔲 High contrast on' : 'High contrast off'); } if (e.target.id === 'stillTog') { ls.set('ch_still', e.target.checked); document.documentElement.classList.toggle('still', e.target.checked); toast(e.target.checked ? '🍃 Less motion on: no moving effects' : 'Less motion off'); } if (e.target.id === 'warmTog') { ls.set('ch_warm', e.target.checked); document.documentElement.classList.toggle('warm', e.target.checked); toast(e.target.checked ? '🌅 Warm screen on: softer colours' : 'Warm screen off'); } if (e.target.id === 'ccTog') { ls.set('ch_cc', e.target.checked); toast(e.target.checked ? '💬 Subtitles on for world videos (when the video has them)' : 'Subtitles off'); } if (e.target.id === 'saverTog') { ls.set('ch_saver', e.target.checked); toast(e.target.checked ? '📶 Data saver on: lower quality, nothing loads ahead' : 'Data saver off: best quality'); } if (e.target.id === 'autoTog') { ls.set('ch_auto', e.target.checked); toast(e.target.checked ? '⏭ Auto-scroll on: the next video starts by itself' : 'Auto-scroll off: videos repeat'); } if (e.target.id === 'onceTog') { ls.set('ch_once', e.target.checked); const cv = cur && cur.querySelector('video'); if (cv) cv.loop = !autoOn() && !e.target.checked; toast(e.target.checked ? '🔁 Each video plays once, then waits for you' : 'Videos repeat again'); } if (e.target.id === 'nightTog') { ls.set('ch_night', e.target.checked); toast(e.target.checked ? 'Bedtime reminder on' : 'Bedtime reminder off'); } });
 $('#sform').addEventListener('submit', e => { e.preventDefault(); $('#sq').blur(); runSearch($('#sq').value); });
