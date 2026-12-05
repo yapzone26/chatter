@@ -173,6 +173,7 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid rgba(2
 .otx{position:absolute;transform:translate(-50%,-50%);font-weight:800;text-align:center;max-width:90%;white-space:pre-wrap;word-break:break-word;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.65)}
 .otx.s1{font-size:5cqw}.otx.s2{font-size:7.5cqw}.otx.s3{font-size:11cqw}.otx.s4{font-size:17cqw;text-shadow:0 3px 8px rgba(0,0,0,.45)}
 .otx.f-hand,.otxf.f-hand{font-family:'Segoe Print','Bradley Hand','Comic Sans MS','Chalkboard SE',cursive;font-weight:700}.otx.f-serif,.otxf.f-serif{font-family:Georgia,'Times New Roman',serif;font-weight:700}.otx.f-mono,.otxf.f-mono{font-family:'Courier New',Courier,monospace;font-weight:700}.otx.f-round,.otxf.f-round{font-family:'Arial Rounded MT Bold','Varela Round',system-ui,sans-serif;font-weight:900;letter-spacing:.02em}
+.otx.r-l{transform:translate(-50%,-50%) rotate(-8deg)}.otx.r-r{transform:translate(-50%,-50%) rotate(8deg)}
 .otx.b-dark{background:rgba(0,0,0,.6);padding:.12em .4em;border-radius:.25em;text-shadow:none}
 .otx.b-light{background:rgba(255,255,255,.92);padding:.12em .4em;border-radius:.25em;text-shadow:none}
 .stk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0}.stk button{font-size:26px;line-height:1;padding:8px 0;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}.stk button:active{transform:scale(.9)}
@@ -894,7 +895,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v9.6 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v9.7 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1240,7 +1241,7 @@ const TXT_BG = ['none', 'dark', 'light'];
 function cleanEdits(e) {
   if (!e || typeof e !== 'object') return {};
   const o = {};
-  if (Array.isArray(e.texts)) o.texts = e.texts.slice(0, 8).map(t => ({ t: String(t.t || '').slice(0, 80), x: Math.max(5, Math.min(95, +t.x || 50)), y: Math.max(5, Math.min(95, +t.y || 50)), s: [1, 2, 3, 4].includes(+t.s) ? +t.s : 2, c: TXT_COLORS.includes(t.c) ? t.c : '#ffffff', b: TXT_BG.includes(t.b) ? t.b : 'none', ...(TXT_FONTS.some(f => f[0] && f[0] === t.f) ? { f: t.f } : {}), ...txTime(t) })).filter(t => t.t.trim());
+  if (Array.isArray(e.texts)) o.texts = e.texts.slice(0, 8).map(t => ({ t: String(t.t || '').slice(0, 80), x: Math.max(5, Math.min(95, +t.x || 50)), y: Math.max(5, Math.min(95, +t.y || 50)), s: [1, 2, 3, 4].includes(+t.s) ? +t.s : 2, c: TXT_COLORS.includes(t.c) ? t.c : '#ffffff', b: TXT_BG.includes(t.b) ? t.b : 'none', ...(TXT_FONTS.some(f => f[0] && f[0] === t.f) ? { f: t.f } : {}), ...([-1, 1].includes(+t.r) ? { r: +t.r } : {}), ...txTime(t) })).filter(t => t.t.trim());
   if (SOUNDS.some(s => s[0] === e.music)) { o.music = e.music; o.mvol = Math.max(0, Math.min(1, e.mvol == null ? 0.8 : +e.mvol)); }
   if (e.vvol != null) o.vvol = Math.max(0, Math.min(1, +e.vvol));
   if (FILTERS.some(f => f[0] === e.filter) && e.filter !== 'none') o.filter = e.filter;
@@ -1282,12 +1283,12 @@ function timeTexts(root, now) {
 function ovlHTML(e, edit) {
   e = cleanEdits(e);
   if (!e.texts || !e.texts.length) return edit ? '<div class="ovl edit"></div>' : '';
-  return `<div class="ovl${edit ? ' edit' : ''}">${e.texts.map((t, i) => `<span class="otx s${t.s} b-${t.b}${t.f ? ' f-' + t.f : ''}${!edit && t.a ? ' off' : ''}" data-ti="${i}"${t.a != null ? ` data-a="${t.a}"` : ''}${t.z != null ? ` data-z="${t.z}"` : ''} style="left:${t.x}%;top:${t.y}%;color:${t.c}">${esc(t.t)}</span>`).join('')}</div>`;
+  return `<div class="ovl${edit ? ' edit' : ''}">${e.texts.map((t, i) => `<span class="otx s${t.s} b-${t.b}${t.f ? ' f-' + t.f : ''}${t.r ? (t.r < 0 ? ' r-l' : ' r-r') : ''}${!edit && t.a ? ' off' : ''}" data-ti="${i}"${t.a != null ? ` data-a="${t.a}"` : ''}${t.z != null ? ` data-z="${t.z}"` : ''} style="left:${t.x}%;top:${t.y}%;color:${t.c}">${esc(t.t)}</span>`).join('')}</div>`;
 }
 
 /* ---------- editor ---------- */
 const STICKERS = ['😀', '😂', '🥰', '😍', '😎', '🤩', '🥳', '😢', '🙏', '❤️', '💛', '👍', '👏', '🔥', '✨', '🌟', '🎉', '🎂', '🌸', '🌙', '☀️', '🌧️', '⚽', '🏏', '🍛', '🍔', '🐱', '🐶', '🤲', '🕌', '🇧🇩', '🌈', '🦋', '🌻', '🌴', '🍰', '☕', '🍉', '🎈', '🎁', '🏆', '📚', '🎵', '💪', '🤝', '🌍', '✈️', '🚗', '😇'];
-let ed = null, edTab = 'text', edTxt = { c: '#ffffff', b: 'none', s: 2, f: '' };
+let ed = null, edTab = 'text', edTxt = { c: '#ffffff', b: 'none', s: 2, f: '', r: 0 };
 const lookChanged = e => !!((e.filter && e.filter !== 'none') || e.lt || e.sat || e.ct || e.wm || e.zm || e.flip || e.vig);
 function newEdits() { return { texts: [], music: null, mvol: 0.8, vvol: 1, filter: 'none', trim: null, speed: 1 }; }
 function edPrevHTML() {
@@ -1303,6 +1304,7 @@ function edPanelHTML() {
     <div class="edrow">${TXT_COLORS.map(c => `<button type="button" class="sw${edTxt.c === c ? ' on' : ''}" style="background:${c}" data-txtc="${c}" aria-label="Text color ${TXT_COLOR_NAMES[c] || c}" aria-pressed="${edTxt.c === c}"></button>`).join('')}</div>
     <div class="chips"><button type="button" data-txtb="none" class="${edTxt.b === 'none' ? 'on' : ''}" aria-pressed="${edTxt.b === 'none'}">Plain</button><button type="button" data-txtb="dark" class="${edTxt.b === 'dark' ? 'on' : ''}" aria-pressed="${edTxt.b === 'dark'}">Dark box</button><button type="button" data-txtb="light" class="${edTxt.b === 'light' ? 'on' : ''}" aria-pressed="${edTxt.b === 'light'}">Light box</button><button type="button" data-txts="1" class="${edTxt.s === 1 ? 'on' : ''}" aria-pressed="${edTxt.s === 1}">Small</button><button type="button" data-txts="2" class="${edTxt.s === 2 ? 'on' : ''}" aria-pressed="${edTxt.s === 2}">Medium</button><button type="button" data-txts="3" class="${edTxt.s === 3 ? 'on' : ''}" aria-pressed="${edTxt.s === 3}">Big</button></div>
     <div class="chips" role="group" aria-label="Text style">${TXT_FONTS.map(([k, l]) => `<button type="button" data-txtf="${k}" class="otxf${k ? ' f-' + k : ''}${edTxt.f === k ? ' on' : ''}" aria-pressed="${edTxt.f === k}">${l}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="Tilt">${[[-1, '↺ Tilt left'], [0, 'Straight'], [1, '↻ Tilt right']].map(([k, l]) => `<button type="button" data-txtr="${k}" class="${edTxt.r === k ? 'on' : ''}" aria-pressed="${edTxt.r === k}">${l}</button>`).join('')}</div>
     ${ed.texts.length ? `<p class="note">Drag words on the video to move them. ⏱ Captions: tap the video to pause at the right moment (now <b id="edNow">0.0s</b>), then tap Start here / End here.</p>${ed.texts.map((t, i) => `<div class="tline"><span class="tw">${esc(t.t.slice(0, 24))} <span class="note">· ${t.a == null && t.z == null ? 'whole video' : `${(t.a || 0).toFixed(1)}s – ${t.z != null ? t.z.toFixed(1) + 's' : 'end'}`}</span></span><button type="button" data-tstart="${i}" aria-label="Start ${esc(t.t)} here">⏱ Start here</button><button type="button" data-tend="${i}" aria-label="End ${esc(t.t)} here">⏹ End here</button>${t.a != null || t.z != null ? `<button type="button" data-tall="${i}" aria-label="Show ${esc(t.t)} for the whole video">Whole video</button>` : ''}<button type="button" data-deltxt="${i}" aria-label="Remove text ${esc(t.t)}">✕</button></div>`).join('')}` : '<p class="note">Up to 8 texts and stickers. Drag them anywhere on the video. You can also make them show only at a certain moment, like captions.</p>'}`;
   if (edTab === 'music') return `<p class="note">Original music made by Chatter. Free to use, no copyright problems.</p><div class="snds">${[['', '🔇', 'No music']].concat(SOUNDS).map(([k, i, l]) => `<button type="button" data-snd="${k}" class="${(ed.music || '') === k ? 'on' : ''}" aria-pressed="${(ed.music || '') === k}"><b>${i}</b>${l}</button>`).join('')}</div>${ed.music ? `<div class="chips"><button type="button" data-act="edfade" class="${ed.fade ? 'on' : ''}" aria-pressed="${!!ed.fade}">🌅 Soft start and end</button></div><p class="note">The music gently fades in at the start and fades out before the end.</p>` : ''}`;
   if (edTab === 'voice') {
@@ -1385,7 +1387,7 @@ function edClick(t) {
     const inp = $('#edTxtIn'), s = inp.value.trim(); if (!s) { inp.focus(); return true; }
     if (BAD.test(s)) { toast('Those words are not allowed.'); return true; }
     if (ed.texts.length >= 8) { toast('Up to 8 texts and stickers.'); return true; }
-    ed.texts.push({ t: s, x: 50, y: 30 + ed.texts.length * 12, s: edTxt.s, c: edTxt.c, b: edTxt.b, ...(edTxt.f ? { f: edTxt.f } : {}) }); inp.value = ''; edRefresh(); return true;
+    ed.texts.push({ t: s, x: 50, y: 30 + ed.texts.length * 12, s: edTxt.s, c: edTxt.c, b: edTxt.b, ...(edTxt.f ? { f: edTxt.f } : {}), ...(edTxt.r ? { r: edTxt.r } : {}) }); inp.value = ''; edRefresh(); return true;
   }
   const sk = t.closest('[data-stk]'); if (sk) {
     if (ed.texts.length >= 8) { toast('Up to 8 texts and stickers.'); return true; }
@@ -1394,6 +1396,7 @@ function edClick(t) {
   const c = t.closest('[data-txtc]'); if (c) { edTxt.c = c.dataset.txtc; const last = ed.texts[ed.texts.length - 1]; if (last) last.c = edTxt.c; edRefresh(); return true; }
   const bg = t.closest('[data-txtb]'); if (bg) { edTxt.b = bg.dataset.txtb; const last = ed.texts[ed.texts.length - 1]; if (last) last.b = edTxt.b; edRefresh(); return true; }
   const ff = t.closest('[data-txtf]'); if (ff) { edTxt.f = ff.dataset.txtf; const last = [...ed.texts].reverse().find(x => !STICKERS.includes(x.t)); if (last) { if (edTxt.f) last.f = edTxt.f; else delete last.f; } edRefresh(); return true; }
+  const tr8 = t.closest('[data-txtr]'); if (tr8) { edTxt.r = +tr8.dataset.txtr; const last = ed.texts[ed.texts.length - 1]; if (last) { if (edTxt.r) last.r = edTxt.r; else delete last.r; } edRefresh(); return true; }
   const sz = t.closest('[data-txts]'); if (sz) { edTxt.s = +sz.dataset.txts; const last = ed.texts[ed.texts.length - 1]; if (last) last.s = edTxt.s; edRefresh(); return true; }
   const tsA = t.closest('[data-tstart],[data-tend],[data-tall]'); if (tsA) {
     const v = $('#edVid'), tx = ed.texts[+(tsA.dataset.tstart || tsA.dataset.tend || tsA.dataset.tall)]; if (!tx) return true;
