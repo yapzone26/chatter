@@ -695,7 +695,7 @@ function activate(el) {
   const ev = vidOf(el), E = cleanEdits(ev && ev.edits), t0 = E.trim ? E.trim[0] : 0;
   vEl.muted = muted; vEl.currentTime = t0; vEl.dataset.vr = vSpd; vEl.playbackRate = (E.speed || 1) * vSpd; vEl.volume = E.vvol == null ? 1 : E.vvol;
   const vs = voSrcOf(E, ev && ev.user_id);
-  vEl.onplay = () => { if (cur !== el) return; if (E.music) Music.play(E.music, E.mvol); if (vs) voSync(vEl, E.vo, vs, true); };
+  vEl.onplay = () => { if (cur !== el) return; if (E.music) Music.play(E.music, E.mvol, fadeMul(E, vEl.currentTime, vEl.duration)); if (vs) voSync(vEl, E.vo, vs, true); };
   vEl.onpause = () => { if (cur === el) Music.stop(); };
   if (!E.music) Music.stop();
   let lastT = t0;
@@ -703,9 +703,9 @@ function activate(el) {
   if (view === 'home') vEl.play().catch(() => { vEl.muted = true; setMuted(true); vEl.play().catch(() => {}); });
   const p = el.querySelector('.prog i');
   vEl.ontimeupdate = () => {
-    if (E.trim && vEl.currentTime >= E.trim[1]) { if (autoNext(el) || onceEnd(el)) return; vEl.currentTime = E.trim[0]; lastT = E.trim[0]; if (E.music) Music.play(E.music, E.mvol); return; }
-    if (vEl.currentTime < lastT - 0.5 && E.music) Music.play(E.music, E.mvol);
-    lastT = vEl.currentTime; timeTexts(el, vEl.currentTime); if (vs && cur === el) voSync(vEl, E.vo, vs);
+    if (E.trim && vEl.currentTime >= E.trim[1]) { if (autoNext(el) || onceEnd(el)) return; vEl.currentTime = E.trim[0]; lastT = E.trim[0]; if (E.music) Music.play(E.music, E.mvol, fadeMul(E, E.trim[0], vEl.duration)); return; }
+    if (vEl.currentTime < lastT - 0.5 && E.music) Music.play(E.music, E.mvol, fadeMul(E, vEl.currentTime, vEl.duration));
+    lastT = vEl.currentTime; if (E.fade && cur === el) Music.setFade(fadeMul(E, vEl.currentTime, vEl.duration)); timeTexts(el, vEl.currentTime); if (vs && cur === el) voSync(vEl, E.vo, vs);
     if (vEl.duration) p.style.width = (vEl.currentTime / vEl.duration * 100) + '%'; const v = vidOf(el); if (v && !viewed.has(v.id) && vEl.currentTime > 2) { viewed.add(v.id); if (sb) sb.rpc('video_view', { vid: v.id }).then(() => {}, () => {}); } };
   const v = vidOf(el); if (v) history.replaceState(null, '', '#v' + v.id);
   nearEnd();
@@ -890,7 +890,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v8.5 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v8.6 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1089,7 +1089,7 @@ async function postVideo() {
 const SOUNDS = [['happy','😄','Happy Day'],['chill','🌙','Chill Lo-fi'],['sad','🌧️','Soft Piano'],['epic','🔥','Epic'],['funny','🤪','Bouncy Fun'],['desi','🪘','Desi Beat'],['party','🎉','Party'],['drums','🥁','Drums Only (daf)'],['rain','☔','Rainy Day'],['birds','🐦','Morning Birds'],['retro','👾','Retro Game'],['calm','🕊️','Calm Breeze'],['ocean','🌊','Ocean Waves'],['musicbox','🎐','Music Box'],['lullaby','🧸','Lullaby'],['flute','🪈','Bamboo Flute'],['sunrise','🌅','Sunrise'],['garden','🌸','Spring Garden'],['starry','✨','Starry Night'],['marimba','🪵','Marimba']];
 const soundName = id => { const s = SOUNDS.find(x => x[0] === id); return s ? s[1] + ' ' + s[2] : ''; };
 const Music = (() => {
-  let ctx = null, out = null, timer = null, cur = null, next = 0, bar = 0, vol = 0.8, mute = false;
+  let ctx = null, out = null, timer = null, cur = null, next = 0, bar = 0, vol = 0.8, mute = false, fm = 1;
   const N = n => 440 * Math.pow(2, (n - 69) / 12);
   function ac() {
     if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); }
@@ -1140,17 +1140,19 @@ const Music = (() => {
     clearInterval(timer); timer = null; cur = null;
     if (out && ctx) { const o = out; try { o.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } catch (e) {} setTimeout(() => { try { o.disconnect(); } catch (e) {} }, 400); out = null; }
   }
-  function play(id, v) {
+  function play(id, v, f) {
     stop();
     if (!id || !T[id] || !ac()) return;
-    vol = v == null ? 0.8 : v;
-    out = ctx.createGain(); out.gain.value = mute ? 0 : vol * 0.8; out.connect(ctx.destination);
+    vol = v == null ? 0.8 : v; fm = f == null || !isFinite(+f) ? 1 : Math.max(0, Math.min(1, +f));
+    out = ctx.createGain(); out.gain.value = mute ? 0 : vol * 0.8 * fm; out.connect(ctx.destination);
     cur = id; next = ctx.currentTime + 0.06; bar = 0; tick(); timer = setInterval(tick, 120);
   }
   return {
     play, stop, unlock() { ac(); },
-    setMute(m) { mute = m; if (out && ctx) out.gain.setTargetAtTime(m ? 0 : vol * 0.8, ctx.currentTime, 0.03); },
-    setVol(v) { vol = v; if (out && ctx && !mute) out.gain.setTargetAtTime(vol * 0.8, ctx.currentTime, 0.03); },
+    setMute(m) { mute = m; if (out && ctx) out.gain.setTargetAtTime(m ? 0 : vol * 0.8 * fm, ctx.currentTime, 0.03); },
+    setVol(v) { vol = v; if (out && ctx && !mute) out.gain.setTargetAtTime(vol * 0.8 * fm, ctx.currentTime, 0.03); },
+    setFade(m) { m = Math.max(0, Math.min(1, +m)); if (!isFinite(m) || Math.abs(m - fm) < 0.01) return; fm = m; if (out && ctx && !mute) out.gain.setTargetAtTime(vol * 0.8 * fm, ctx.currentTime, 0.08); },
+    get fade() { return fm; },
     get playing() { return cur; }
   };
 })();
@@ -1225,6 +1227,7 @@ function cleanEdits(e) {
   if (e.vvol != null) o.vvol = Math.max(0, Math.min(1, +e.vvol));
   if (FILTERS.some(f => f[0] === e.filter) && e.filter !== 'none') o.filter = e.filter;
   if (e.flip === true) o.flip = true;
+  if (e.fade === true && o.music) o.fade = true;
   if (Array.isArray(e.trim) && e.trim.length === 2 && +e.trim[1] > +e.trim[0]) o.trim = [Math.max(0, +e.trim[0]), +e.trim[1]];
   if ([0.5, 1.5, 2].includes(+e.speed)) o.speed = +e.speed;
   if (Number.isSafeInteger(+e.pin) && +e.pin > 0) o.pin = +e.pin;
@@ -1232,6 +1235,12 @@ function cleanEdits(e) {
   if (typeof e.alt === 'string') { const a = e.alt.replace(/\s+/g, ' ').trim().slice(0, 200); if (a) o.alt = a; }
   if (e.vo && typeof e.vo.p === 'string' && /^[\w-]{1,64}\/[\w-]{1,80}\.(webm|mp4)$/.test(e.vo.p)) { o.vo = { p: e.vo.p, t: Math.max(0, Math.min(3600, Math.round((+e.vo.t || 0) * 10) / 10)) }; if (e.vo.v != null && +e.vo.v !== 1) o.vo.v = Math.max(0, Math.min(1, +e.vo.v)); }
   return o;
+}
+function fadeMul(E, t, dur) {
+  // soft start and end: music fades in over the first moments and out before the end (of the trim, if any)
+  if (!E || !E.music || !E.fade) return 1;
+  const a = E.trim ? E.trim[0] : 0, b = E.trim ? E.trim[1] : dur; if (!(b > a)) return Math.max(0, Math.min(1, (t - a) / 1.5));
+  const f = Math.min(1.5, (b - a) / 4); return Math.max(0, Math.min(1, (t - a) / f, (b - t) / f));
 }
 function txTime(t) {
   // optional timing: show this text only from second a to second z of the video (captions)
@@ -1269,7 +1278,7 @@ function edPanelHTML() {
     <div class="chips"><button type="button" data-txtb="none" class="${edTxt.b === 'none' ? 'on' : ''}" aria-pressed="${edTxt.b === 'none'}">Plain</button><button type="button" data-txtb="dark" class="${edTxt.b === 'dark' ? 'on' : ''}" aria-pressed="${edTxt.b === 'dark'}">Dark box</button><button type="button" data-txtb="light" class="${edTxt.b === 'light' ? 'on' : ''}" aria-pressed="${edTxt.b === 'light'}">Light box</button><button type="button" data-txts="1" class="${edTxt.s === 1 ? 'on' : ''}" aria-pressed="${edTxt.s === 1}">Small</button><button type="button" data-txts="2" class="${edTxt.s === 2 ? 'on' : ''}" aria-pressed="${edTxt.s === 2}">Medium</button><button type="button" data-txts="3" class="${edTxt.s === 3 ? 'on' : ''}" aria-pressed="${edTxt.s === 3}">Big</button></div>
     <div class="chips" role="group" aria-label="Text style">${TXT_FONTS.map(([k, l]) => `<button type="button" data-txtf="${k}" class="otxf${k ? ' f-' + k : ''}${edTxt.f === k ? ' on' : ''}" aria-pressed="${edTxt.f === k}">${l}</button>`).join('')}</div>
     ${ed.texts.length ? `<p class="note">Drag words on the video to move them. ⏱ Captions: tap the video to pause at the right moment (now <b id="edNow">0.0s</b>), then tap Start here / End here.</p>${ed.texts.map((t, i) => `<div class="tline"><span class="tw">${esc(t.t.slice(0, 24))} <span class="note">· ${t.a == null && t.z == null ? 'whole video' : `${(t.a || 0).toFixed(1)}s – ${t.z != null ? t.z.toFixed(1) + 's' : 'end'}`}</span></span><button type="button" data-tstart="${i}" aria-label="Start ${esc(t.t)} here">⏱ Start here</button><button type="button" data-tend="${i}" aria-label="End ${esc(t.t)} here">⏹ End here</button>${t.a != null || t.z != null ? `<button type="button" data-tall="${i}" aria-label="Show ${esc(t.t)} for the whole video">Whole video</button>` : ''}<button type="button" data-deltxt="${i}" aria-label="Remove text ${esc(t.t)}">✕</button></div>`).join('')}` : '<p class="note">Up to 8 texts and stickers. Drag them anywhere on the video. You can also make them show only at a certain moment, like captions.</p>'}`;
-  if (edTab === 'music') return `<p class="note">Original music made by Chatter. Free to use, no copyright problems.</p><div class="snds">${[['', '🔇', 'No music']].concat(SOUNDS).map(([k, i, l]) => `<button type="button" data-snd="${k}" class="${(ed.music || '') === k ? 'on' : ''}" aria-pressed="${(ed.music || '') === k}"><b>${i}</b>${l}</button>`).join('')}</div>`;
+  if (edTab === 'music') return `<p class="note">Original music made by Chatter. Free to use, no copyright problems.</p><div class="snds">${[['', '🔇', 'No music']].concat(SOUNDS).map(([k, i, l]) => `<button type="button" data-snd="${k}" class="${(ed.music || '') === k ? 'on' : ''}" aria-pressed="${(ed.music || '') === k}"><b>${i}</b>${l}</button>`).join('')}</div>${ed.music ? `<div class="chips"><button type="button" data-act="edfade" class="${ed.fade ? 'on' : ''}" aria-pressed="${!!ed.fade}">🌅 Soft start and end</button></div><p class="note">The music gently fades in at the start and fades out before the end.</p>` : ''}`;
   if (edTab === 'voice') {
     const o = ed.vo;
     if (voRec) return `<p class="note" role="status">🔴 Recording… talk now. The video plays without sound so only your voice is recorded.</p><button type="button" class="go" style="width:100%" data-act="vostop">⏹ Stop (<span id="voSec">0</span>s)</button>`;
@@ -1293,8 +1302,9 @@ function edApply() {
 function edRefresh() { const p = $('#edPanel'); if (p) p.innerHTML = edPanelHTML(); document.querySelectorAll('[data-edtab]').forEach(b => { b.classList.toggle('on', b.dataset.edtab === edTab); b.setAttribute('aria-selected', b.dataset.edtab === edTab); }); edApply(); }
 function edTimeCheck() {
   const v = $('#edVid'); if (!v || !ed) return;
-  const tr = ed.trim; if (tr && (v.currentTime >= tr[1] || v.currentTime < tr[0] - 0.3)) { v.currentTime = tr[0]; if (ed.music && !v.muted) Music.play(ed.music, ed.mvol); }
+  const tr = ed.trim; if (tr && (v.currentTime >= tr[1] || v.currentTime < tr[0] - 0.3)) { v.currentTime = tr[0]; if (ed.music && !v.muted) Music.play(ed.music, ed.mvol, fadeMul(ed, tr[0], v.duration)); }
   if (ed.vo && !voRec) { if (!v.muted && !v.paused) voSync(v, ed.vo, voSrcOf(ed)); else voStop(); }
+  if (ed.music) Music.setFade(fadeMul(ed, v.currentTime, v.duration));
   timeTexts($('#edPrev'), v.currentTime); const n = $('#edNow'); if (n) n.textContent = v.currentTime.toFixed(1) + 's';
 }
 let drag = null;
@@ -1330,7 +1340,7 @@ function edClick(t) {
   if (t.closest('[data-act=vodel]')) { if (ed.vo && ed.vo.url) URL.revokeObjectURL(ed.vo.url); delete ed.vo; voStop(); edRefresh(); return true; }
   if (t.closest('[data-act=vohear]')) {
     const v = $('#edVid'); if (!v || !ed.vo) return true; Music.unlock();
-    v.muted = false; v.currentTime = ed.vo.t || 0; v.play().catch(() => {}); if (ed.music) Music.play(ed.music, ed.mvol);
+    v.muted = false; v.currentTime = ed.vo.t || 0; v.play().catch(() => {}); if (ed.music) Music.play(ed.music, ed.mvol, fadeMul(ed, v.currentTime, v.duration));
     const sbt = $('[data-act=edsound]'); if (sbt) sbt.textContent = '🔇 Mute preview';
     setTimeout(() => { const vv = $('#edVid'); if (vv && ed && ed.vo) voSync(vv, ed.vo, voSrcOf(ed), true); }, 50); return true;
   }
@@ -1363,10 +1373,11 @@ function edClick(t) {
   const sn = t.closest('[data-snd]'); if (sn) { ed.music = sn.dataset.snd || null; Music.unlock(); if (ed.music) Music.play(ed.music, ed.mvol); else Music.stop(); const v = $('#edVid'); if (v && ed.trim) v.currentTime = ed.trim[0]; edRefresh(); return true; }
   const fl = t.closest('[data-flt]'); if (fl) { ed.filter = fl.dataset.flt; edRefresh(); return true; }
   if (t.closest('[data-act="edflip"]')) { ed.flip = !ed.flip; edRefresh(); return true; }
+  if (t.closest('[data-act="edfade"]')) { ed.fade = !ed.fade; const v = $('#edVid'); Music.setFade(ed.fade && v ? fadeMul(ed, v.currentTime, v.duration) : 1); edRefresh(); toast(ed.fade ? '🌅 Music will fade in and out' : 'Fade off'); return true; }
   const sp = t.closest('[data-spd]'); if (sp) { const was = ed.speed; ed.speed = +sp.dataset.spd; if (ed.vo && was !== ed.speed) toast('Record your voice again so it matches the new speed.'); edRefresh(); return true; }
   if (t.closest('[data-act=edsound]')) {
     const v = $('#edVid'), b = t.closest('[data-act=edsound]'); Music.unlock();
-    if (v.muted) { v.muted = false; v.currentTime = ed.trim ? ed.trim[0] : 0; v.play().catch(() => {}); if (ed.music) Music.play(ed.music, ed.mvol); b.textContent = '🔇 Mute preview'; }
+    if (v.muted) { v.muted = false; v.currentTime = ed.trim ? ed.trim[0] : 0; v.play().catch(() => {}); if (ed.music) Music.play(ed.music, ed.mvol, fadeMul(ed, v.currentTime, v.duration)); b.textContent = '🔇 Mute preview'; }
     else { v.muted = true; Music.stop(); b.textContent = '🔊 Preview with sound'; }
     return true;
   }
