@@ -78,8 +78,11 @@ html.nocm .slide [data-act="comments"]{display:none!important}html.hc{--mute:#ff
 .info .tag{border:0;background:none;padding:0;font-weight:800;color:#fff}
 .info .meta{margin-top:6px;font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .info .tchip{border:0;background:rgba(255,255,255,.18);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
-.prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.15);z-index:4}
-.prog i{display:block;height:100%;width:0;background:var(--sun)}
+.prog{position:absolute;left:0;right:0;bottom:0;height:12px;z-index:4;touch-action:none;cursor:pointer;outline-offset:-2px}
+.prog::before{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.15)}
+.prog i{position:absolute;left:0;bottom:0;display:block;height:3px;width:0;background:var(--sun)}
+.prog.on::before,.prog.on i,.prog:focus-visible::before,.prog:focus-visible i{height:7px}
+.seektip{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:6;background:rgba(11,16,32,.78);color:#fff;font-weight:800;font-size:20px;padding:8px 16px;border-radius:14px;pointer-events:none;font-variant-numeric:tabular-nums}
 .heart{position:absolute;z-index:5;font-size:90px;pointer-events:none;animation:pop .8s ease-out forwards}
 @keyframes pop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1) translateY(-60px);opacity:0}}
 body.clean #topbar,body.clean #bnav,body.clean #sound,body.clean #swipehint,body.clean #xback,body.clean .slide .rail,body.clean .slide .info,body.clean .slide .rxpick,body.clean .frame::after{display:none!important}
@@ -576,7 +579,7 @@ function ytSlideHTML(v, i) {
       <p class="cap" data-act="cap">${esc(v.title)}</p>
       <div class="meta">${tl ? `<button class="tchip" data-topic="${esc(v.topic)}">${esc(tl)}</button>` : ''}<span class="ytb">▶ YouTube</span>${v.views && !calmOn() ? `<span>${esc(v.views)}</span>` : ''}</div>
     </div>
-    <div class="prog"><i></i></div>
+    <div class="prog" role="slider" tabindex="0" aria-label="Video position: tap or drag to jump, arrow keys move 5 seconds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
   </div></article>`;
 }
 function ytCmd(el, fn, args) { const f = el && el.querySelector('.ytbox iframe'); try { if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: args || [] }), '*'); } catch (e) {} }
@@ -624,7 +627,7 @@ function slideHTML(v, i) {
       ${v.caption ? `<p class="cap" data-act="cap">${capHTML(v.caption)}</p>` : ''}
       <div class="meta"><button class="tchip" data-topic="${esc(v.topic)}">${esc((TOPICS.find(t => t[0] === v.topic) || [0, v.topic])[1])}</button><span>${calmOn() ? '' : fmtN(v.views) + ' views · '}${ago(v.created_at)}</span>${e.music ? `<span class="snd">♪ ${esc(soundName(e.music))}</span>` : ''}${e.vo ? '<span class="snd">🎙 Voice-over</span>' : ''}${v.hidden ? '<span style="color:var(--red)">Hidden (under review)</span>' : ''}</div>
     </div>
-    <div class="prog"><i></i></div>
+    <div class="prog" role="slider" tabindex="0" aria-label="Video position: tap or drag to jump, arrow keys move 5 seconds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
   </div></article>`;
 }
 const skelHTML = msg => `<div class="empty skel" role="status" aria-live="polite" aria-label="${esc(msg)}"><div class="sk-card"><p class="sk-msg">${esc(msg)}</p><div class="sk-lines"><i style="width:35%"></i><i style="width:80%"></i><i style="width:55%"></i></div><div class="sk-bar"><i></i><i></i><i></i><i></i><i></i></div></div></div>`;
@@ -882,7 +885,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v7.8 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v7.9 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1970,10 +1973,43 @@ document.addEventListener('change', e => { if (e.target.id === 'breakTog') { ls.
 $('#sform').addEventListener('submit', e => { e.preventDefault(); $('#sq').blur(); runSearch($('#sq').value); });
 $('#sq').addEventListener('input', e => { if (!e.target.value.trim()) runSearch(''); });
 
+/* seek: tap or drag the yellow line at the bottom of a video to jump to any moment */
+function seekInfo(sl) {
+  const v = sl && vidOf(sl); if (!v) return null;
+  if (sl.classList.contains('yt')) { const d = Number(sl.dataset.dur || 0); return d > 0 ? { d, a: 0, b: d } : null; }
+  const vEl = sl.querySelector('video'), d = vEl && vEl.duration; if (!d || !isFinite(d)) return null;
+  const E = cleanEdits(v.edits); return { d, a: E.trim ? E.trim[0] : 0, b: E.trim ? Math.min(E.trim[1], d) : d };
+}
+function seekNow(sl) { if (!sl) return null; if (sl.classList.contains('yt')) return Number(sl.dataset.lt || 0); const vEl = sl.querySelector('video'); return vEl ? vEl.currentTime : null; }
+const fmtT = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+let seekTipT = null;
+function seekTo(sl, t) {
+  if (!sl || sl !== cur || sl.dataset.done) return;
+  const I = seekInfo(sl); if (!I) return;
+  t = Math.max(I.a, Math.min(I.b - 0.3, t)); if (!(t >= 0)) t = I.a;
+  if (sl.classList.contains('yt')) { sl.dataset.lt = t; ytCmd(sl, 'seekTo', [t, true]); }
+  else { const vEl = sl.querySelector('video'); vEl.currentTime = t; }
+  const pr = sl.querySelector('.prog'), pc = Math.min(100, t / I.d * 100);
+  if (pr) { pr.querySelector('i').style.width = pc + '%'; pr.setAttribute('aria-valuenow', Math.round(pc)); pr.setAttribute('aria-valuetext', fmtT(t) + ' of ' + fmtT(I.d)); }
+  const fr = sl.querySelector('.frame'); let tip = fr.querySelector('.seektip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'seektip'; tip.setAttribute('aria-hidden', 'true'); fr.appendChild(tip); }
+  tip.textContent = fmtT(t) + ' / ' + fmtT(I.d); tip.hidden = false;
+  clearTimeout(seekTipT); seekTipT = setTimeout(() => { tip.hidden = true; }, 900);
+}
+let seekDrag = null;
+function seekAt(e) { const r = seekDrag.pr.getBoundingClientRect(), I = seekInfo(seekDrag.sl); if (!I || !r.width) return; seekTo(seekDrag.sl, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * I.d); }
+document.addEventListener('pointerdown', e => {
+  const pr = e.target.closest && e.target.closest('.slide .prog'); if (!pr) return;
+  const sl = pr.closest('.slide'); if (sl !== cur) return;
+  e.preventDefault(); e.stopPropagation(); seekDrag = { pr, sl }; pr.classList.add('on'); try { pr.setPointerCapture(e.pointerId); } catch (er) {} seekAt(e);
+});
+document.addEventListener('pointermove', e => { if (seekDrag) seekAt(e); });
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { if (seekDrag) { seekDrag.pr.classList.remove('on'); seekDrag = null; } }));
 /* swipe left / right to change topic */
 let sx = 0, sy = 0;
 $('#feed').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
 $('#feed').addEventListener('touchend', e => {
+  if (e.target && e.target.closest && e.target.closest('.prog')) return;
   const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
   if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8 && feedMode === 'topic') {
     const VT = visTopics(), i = VT.findIndex(t => t[0] === topic), n = (Math.max(i, 0) + (i < 0 ? 0 : dx < 0 ? 1 : -1) + VT.length) % VT.length;
@@ -2002,6 +2038,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'muteIn') { e.preventDefault(); muteAdd(); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'gratIn') { e.preventDefault(); gratAdd(); return; }
   if (e.key === 'Escape' && document.body.classList.contains('clean')) { setClean(false); return; }
+  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target && e.target.classList && e.target.classList.contains('prog')) { e.preventDefault(); const sl = e.target.closest('.slide'), t = seekNow(sl); if (t != null) seekTo(sl, t + (e.key === 'ArrowRight' ? 5 : -5)); return; }
   if (view !== 'home' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('#authModal').hidden) return;
   const feed = $('#feed'), h = feed.clientHeight;
   if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); feed.scrollBy({ top: h, behavior: 'smooth' }); }

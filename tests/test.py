@@ -36,7 +36,12 @@ def route(r):
         return r.fulfill(body=json.dumps({'q': q, 'items': items(q, pg)}), content_type='application/json', headers={'access-control-allow-origin': '*'})
     if 'youtube-nocookie.com' in u: return r.fulfill(body='<html><body style="background:#000"></body></html>', content_type='text/html')
     if 'ytimg.com' in u: return r.fulfill(body=GIF, content_type='image/gif')
-    if '/storage/v1/object/public/' in u: return r.fulfill(body=CLIP, content_type='video/webm', headers={'access-control-allow-origin': '*'})
+    if '/storage/v1/object/public/' in u:
+        rg = re.match(r'bytes=(\d+)-(\d*)', r.request.headers.get('range', ''))
+        if rg:  # like real storage: answer range requests so videos can be seeked
+            a = int(rg.group(1)); z = int(rg.group(2)) if rg.group(2) else len(CLIP) - 1
+            return r.fulfill(status=206, body=CLIP[a:z + 1], content_type='video/webm', headers={'access-control-allow-origin': '*', 'accept-ranges': 'bytes', 'content-range': 'bytes %d-%d/%d' % (a, z, len(CLIP))})
+        return r.fulfill(body=CLIP, content_type='video/webm', headers={'access-control-allow-origin': '*', 'accept-ranges': 'bytes'})
     if '/storage/v1/object/' in u: return r.fulfill(body='{"Key":"x"}', content_type='application/json', headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'})
     if '/rest/v1/feedback' in u:
         if r.request.method == 'POST': feedback.append(r.request.post_data)
@@ -593,6 +598,23 @@ with sync_playwright() as pw:
     check('how-to guide opens', pg.evaluate("!$('#rulesModal').hidden && $('#howTo').getBoundingClientRect().top < innerHeight && $('#rulesModal').innerText.includes('swipe up')"))
     pg.click('#rulesModal [data-close]'); W(200)
     pg.click('#bnav [data-nav=home]'); W(400)
+
+    # seek: tap or drag the line at the bottom of a video to jump (uploads and world videos), arrow keys move 5 s
+    pg.evaluate("(()=>{const s=[...document.querySelectorAll('#feed .slide')].find(x=>!x.classList.contains('yt'));$('#feed').scrollTop=s.offsetTop})()"); W(1200)
+    tp0 = pg.evaluate("topic")
+    pg.evaluate("cur.querySelector('video').pause()")
+    r = pg.evaluate("(()=>{const b=cur.querySelector('.prog').getBoundingClientRect();return [b.left,b.top,b.width,b.height]})()")
+    check('seek bar is a slider with a touch area', pg.evaluate("cur.querySelector('.prog').getAttribute('role')") == 'slider' and r[3] >= 10)
+    pg.mouse.click(r[0] + r[2] * 0.5, r[1] + r[3] / 2); W(300)
+    ct = pg.evaluate("cur.querySelector('video').currentTime"); d = pg.evaluate("cur.querySelector('video').duration")
+    check('seek on Chatter video jumps to middle', abs(ct - d * 0.5) < 0.6 and pg.evaluate("!!cur.querySelector('.seektip') && cur.querySelector('.seektip').textContent.includes('/')"))
+    pg.evaluate("cur.querySelector('.prog').focus()"); pg.keyboard.press('ArrowLeft'); W(200)
+    check('arrow key seeks back, topic unchanged', pg.evaluate("cur.querySelector('video').currentTime") < 0.4 and pg.evaluate("topic") == tp0)
+    pg.evaluate("(()=>{const y=[...document.querySelectorAll('#feed .slide.yt')][0];$('#feed').scrollTop=y.offsetTop})()"); W(900)
+    pg.evaluate("cur.dataset.dur='20';cur.dataset.lt='1'")
+    r = pg.evaluate("(()=>{const b=cur.querySelector('.prog').getBoundingClientRect();return [b.left,b.top,b.width,b.height]})()")
+    pg.mouse.click(r[0] + r[2] * 0.5, r[1] + r[3] / 2); W(300)
+    check('seek on world video', abs(float(pg.evaluate("cur.dataset.lt")) - 10) < 0.6 and pg.evaluate("document.querySelectorAll('.ytbox iframe').length") <= 1)
 
     check('zero page errors', not errs)
     if errs: print('\n'.join(errs[:10]))
