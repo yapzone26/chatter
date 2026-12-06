@@ -896,7 +896,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v9.9 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v10.0 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1579,8 +1579,11 @@ function holidayFor(d) {
   const f = HOLI_FIXED.find(([mo, a, b]) => d.getMonth() + 1 === mo && d.getDate() >= a && d.getDate() <= b);
   if (f) return f.slice(3);
   const n = hanukkahDay(d);
-  return n ? ['🕎', 'Happy Hanukkah!', `Day ${n} of 8. Wishing light, warmth and peace to everyone celebrating.`, 'hanukkah'] : null;
+  if (n) return ['🕎', 'Happy Hanukkah!', `Day ${n} of 8. Wishing light, warmth and peace to everyone celebrating.`, 'hanukkah'];
+  return lunarNewYear(d) ? ['🏮', 'Happy Lunar New Year!', 'Wishing you and your family a peaceful, happy and healthy new year.', 'lunar new year celebration'] : null;
 }
+/* Lunar New Year: first 3 days of the first month of the phone's Chinese calendar (no dates to update) */
+function lunarNewYear(d) { try { const p = new Intl.DateTimeFormat('en-u-ca-chinese', { day: 'numeric', month: 'numeric' }).formatToParts(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)), g = t => (p.find(y => y.type === t) || {}).value; return g('month') === '1' && +g('day') >= 1 && +g('day') <= 3; } catch (e) {} return false; }
 /* Hanukkah: 8 days from 25 Kislev, found from the phone's Hebrew calendar (no dates to update) */
 function hanukkahDay(d) { try { const fm = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long' }); for (let k = 0; k < 8; k++) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() - k, 12), p = fm.formatToParts(x), g = t => (p.find(y => y.type === t) || {}).value; if (g('month') === 'Kislev' && +g('day') === 25) return k + 1; } } catch (e) {} return 0; }
 const holidayHTML = () => { const x = holidayFor(new Date()); if (!x) return ''; const [i, t, p, q] = x; return `<div class="chal holi" role="note"><b>${i} ${esc(t)}</b><p>${esc(p)}</p><button type="button" class="ghost" data-chal="${esc(q)}">Watch ${esc(t.replace(/!$/, ''))} videos</button></div>`; };

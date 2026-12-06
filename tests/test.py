@@ -100,6 +100,7 @@ with sync_playwright() as pw:
     check('mood picker opens', pg.locator('#moreOpts [data-mood=laugh]').count() == 1)
     check('holiday dates', pg.evaluate("[holidayFor(new Date(2026,11,16,12))[1], holidayFor(new Date(2027,2,1,12))[1], holidayFor(new Date(2027,2,10,12))[1], holidayFor(new Date(2026,6,7,12)), holidayFor(new Date(2026,11,5,12))[1], holidayFor(new Date(2026,10,13,12))[1], holidayFor(new Date(2026,11,10,12))[1]]") == ['Happy Victory Day!', 'Ramadan Mubarak!', 'Eid Mubarak!', None, 'International Volunteer Day', 'World Kindness Day', 'Human Rights Day'])
     check('hanukkah card', pg.evaluate("[holidayFor(new Date(2026,11,6,12))[1], hanukkahDay(new Date(2026,11,6,12)), hanukkahDay(new Date(2026,11,12,12)), hanukkahDay(new Date(2026,11,13,12)), hanukkahDay(new Date(2025,11,22,12)), hanukkahDay(new Date(2025,11,23,12)), holidayFor(new Date(2026,11,5,12))[1]]") == ['Happy Hanukkah!', 2, 8, 0, 8, 0, 'International Volunteer Day'])
+    check('lunar new year card', pg.evaluate("[holidayFor(new Date(2026,1,17,12))[1], lunarNewYear(new Date(2026,1,19,12)), lunarNewYear(new Date(2026,1,20,12)), lunarNewYear(new Date(2026,1,16,12)), lunarNewYear(new Date(2028,0,26,12)), lunarNewYear(new Date(2026,11,6,12))]") == ['Happy Lunar New Year!', True, False, False, True, False])
     check('holiday card matches today', (pg.locator('#moreOpts .holi').count() == 1) == bool(pg.evaluate('!!holidayFor(new Date())')))
     # kind thought for today
     t1 = pg.inner_text('#moreOpts .thought p')
