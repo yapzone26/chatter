@@ -896,7 +896,7 @@ function suggestHTML() {
 const inviteHTML = () => `<button class="go" data-act="invite" style="width:100%;margin-top:18px">📣 Invite friends to Chatter</button>`;
 const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 const supportHTML = () => (linkOk(SUPPORT_URL) || linkOk(FB_URL)) ? `<div class="row" style="margin-top:18px;flex-wrap:wrap">${linkOk(SUPPORT_URL) ? `<a class="go" style="text-decoration:none;text-align:center" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">☕ Support Chatter</a>` : ''}${linkOk(FB_URL) ? `<a class="ghost" style="text-decoration:none;text-align:center" href="${esc(FB_URL)}" target="_blank" rel="noopener">👍 Chatter on Facebook</a>` : ''}</div>${linkOk(SUPPORT_URL) ? '<p class="note" style="text-align:center">Chatter is free with no ads. Tips help keep it running.</p>' : ''}` : '';
-const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v10.3 ·short videos · 13+</p></div>`;
+const footHTML = () => supportHTML() + `<div style="text-align:center;margin-top:28px"><button class="linkbtn" data-open="howto">❓ How to use Chatter</button> · <button class="linkbtn" data-open="rules">Rules, Terms and Privacy</button> · <button class="linkbtn" data-open="parents">Tips for parents</button> · <button class="linkbtn" data-act="feedback">Report a problem</button><p class="note">Chatter v10.4 ·short videos · 13+</p></div>`;
 async function loadAdmin() {
   const { data } = await sb.from('video_reports').select('video_id,reason,created_at').order('created_at', { ascending: false }).limit(300);
   const by = {}; for (const r of data || []) (by[r.video_id] = by[r.video_id] || { n: 0, rs: new Set() }), by[r.video_id].n++, by[r.video_id].rs.add(r.reason);
@@ -1592,7 +1592,11 @@ function movingDay(d) { const mo = d.getMonth() + 1, day = d.getDate(), [em, ed]
   if (mo === em && day === ed) return ['🐣', 'Happy Easter!', 'Wishing peace, hope and joy to everyone celebrating today.', 'easter celebration family'];
   if (mo === 5 && nth === 2) return ['💐', 'Happy Mother\'s Day!', 'Call, hug or thank your mother, or someone who cares for you like one.', 'mothers day surprise'];
   if (mo === 6 && nth === 3) return ['👔', 'Happy Father\'s Day!', 'Say thank you to your father, or someone who has been like a father to you.', 'fathers day surprise'];
+  if (mo === 11 && d.getDay() === 4 && Math.ceil(day / 7) === 4) return ['🦃', 'Happy Thanksgiving!', 'Tell someone you are thankful for them today. Gratitude feels good.', 'thanksgiving gratitude family'];
+  if (nowruz(d)) return ['🌷', 'Happy Nowruz!', 'Happy Persian New Year! Wishing you a fresh spring full of peace and kindness.', 'nowruz celebration'];
   return null; }
+/* Nowruz: 1 Farvardin, found from the phone's Persian calendar (no dates to update) */
+function nowruz(d) { try { const p = new Intl.DateTimeFormat('en-u-ca-persian', { day: 'numeric', month: 'numeric' }).formatToParts(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)), g = t => (p.find(y => y.type === t) || {}).value; return g('month') === '1' && g('day') === '1'; } catch (e) {} return false; }
 /* Lunar New Year: first 3 days of the first month of the phone's Chinese calendar (no dates to update) */
 function lunarNewYear(d) { try { const p = new Intl.DateTimeFormat('en-u-ca-chinese', { day: 'numeric', month: 'numeric' }).formatToParts(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)), g = t => (p.find(y => y.type === t) || {}).value; return g('month') === '1' && +g('day') >= 1 && +g('day') <= 3; } catch (e) {} return false; }
 /* Hanukkah: 8 days from 25 Kislev, found from the phone's Hebrew calendar (no dates to update) */
