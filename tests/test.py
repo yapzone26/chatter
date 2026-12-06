@@ -115,6 +115,7 @@ with sync_playwright() as pw:
     pg.click('#moreOpts [data-thought]'); W(150)
     t2 = pg.inner_text('#moreOpts .thought p')
     check('kind thought shows and changes', len(t1) > 10 and t2 != t1 and not pg.locator('#moreModal').is_hidden())
+    check('24 daily challenges, each with a search', pg.evaluate("CHALLENGES.length === 24 && CHALLENGES.every(c => c.length === 3 && c.every(x => typeof x === 'string' && x.length))"))
     # daily kind challenge: I did it / streak / undo (on device only)
     pg.click('#moreOpts [data-chaldone]'); W(200)
     check('challenge marked done', 'Done today' in pg.inner_text('#moreOpts [data-chaldone]') and pg.evaluate("JSON.parse(localStorage.getItem('chalDone')||'[]').length") == 1 and not pg.locator('#moreModal').is_hidden())
